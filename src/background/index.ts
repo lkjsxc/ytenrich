@@ -78,8 +78,8 @@ const handlers: Handlers = {
   history: (q) => history.history(q),
   videoOpens: ({ id, origin }) => history.videoOpens(id, origin),
   query: (q) => read.query(q, threshold),
-  recommend: async ({ query, limit, more }) =>
-    recommend(query, limit, await judge(threshold), more),
+  recommend: async ({ query, limit, more, next }) =>
+    recommend(query, limit, await judge(threshold), more, next),
   overview: (q) => read.overview(threshold, q?.origin),
   channels: ({ sort, limit, origin }) => read.channels(sort, limit, origin),
   clear: () => repo.clear().then(() => null),

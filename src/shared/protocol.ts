@@ -7,6 +7,7 @@ import type {
   Impression,
   Kind,
   MusicPlay,
+  NextVideoContext,
   OpenEvent,
   Origin,
   Overview,
@@ -32,7 +33,10 @@ export type Api = {
   videoOpens: { req: { id: string; origin?: Origin }; res: OpenEvent[] };
   query: { req: StatsQuery; res: StatsPage };
   /** `more`: the next page of the list on screen, so the ranking it shows goes on instead of being redone. */
-  recommend: { req: { query: RecoQuery; limit: number; more?: boolean }; res: RecoPage };
+  recommend: {
+    req: { query: RecoQuery; limit: number; more?: boolean; next?: NextVideoContext };
+    res: RecoPage;
+  };
   overview: { req: { origin?: Origin } | null; res: Overview };
   channels: { req: { sort: ChannelSort; limit: number; origin?: Origin }; res: ChannelStat[] };
   clear: { req: null; res: null };

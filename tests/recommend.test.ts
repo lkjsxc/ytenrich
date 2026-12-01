@@ -30,6 +30,23 @@ const channels = new Map(
 const ids = (v: VideoStat[]): string => v.map((x) => x.id).join(' ');
 
 describe('recommend', () => {
+  it('uses the watched channel and topic while keeping personalized recommendation scoring', () => {
+    const topic = { ...video('topic', 'related'), title: 'Rust async guide' };
+    const same = { ...video('same', 'watched'), title: 'Rust async patterns' };
+    const known = { ...video('known', 'loved'), title: 'Cooking series', offers: 5 };
+    const context = {
+      title: 'Rust async guide',
+      channel: 'watched',
+      related: new Set(['topic', 'same']),
+      limit: 12,
+    };
+    expect(ids(rankVideos([known, topic, same], channels, NOW, undefined, true, context))).toBe(
+      'same known topic',
+    );
+    expect(ids(rankVideos([same, topic, known], channels, NOW, undefined, true, context))).toBe(
+      'same known topic',
+    );
+  });
   it('prefers channels the user opens, fresh items, and items not shown over and over', () => {
     expect(channelScore(channels.get('loved'))).toBeGreaterThan(channelScore(undefined));
     expect(channelScore(undefined)).toBeGreaterThan(channelScore(channels.get('ignored')) - 0.2);

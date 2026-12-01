@@ -34,7 +34,7 @@ export function overlap(a: ReadonlySet<string>, b: ReadonlySet<string>): number 
   return n / (a.size + b.size - n);
 }
 
-export function diversify(cands: readonly Cand[], perChannel = true): Cand[] {
+export function diversify(cands: readonly Cand[], perChannel = true, depth = DEPTH): Cand[] {
   const byScore = [...cands].sort((a, b) => b.score - a.score);
   const byExplore = [...cands].sort((a, b) => b.explore - a.explore);
   const used = new Set<Cand>(); // bound: the candidates passed in
@@ -67,7 +67,7 @@ export function diversify(cands: readonly Cand[], perChannel = true): Cand[] {
     return best;
   };
 
-  while (out.length < Math.min(DEPTH, cands.length)) {
+  while (out.length < Math.min(depth, cands.length)) {
     const explore = out.length % EXPLORE_EVERY === EXPLORE_EVERY - 1;
     const c = explore ? pick(byExplore, 'explore') : pick(byScore, 'score');
     if (!c) break;

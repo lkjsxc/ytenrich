@@ -73,6 +73,11 @@ Verified live **2026-11-18 JST (2026-11-17 UTC)**, logged-out Chromium, dark the
 - The two live session smokes pass the complete Back/Forward/watch-restoration sequence, replacement and own History selection with unchanged geometry and no document load, one original History/Stats open across browse/return, Player-tab close, the real persisted Settings opt-out, a workspace without Player, playlist navigation, direct watch→search, native Shorts fallback, theatre and watch fullscreen. The core captures dark 1440×900 and 1920×1080 watch/Home/search/channel, plus 700×600 channel. It reports content/advertisement cases and observed ad transitions; all unchanged-source navigation samples require zero new pause/emptied/seeking events and one playing video.
 - The retained native miniplayer exposed no visible enabled fullscreen button; it kept playing, and its native Expand returns to watch for fullscreen. Firefox execution, signed-in accounts and Premium cannot be driven here. Native Next/autoplay and the miniplayer’s own close button share the native lifecycle but were not individually live-driven; the tested close is the Player tab’s ×.
 
+## Watch next
+
+- The player can enter `.ended-mode` while the media element’s `ended` is still false. Watch next observes the player class and ignores `.ad-showing`. The countdown’s native cancel button is `.ytp-autonav-endscreen-upnext-cancel-button` (older markup uses `.ytp-upnext-cancel-button`). Clicking it cancels this transition while the Autoplay switch stays on. The native `.ytp-play-button` replays from the ended state.
+- Related video duration is the clock text in `yt-thumbnail-badge-view-model` or `ytd-thumbnail-overlay-time-status-renderer`. Duration badges can render after the card appears, and other badges can contain labels such as LIVE.
+
 ## Browse pages (home/search/channel/playlist/feeds)
 - `ytd-page-manager` keeps one element per visited page type; inactive ones carry `[hidden]`. The `page` slot is its visible child that is not the watch page (`ytd-browse` for feeds/channels/playlists, `ytd-search`, `ytd-shorts`, and any page type added later).
 - `ytd-shorts` fits its player to the tile and keeps its own scroller (`overflow: hidden` on the slot); ArrowDown/Up navigation works (verified 2026-11-10).

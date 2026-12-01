@@ -1,7 +1,14 @@
 // Recommended view query: the newest recommendations a tab asks for, ranked by the user's own record.
 import { groupByChannel, PER_CHANNEL, rankNewest, rankVideos } from '../shared/recommend.ts';
+import { applyOffer } from '../shared/stats-rules.ts';
 import { learn } from '../shared/taste.ts';
-import type { ChannelStat, RecoPage, RecoQuery, VideoStat } from '../shared/types.ts';
+import type {
+  ChannelStat,
+  NextVideoContext,
+  RecoPage,
+  RecoQuery,
+  VideoStat,
+} from '../shared/types.ts';
 import { CHANNELS, done, openDb, VIDEOS, walk } from './db.ts';
 import type { Judge } from './suppress.ts';
 
@@ -11,10 +18,16 @@ const STOCK = 1500; // fresh candidates worth holding; below it, pages are asked
 const FRESH_MS = 72 * 3600_000;
 
 const TASTE_TITLES = 400; // titles per class the taste model learns from
+const RELATED = 150; // maximum live watch cards merged into the pool
 
 type Ranking = { ranked: VideoStat[]; channels: Map<string, ChannelStat> };
 
-async function rankAll(q: RecoQuery, sup: Judge): Promise<Ranking> {
+async function rankAll(
+  q: RecoQuery,
+  sup: Judge,
+  limit: number,
+  next?: NextVideoContext,
+): Promise<Ranking> {
   const tx = (await openDb()).transaction([VIDEOS, CHANNELS]);
   const videos = tx.objectStore(VIDEOS);
   // Opened ones only when asked; over-exposed and dismissed ones never; with a search, only rows that match it.
@@ -24,6 +37,7 @@ async function rankAll(q: RecoQuery, sup: Judge): Promise<Ranking> {
     return words.every((w) => hay.includes(w));
   };
   const fits = (s: VideoStat): boolean =>
+    (!next || (s.id !== next.id && Boolean(s.title) && Boolean(s.via))) &&
     q.kinds.includes(s.kind) &&
     !s.dismissedAt &&
     (s.opened ? q.opened : !sup(s)) &&
@@ -32,11 +46,28 @@ async function rankAll(q: RecoQuery, sup: Judge): Promise<Ranking> {
   const dismissed: string[] = []; // bound: TASTE_TITLES
   const ignored: string[] = []; // bound: TASTE_TITLES; on screen at least twice and still unopened
   let scanned = 0;
+  const now = Date.now();
+  const related = new Map(
+    (next?.related ?? []).slice(0, RELATED).map((item) => [item.id, item] as const),
+  ); // bound: RELATED candidate cards
+  await Promise.all(
+    [...related.values()].map(async (item) => {
+      const saved = await done<VideoStat | undefined>(videos.get(item.id));
+      const row = saved?.via ? saved : applyOffer(saved, item, now);
+      const candidate = {
+        ...row,
+        title: item.title || row.title,
+        channel: item.channel || row.channel,
+        duration: item.duration || row.duration,
+      };
+      if (fits(candidate)) pool.push(candidate);
+    }),
+  );
   await walk(videos.index('lastSeen'), null, 'prev', (c) => {
     const s = c.value as VideoStat;
     if (s.dismissedAt && dismissed.length < TASTE_TITLES) dismissed.push(s.title);
     if (!s.opened && s.seen > 1 && ignored.length < TASTE_TITLES) ignored.push(s.title);
-    if (!q.channel && fits(s)) pool.push(s);
+    if (!q.channel && !related.has(s.id) && fits(s)) pool.push(s);
     return q.channel ? ++scanned < SCAN : pool.length < POOL;
   });
   if (q.channel)
@@ -53,7 +84,14 @@ async function rankAll(q: RecoQuery, sup: Judge): Promise<Ranking> {
   const ordered =
     q.order === 'newest'
       ? rankNewest(pool)
-      : rankVideos(pool, channels, Date.now(), taste, !q.channel);
+      : rankVideos(
+          next ? pool.sort((a, b) => a.id.localeCompare(b.id)) : pool,
+          channels,
+          now,
+          taste,
+          !q.channel,
+          next && { ...next, related: new Set(related.keys()), limit },
+        );
   const ranked = q.group ? groupByChannel(ordered, q.channel ? Infinity : PER_CHANNEL) : ordered;
   return { ranked, channels };
 }
@@ -80,12 +118,22 @@ export async function recommend(
   limit: number,
   sup: Judge,
   more = false,
+  next?: NextVideoContext,
 ): Promise<RecoPage> {
+  if (next) {
+    const { ranked } = await rankAll(q, sup, limit, next);
+    return {
+      rows: ranked.slice(0, limit),
+      more: ranked.length > limit,
+      suppressed: [],
+      channels: [],
+    };
+  }
   const key = JSON.stringify(q);
   let hit = memo.get(key);
   const age = hit ? Date.now() - hit.at : Infinity;
   if (!hit || (more ? age > KEEP_MS : hit.rev !== rev || age > MEMO_MS)) {
-    hit = { at: Date.now(), rev, ranking: await rankAll(q, sup) };
+    hit = { at: Date.now(), rev, ranking: await rankAll(q, sup, limit) };
     memo.delete(key);
     memo.set(key, hit);
     for (const old of memo.keys()) if (memo.size > MEMO_MAX) memo.delete(old);

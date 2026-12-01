@@ -117,6 +117,13 @@ export type RecoQuery = {
   /** Words every listed title-plus-channel contains, any case ('' = no search). */
   readonly text: string;
 };
+/** Ephemeral watch context. Related cards can rank even before the collector has offered them. */
+export type NextVideoContext = {
+  readonly id: string;
+  readonly title: string;
+  readonly channel: string;
+  readonly related: readonly (Impression & { readonly duration?: number })[];
+};
 /** `channels`: stats of the channels in `rows` (grouped queries only). */
 export type RecoPage = StatsPage & { channels: ChannelStat[] };
 /** `days` is newest first and sparse (days without activity are absent), at most OVERVIEW_DAYS long (in effect all). */

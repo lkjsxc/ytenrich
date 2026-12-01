@@ -22,7 +22,7 @@ export const thumbUrl = (v: Ref, size: 'default' | 'mqdefault'): string =>
 export const kindBadge = (v: Ref): string =>
   v.kind === 'short' ? 'Short' : v.kind === 'mix' ? 'Mix' : '';
 
-export function openVideo(e: MouseEvent, v: Ref, env: ViewEnv): void {
+export function openVideo(e: MouseEvent, v: Ref, env: Pick<ViewEnv, 'scanner'>): void {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   const native = env.scanner?.pageItems().get(v.id)?.anchor;

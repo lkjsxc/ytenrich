@@ -2,7 +2,7 @@
 // opened ones too), and the order comes from the user's own record. A score multiplies: channel liking × title
 // taste (shared/taste.ts) × freshness × YouTube's insistence ÷ times passed over. `shared/diversify.ts` then
 // re-ranks so no channel, topic or single page floods the list, and every few slots trust YouTube over the taste.
-import { type Cand, diversify } from './diversify.ts';
+import { type Cand, diversify, overlap } from './diversify.ts';
 import { affinity, type Taste, tokens } from './taste.ts';
 import type { ChannelStat, VideoStat } from './types.ts';
 
@@ -14,6 +14,12 @@ const UNKNOWN = 0.5; // liking of a channel without a record
 
 type Channels = ReadonlyMap<string, ChannelStat>;
 const NO_TASTE: Taste = new Map();
+type WatchContext = {
+  title: string;
+  channel: string;
+  related: ReadonlySet<string>;
+  limit: number;
+};
 
 /**
  * How much this person likes a channel: how often they open it, and how often per time it is shown. Evidence
@@ -61,18 +67,24 @@ export function rankVideos(
   now: number,
   taste: Taste = NO_TASTE,
   perChannel = true,
+  watch?: WatchContext,
 ): VideoStat[] {
+  const watched = new Set(tokens(watch?.title ?? ''));
   const cands = videos.map((v): Cand => {
     const c = channels.get(v.channel);
+    const toks = new Set(tokens(v.title));
+    const related = watch?.related.has(v.id) ? 1.6 : 1;
+    const sameChannel = watch?.channel && v.channel === watch.channel ? 1.7 : 1;
+    const context = related * sameChannel * (1 + 2 * overlap(watched, toks));
     return {
       v,
-      score: videoScore(v, c, now, taste),
-      explore: exploreScore(v, c, now),
-      toks: new Set(tokens(v.title)),
+      score: videoScore(v, c, now, taste) * context,
+      explore: exploreScore(v, c, now) * related,
+      toks,
       batch: `${v.via}:${Math.round(v.lastSeen / BATCH_MS)}`,
     };
   });
-  return diversify(cands, perChannel).map((c) => c.v);
+  return diversify(cands, perChannel, watch?.limit).map((c) => c.v);
 }
 
 /** Newest upload first (the first sighting stands in for an unknown upload time). */
