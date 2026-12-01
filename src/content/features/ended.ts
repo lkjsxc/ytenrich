@@ -27,7 +27,10 @@ export const ended: Feature = {
     const d = createDisposables();
     let player: HTMLElement | null = null; // bound: observer follows the one native player
     let active: { id: string; view: ReturnType<typeof createEndedView> } | undefined;
-    const hide = (): void => active?.view.el.remove();
+    const hide = (): void => {
+      active?.view.el.remove();
+      active?.view.dispose();
+    };
     const reset = (): void => {
       hide();
       active = undefined;
@@ -61,6 +64,7 @@ export const ended: Feature = {
       reset();
       const host = player;
       const view = createEndedView({
+        images: !__FIREFOX__ && rt.settings.get().thumbnailsEnabled,
         onPick: (event, item) => openVideo(event, item, {}),
         onReplay() {
           close();
