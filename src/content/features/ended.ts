@@ -1,6 +1,7 @@
 import { createDisposables } from '../../shared/signal.ts';
 import type { RecoQuery } from '../../shared/types.ts';
 import { createEndedView } from '../../views/ended.ts';
+import { openVideo } from '../../views/open.ts';
 import {
   cancelWatchAutoplay,
   canShowWatchEnd,
@@ -59,10 +60,14 @@ export const ended: Feature = {
       if (active?.id === id) return;
       reset();
       const host = player;
-      const view = createEndedView(() => {
-        close();
-        replayWatch(host);
-      }, close);
+      const view = createEndedView({
+        onPick: (event, item) => openVideo(event, item, {}),
+        onReplay() {
+          close();
+          replayWatch(host);
+        },
+        onClose: close,
+      });
       active = { id, view };
       const focus =
         document.activeElement === document.body || host.contains(document.activeElement);
@@ -71,7 +76,7 @@ export const ended: Feature = {
       void rt.call('recommend', { query: QUERY, limit: LIMIT, next: nextVideoContext(id) }).then(
         ({ rows }) => {
           if (active?.view !== view || !view.el.isConnected) return;
-          if (rows.length) view.show(rows, !__FIREFOX__ && rt.settings.get().thumbnailsEnabled);
+          if (rows.length) view.show(rows);
           else close();
         },
         (e: unknown) => {

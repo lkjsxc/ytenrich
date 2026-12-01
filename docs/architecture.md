@@ -72,9 +72,9 @@ page signal (watch/shorts videoId) ─► bg.opened (resets suppression for that
 
 ## Watch next
 
-- `content/features/ended.ts` tracks the native watch player and mounts `views/ended.ts` over its ended screen. `youtube/ended.ts` owns the native ended mode, countdown cancellation and replay. The overlay follows the player through WM resize and the retained miniplayer. The playlist guards cover both a watch URL’s list ID and the retained player’s watch playlist panel.
+- `content/features/ended.ts` tracks the native watch player and owns the lifetime of the `views/ended.ts` overlay. The view receives ranked `VideoStat` rows and calls back for selection, replay and dismissal. `youtube/ended.ts` owns the native ended mode, countdown cancellation and replay. The playlist guards cover both a watch URL’s list ID and the retained player’s watch playlist panel.
 - The `recommend` protocol accepts optional watch context. Up to 150 current related cards enter the usual candidate pool for this request, including in a fresh profile. They retain any saved dismissal, impression and open state. The existing personal score favors related candidates, the ended video’s channel and shared title words, then the same diversification chooses up to 24 unopened videos. Contextual rankings are computed per ending. The additional related metadata is used in memory for this request.
-- Watch next opens a standalone watch URL through the shared video opener and native router. The native cancel control stops the current countdown while keeping the user's Autoplay switch. Escape and × show the native ended screen. Live smoke is `node scripts/smoke-ended.ts [capture-directory] [video-id]`.
+- Watch next opens a standalone watch URL through the shared video opener and native router. The native cancel control stops the current countdown while keeping the user's Autoplay switch. Escape and Close show the native ended screen. Live smoke is `node scripts/smoke-ended.ts [video-id]`.
 
 ## YouTube playback sessions
 - **Invariant:** one YouTube-owned media element, one watch workspace and unchanged split geometry while browse pages change. The extension neither clones the media nor reloads or seeks it to simulate continuity. The default-on Settings switch is `sessionPlayback` ("Keep playing while browsing"); YouTube Music uses its own existing lifecycle.

@@ -95,7 +95,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'thumbnailsEnabled',
     'Stats: Images',
-    'Show images in Stats, History, Recommended and Watch next from YouTube’s image server.',
+    'Show images in Stats, History and Recommended by requesting video IDs from YouTube’s image server.',
     BOOL,
   ),
   field(
@@ -113,7 +113,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'endedRecommendations',
     'Recommended: At the end of a video',
-    'Show a grid of recommended videos when a video finishes. Playlists continue as usual.',
+    'Show recommended videos when a video finishes. Playlists continue as usual.',
     BOOL,
   ),
   field(
