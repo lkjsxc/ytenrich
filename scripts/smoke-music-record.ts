@@ -117,10 +117,10 @@ export async function musicRecordSmoke(): Promise<void> {
     });
     assert.equal(rows.music.length, 2);
     assert.equal(rows.youtube.length, 0);
-    // Seed a repeated play for ×N/unfold, plus prior days for the Stats charts.
+    // Seed a repeated play for unfold, plus prior days for the Stats charts.
     await seedMusic(sw);
-    await history.locator('.hcount').first().waitFor();
-    await history.locator('.hcount').first().click();
+    await history.locator('.htime').first().waitFor();
+    await history.locator('.htime').first().click();
     await history.locator('.hopens:not([hidden]) button').nth(3).waitFor();
     assert.equal(await history.locator('.hrow').count(), 5);
     assert.equal(await page.locator('ytenrich-root').getAttribute('theme'), 'dark');

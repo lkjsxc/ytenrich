@@ -13,7 +13,7 @@ awkward natively are rebuilt as own views. Steps, in order:
 - Engagement panels: Chapters is projected (`chapters`, optional, comes to the front when YouTube opens it). Transcript is not yet; it opens in the same hidden `#panels` and so is invisible while tiling.
 - Channel auto-hide rules on top of the `channels` store (Stats → channel row action). Add "Don't recommend channel" to quick-dismiss.
 - Stats: weekday × hour heatmap, per-channel period filter (needs day×channel data), a table/CSV view of the charts.
-- History: native watch history as a tile (same-origin iframe of `/feed/history`, or the MAIN-world bridge); History now lists every locally recorded open (0.2.14), with per-video times behind ×N. Older data retains only its latest time per video.
+- History: native watch history as a tile (same-origin iframe of `/feed/history`, or the MAIN-world bridge); History now lists every locally recorded open (0.2.14), with per-video times behind the row's time (no count shown). Older data retains only its latest time per video.
 - ~~Recommended/History video cards reload when no native anchor exists.~~ The scoped MAIN router operation now opens validated watch/video-playlist URLs through the native router; existing native anchors still take priority. Ordinary navigation remains the fallback if the router operation is unsupported. The live replacement proof is part of step 3.
 - Shorts tile: verify the projected shelf signed in; fall back to an own grid if the shelf DOM proves unstable.
 - Option to auto-send "Not interested" for over-exposed videos.

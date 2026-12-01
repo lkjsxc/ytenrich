@@ -32,10 +32,11 @@ export function historyRow(
     scroll.scrollTop = top;
   };
   const details = h('div', { class: 'hopens', hidden: true });
+  // The row's time is the quiet disclosure for a repeated video; no count is shown.
   const mark = h(
     'button',
     {
-      class: 'hcount muted',
+      class: 'htime muted num',
       type: 'button',
       'aria-expanded': 'false',
       onclick: () => {
@@ -44,7 +45,7 @@ export function historyRow(
         show();
       },
     },
-    `×${v.opened}`,
+    openTime(event.time),
   );
   let request = 0;
   function show(): void {
@@ -127,7 +128,7 @@ export function historyRow(
           openVideo(e as MouseEvent, v, env);
       },
     },
-    h('span', { class: 'muted num' }, openTime(event.time), v.opened > 1 ? mark : null),
+    v.opened > 1 ? mark : h('span', { class: 'muted num' }, openTime(event.time)),
     !__FIREFOX__ && env.settings.get().thumbnailsEnabled
       ? link(
           h('img', {

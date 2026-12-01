@@ -8,7 +8,11 @@ import { launch } from './smoke-lib.ts';
 
 const { ctx, page, sw, errors } = await launch(
   { statsEnabled: false, introDone: true },
-  { dark: true },
+  {
+    dark: true,
+    width: Number(process.env.YTE_W) || undefined,
+    height: Number(process.env.YTE_H) || undefined,
+  },
 );
 try {
   await ctx.addCookies([
@@ -70,7 +74,7 @@ try {
     },
     { rows, opens },
   );
-  const mark = tile.locator('.hcount').first();
+  const mark = tile.locator('.htime').first();
   await mark.waitFor();
   await mark.focus();
   await page.keyboard.press('Enter');
@@ -99,22 +103,19 @@ try {
     const rows = [...el.querySelectorAll('.hrow')].slice(0, 2);
     const x = (row: Element, selector: string) =>
       row.querySelector(selector)!.getBoundingClientRect().x;
-    const mark = rows[0]!.querySelector('.hcount')!;
-    mark.textContent = '×99';
-    const fits =
-      mark.getBoundingClientRect().right <= rows[0]!.children[0]!.getBoundingClientRect().right;
-    mark.textContent = '×5';
-    return { titles: rows.map((r) => x(r, '.htext')), thumbs: rows.map((r) => x(r, 'img')), fits };
+    return { titles: rows.map((r) => x(r, '.htext')), thumbs: rows.map((r) => x(r, 'img')) };
   });
   assert.equal(alignment.titles[0], alignment.titles[1]);
   assert.equal(alignment.thumbs[0], alignment.thumbs[1]);
-  assert(alignment.fits);
-  assert((await tile.boundingBox())!.width >= 480);
+  if (!process.env.YTE_W) assert((await tile.boundingBox())!.width >= 480);
   assert.equal(await page.locator('ytenrich-root').getAttribute('theme'), 'dark');
   mkdirSync('tmp/shots', { recursive: true });
   await page.mouse.move(0, 0);
   await mark.blur();
-  await tile.locator('..').screenshot({ path: 'tmp/shots/history-opens.png' });
+  const shot = process.env.YTE_SHOT; // full page when set
+  await (shot ? page : tile.locator('..')).screenshot({
+    path: shot ?? 'tmp/shots/history-opens.png',
+  });
   console.log(
     JSON.stringify({
       historyRows: await tile.locator('.hrow').count(),

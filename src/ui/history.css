@@ -5,7 +5,7 @@
 .hrow .num { text-align: left; }
 .htext { overflow-wrap: anywhere; }
 .hrow a { color: inherit; text-decoration: none; }
-.hcount { padding: 0; margin-left: 4px; }
+.htime { padding: 0; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
 .hopens { display: flex; flex-direction: column; align-items: flex-start; }
 .hopens button { padding: 0; text-align: left; }
 .history { overflow-anchor: none; }

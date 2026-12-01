@@ -4,7 +4,7 @@ import { createSignal } from '../src/shared/signal.ts';
 import { emptyStat } from '../src/shared/stats-rules.ts';
 import type { OpenRow } from '../src/shared/types.ts';
 import { mountHistory } from '../src/views/history.ts';
-import { openDate } from '../src/views/history-row.ts';
+import { openDate, openTime } from '../src/views/history-row.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 
 afterEach(() => {
@@ -41,13 +41,14 @@ it('renders separate opens, toggles only its own row, and retains expansion afte
   document.body.append(tile);
   const dispose = mountHistory(tile, { call, settings } as unknown as ViewEnv);
   await vi.waitFor(() => expect(tile.querySelectorAll('.hrow')).toHaveLength(3));
-  const mark = tile.querySelector<HTMLButtonElement>('.hcount')!;
+  const mark = tile.querySelector<HTMLButtonElement>('.htime')!;
   const untouched = tile.querySelectorAll('.hrow')[1];
   tile.scrollTop = 80;
   mark.click();
   await vi.waitFor(() => expect(tile.querySelectorAll('.hopens button')).toHaveLength(3));
   expect(mark.getAttribute('aria-expanded')).toBe('true');
-  expect(mark.textContent).toBe('×5');
+  expect(mark.textContent).toBe(openTime(time));
+  expect(tile.textContent).not.toMatch(/×\d/);
   expect(tile.scrollTop).toBe(80);
   expect(tile.querySelectorAll('.hrow')[1]).toBe(untouched);
   const details = tile.querySelector<HTMLElement>('.hopens')!;
@@ -68,8 +69,10 @@ it('renders separate opens, toggles only its own row, and retains expansion afte
   mark.click();
   rows[0] = { ...rows[0]!, row: { ...v, opened: 6 } };
   refresh();
-  await vi.waitFor(() => expect(tile.querySelector('.hcount')?.textContent).toBe('×6'));
-  expect(tile.querySelector('.hcount')?.getAttribute('aria-expanded')).toBe('true');
+  await vi.waitFor(() =>
+    expect(tile.querySelector('.hopens')?.textContent).toContain('+ 3 earlier'),
+  );
+  expect(tile.querySelector('.htime')?.getAttribute('aria-expanded')).toBe('true');
   expect(tile.querySelectorAll('.hrow')[1]).toBe(untouched);
   dispose();
 });
