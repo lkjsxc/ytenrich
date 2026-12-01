@@ -7,8 +7,13 @@ export async function request(url: string, init?: RequestInit): Promise<Response
     redirect: 'error',
     signal: AbortSignal.timeout(45_000),
   });
-  if (!response.ok)
-    throw new Error(`${init?.method ?? 'GET'} ${url} returned HTTP ${response.status}`);
+  if (!response.ok) {
+    // Store error bodies name the cause (AMO: {"detail": ...}); they never echo our credentials.
+    const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400);
+    throw new Error(
+      `${init?.method ?? 'GET'} ${url} returned HTTP ${response.status}${body ? `: ${body}` : ''}`,
+    );
+  }
   return response;
 }
 
