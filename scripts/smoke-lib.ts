@@ -32,8 +32,9 @@ const desktopUa = (exe: string): string => {
 
 export async function launch(settings: Record<string, unknown> = {}, opts: LaunchOpts = {}) {
   const ext = resolve('dist');
-  const exe =
-    process.env.YTE_CHROME ?? (existsSync(chromium.executablePath()) ? undefined : cached());
+  // Use full Chromium so Playwright loads the unpacked extension in headless mode.
+  const bundled = chromium.executablePath();
+  const exe = process.env.YTE_CHROME ?? (existsSync(bundled) ? bundled : cached());
   mkdirSync('tmp', { recursive: true });
   const ctx = await chromium.launchPersistentContext(mkdtempSync(resolve('tmp/yte-')), {
     headless: true,
@@ -44,7 +45,7 @@ export async function launch(settings: Record<string, unknown> = {}, opts: Launc
     args: [
       `--disable-extensions-except=${ext}`,
       `--load-extension=${ext}`,
-      ...(opts.desktopUa ? [desktopUa(exe ?? chromium.executablePath())] : []),
+      ...(opts.desktopUa ? [desktopUa(exe ?? bundled)] : []),
       ...(opts.args ?? []),
     ],
   });
