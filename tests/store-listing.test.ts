@@ -4,6 +4,7 @@ import {
   DESCRIPTION_MAX,
   listing,
   plainText,
+  REVIEWER_MAX,
   releaseNotes,
   SUMMARY_MAX,
   syncFirefoxListing,
@@ -18,6 +19,7 @@ describe('store listing', () => {
     expect(l.summary.length).toBeLessThanOrEqual(SUMMARY_MAX);
     expect(l.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
     expect(l.reviewer).not.toBe('');
+    expect(l.reviewer.length).toBeLessThanOrEqual(REVIEWER_MAX);
     expect(l.privacy).toMatch(/^ytenrich privacy policy\n/);
   });
   it('reads the newest notes and turns markdown into plain text', () => {

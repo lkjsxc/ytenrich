@@ -8,6 +8,7 @@ import { json } from './store-api.ts';
 export const HOMEPAGE = 'https://github.com/lkjsxc/ytenrich';
 export const SUMMARY_MAX = 132; // Chrome's limit for the manifest description (AMO allows 250)
 export const DESCRIPTION_MAX = 10_000; // the smallest of the stores' limits (Edge)
+export const REVIEWER_MAX = 3000; // AMO approval_notes (HTTP 400 above it, seen on 0.2.16)
 
 export type Listing = {
   readonly summary: string;
