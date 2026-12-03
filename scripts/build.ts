@@ -56,7 +56,7 @@ const statics = async (): Promise<void> => {
   for (const css of ['wm.css', 'youtube.css', 'music.css'])
     copyFileSync(`src/youtube/${css}`, `${out}/${css}`);
   copyFileSync('src/pages/options/options.html', `${out}/options.html`);
-  copyFileSync('LICENSE', `${out}/LICENSE`);
+  for (const file of ['LICENSE', 'NOTICE']) copyFileSync(file, `${out}/${file}`);
   await Promise.all(
     Object.entries(manifest.icons).map(([size, path]) =>
       sharp('src/icon.svg').resize(Number(size)).png().toFile(`${out}/${path}`),
