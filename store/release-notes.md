@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.16
+
+- The Recommended tab's search and filter bar now scrolls away with the list.
+
 ## 0.2.15
 
 - When a video ends, the player fills with Watch next: up to 24 videos chosen and ordered by ytenrich from your own record, leaning toward the channel and topic of the video that just ended. Click one to play it in the same Player, or use Replay. Arrow keys move through the grid; Esc returns to YouTube's end screen. Playlists continue as usual; turn it off in Settings → Recommended: At the end of a video.
