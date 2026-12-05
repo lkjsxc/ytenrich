@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.18
+
+- Search results stay open when the next video in a YouTube Mix starts in the retained player. Choosing a result still opens its watch page.
+
 ## 0.2.17
 
 - The Recommended tab's search and filter bar now scrolls away with the list. Same as 0.2.16, which could not reach Firefox.
