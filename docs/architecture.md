@@ -22,6 +22,10 @@
 - **Backup** (`shared/backup.ts`, Settings → Export / Import data): one JSON file `{ app, format, exportedAt, storage, stats }`. `storage` is the `settings`, `layout:*` and `view:*` keys; `stats` is the four DB stores (including open events), read and written in pages through the `dump` / `restore` messages (`background/backup.ts`, which repairs rows to the current shape and prunes afterwards, rejecting orphan events). Old backups without events receive the same one-event backfill. Import validates the file, then replaces everything.
 - **Options page** (`options.html`): hosts own views (Stats/Settings/Log) outside YouTube. The toolbar action opens it.
 
+## Search ranking proof (not wired)
+- `shared/search-rank.ts` is a pure, opt-in data contract for native search results: it annotates every supplied hit in native order, and returns up to five separately ranked query-matching picks (at most two local-only, explicitly allowed on unfiltered searches). It reuses `channelScore`, `affinity` and `videoScore`; lexical relevance tiers precede personal score, with a conservative prior-offer cutoff at search start. No native result is removed, moved or replaced.
+- No content-script, background protocol, storage or UI change is implemented. A future adapter must use only the active search page's loaded hits and a bounded local YouTube-only history snapshot, respect `statsEnabled`, reject stale navigations, and avoid additional network/image loads. Existing over-exposure hiding is independent of this proof.
+
 ## Data flow
 ```
 YouTube DOM ─MO(childList+href)─► scanner ─onItem─► hide (attr ytenrich-hidden/dim), dismiss button (late menus via onTick)
