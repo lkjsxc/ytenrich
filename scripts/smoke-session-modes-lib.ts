@@ -4,9 +4,8 @@ import type { ElementHandle, Page } from 'playwright';
 import { rect } from './smoke-lib.ts';
 import { assertFullscreenAllocation } from './smoke-session-fullscreen.ts';
 import { readyVideo } from './smoke-session-lib.ts';
-import { finishLiveAd } from './smoke-session-live.ts';
+import { playerState } from './smoke-session-live.ts';
 import { observeMedia } from './smoke-session-media.ts';
-import { finishNavigation, startNavigation } from './smoke-session-navigation.ts';
 
 export async function progress(video: ElementHandle<HTMLVideoElement>): Promise<void> {
   await video.evaluate(
@@ -35,8 +34,11 @@ export async function progress(video: ElementHandle<HTMLVideoElement>): Promise<
   );
 }
 
-export async function createModeProof(page: Page) {
-  const video = await readyVideo(page);
+export async function createModeProof(
+  page: Page,
+  live?: { id: string; video: ElementHandle<HTMLVideoElement> },
+) {
+  const video = live?.video ?? (await readyVideo(page));
   const origin = await page.evaluate(() => performance.timeOrigin);
   const rectangle = await rect(page, '[ytenrich-slot=player]');
   assert(rectangle);
@@ -71,6 +73,14 @@ export async function createModeProof(page: Page) {
       };
     });
   let previous = await sample();
+  if (live) {
+    assert(previous.same && !previous.ad, 'The verified live video starts the fullscreen proof');
+    const state = await page.evaluate(playerState);
+    assert(
+      state.live && state.id === live.id && !state.ad,
+      'The pinned live content is still loaded',
+    );
+  }
   return {
     video,
     async check(label: string, fullscreen = false) {
@@ -131,55 +141,4 @@ export async function createModeProof(page: Page) {
       await video.dispose();
     },
   };
-}
-
-/** Native result badges distinguish actual live streams from recorded videos whose titles merely say "live". */
-export async function chooseLive(page: Page): Promise<string> {
-  const live = page
-    .locator('[ytenrich-slot=page] :is(ytd-video-renderer, yt-lockup-view-model)')
-    .filter({
-      has: page
-        .locator('.badge-style-type-live-now, [overlay-style=LIVE], [aria-label="LIVE"]')
-        .or(
-          page
-            .locator('yt-badge-shape, yt-thumbnail-badge-view-model')
-            .filter({ hasText: /^\s*LIVE\s*$/i }),
-        ),
-    })
-    .locator('a[href^="/watch?v="]:visible')
-    .first();
-  await live.waitFor();
-  const href = await live.getAttribute('href');
-  assert(href, 'Search must expose a native live-marked watch link');
-  const id = new URL(href, page.url()).searchParams.get('v');
-  assert(id);
-  await startNavigation(page);
-  await live.click();
-  await page.waitForURL((url) => url.pathname === '/watch' && url.searchParams.get('v') === id);
-  await finishNavigation(page);
-  await page
-    .locator(`ytd-watch-flexy[video-id="${id}"]:not([hidden])`)
-    .waitFor({ state: 'attached' });
-  const media = await readyVideo(page);
-  await media.dispose();
-  const loaded = await page.evaluate(() => {
-    const player = document.querySelector('#movie_player') as Element & {
-      getVideoData?: () => { isLive?: boolean; video_id?: string };
-    };
-    const data = player?.getVideoData?.();
-    return { id: data?.video_id, isLive: data?.isLive === true };
-  });
-  assert.equal(loaded.id, id, 'The chosen live result is the actual loaded content');
-  assert.equal(loaded.isLive, true, 'The selected native result really is a live stream');
-  await finishLiveAd(page);
-  const content = await readyVideo(page);
-  assert.equal(
-    await content.evaluate((video) =>
-      video.closest('#movie_player')?.classList.contains('ad-showing'),
-    ),
-    false,
-    'Live mode scenarios start with the actual stream, after any native pre-roll',
-  );
-  await content.dispose();
-  return id;
 }
