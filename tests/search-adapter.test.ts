@@ -61,11 +61,11 @@ it('replays saved results through typed IPC, deduplicates continuation and makes
   dispose = startSearchPicks(rt, (frame) => frames.push(frame));
   begin(rt);
   await vi.waitFor(() =>
-    expect(last(frames)?.ranking.picks.map((p) => p.hit.id)).toContain(local.id),
+    expect(last(frames)?.ranking.picks.map((p) => p.hit.id)).toContain(first.id),
   );
   expect(root.innerHTML).toBe(original);
   expect(last(frames)?.ranking.native.map((p) => p.hit.id)).toEqual([first.id]);
-  expect(last(frames)?.ranking.picks.find((p) => p.hit.id === local.id)?.nativeIndex).toBeNull();
+  expect(last(frames)?.ranking.picks.some((p) => p.hit.id === local.id)).toBe(false);
   root.append(shorts);
   const continued = root.innerHTML;
   await vi.waitFor(() => expect(last(frames)?.native).toHaveLength(6));
@@ -80,7 +80,7 @@ it('replays saved results through typed IPC, deduplicates continuation and makes
   expect(xhr).not.toHaveBeenCalled();
   expect(beacon).not.toHaveBeenCalled();
   expect(bg.messages.filter((m) => m.type === 'searchRank')).toHaveLength(2);
-  expect(bg.messages.every((m) => m.type === 'searchRank')).toBe(true);
+  expect(bg.messages.every((m) => m.type === 'searchRank' && !m.req.allowLocal)).toBe(true);
   // Real background mutation path invalidates the content frame and recomputes without the opened/dismissed id.
   await call('opened', first);
   await vi.waitFor(() => {
@@ -172,8 +172,8 @@ it('recognizes explicit filter/sort and opaque operators without permitting loca
     `${URL_CAT}+OR+dog`,
     `${URL_CAT}+channel:foo`,
   ]) {
-    expect(searchPageQuery(u)?.allowLocal).toBe(false);
+    expect(searchPageQuery(u)?.compose).toBe(false);
   }
-  expect(searchPageQuery(URL_CAT)?.allowLocal).toBe(true);
+  expect(searchPageQuery(URL_CAT)?.compose).toBe(true);
   expect(searchPageQuery(`${URL_CAT}&search_query=dog`)).toBeNull();
 });

@@ -10,11 +10,12 @@ const ADS =
 export type NativeSearchHit = {
   readonly hit: SearchHit;
   readonly el: Element;
+  readonly href: string;
   readonly dismissed: boolean;
 };
-export type SearchPageQuery = { readonly query: string; readonly allowLocal: boolean };
+export type SearchPageQuery = { readonly query: string; readonly compose: boolean };
 
-/** Extra URL parameters (including filter/sort) or opaque operators never authorize local additions. */
+/** Extra URL parameters (including filter/sort) or opaque operators disable composition. */
 export function searchPageQuery(url: string): SearchPageQuery | null {
   const u = new URL(url);
   if (
@@ -25,10 +26,10 @@ export function searchPageQuery(url: string): SearchPageQuery | null {
     return null;
   const query = u.searchParams.get('search_query') ?? '';
   if (!query.trim() || query.length > SEARCH_QUERY_LIMIT) return null;
-  const allowLocal =
+  const compose =
     [...u.searchParams.keys()].every((k) => k === 'search_query') &&
     !/(?:^|\s)[-+]|["“”]|\w+:|\b(?:OR|AND|NOT)\b/u.test(query);
-  return { query, allowLocal };
+  return { query, compose };
 }
 
 /** Only the unique active native page; never inspect retained watch/related or hidden prior pages. */
@@ -56,6 +57,7 @@ export function searchHits(root: Element): NativeSearchHit[] | null {
     out.push({
       hit: { id, kind, title, channel },
       el,
+      href: info.anchor.getAttribute('href') ?? '',
       dismissed: el.hasAttribute('ytenrich-dismissed'),
     });
   }

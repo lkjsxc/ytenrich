@@ -4,6 +4,8 @@ import type { NativeSearchHit } from '../youtube/search.ts';
 
 export type SearchPicksFrame = {
   readonly root: Element;
+  readonly nav: number;
+  readonly revision: number;
   readonly ranking: SearchRanking;
   /** One element per ranking.native entry, in native order, including repeated ids. */
   readonly native: readonly NativeSearchHit[];
@@ -16,6 +18,7 @@ export const sameHits = (a: readonly NativeSearchHit[], b: readonly NativeSearch
     const n = b[i]!;
     return (
       h.el === n.el &&
+      h.href === n.href &&
       h.dismissed === n.dismissed &&
       h.hit.id === n.hit.id &&
       h.hit.kind === n.hit.kind &&
@@ -34,6 +37,7 @@ export function searchPicksFrame(
   native: readonly NativeSearchHit[],
   ranking: SearchRanking,
   compose: boolean,
+  identity: Pick<SearchRequest, 'nav' | 'revision'>,
 ): SearchPicksFrame | null {
   if (
     ranking.native.length !== native.length ||
@@ -42,12 +46,18 @@ export function searchPicksFrame(
     return null;
   const picks =
     native.length && compose
-      ? ranking.picks.filter((p) => p.nativeIndex === null || !native[p.nativeIndex]?.dismissed)
+      ? ranking.picks.filter((p) => p.nativeIndex !== null && !native[p.nativeIndex]?.dismissed)
       : [];
   const annotations = ranking.native.map((r, i) =>
     native[i]?.dismissed ? { ...r, eligible: false } : r,
   );
-  return { root, native, ranking: { native: annotations, picks } };
+  return {
+    root,
+    nav: identity.nav,
+    revision: identity.revision,
+    native,
+    ranking: { native: annotations, picks },
+  };
 }
 
 /** A lost IPC reply cannot hold the next search hostage. No polling or automatic retries. */

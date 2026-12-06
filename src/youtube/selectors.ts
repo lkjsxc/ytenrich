@@ -21,7 +21,7 @@ export const AGE_TEXT = `${META_TEXT}, #metadata-line span`;
 /** The channel avatar inside a tile: the only image a tile loads from YouTube's avatar host. */
 export const AVATAR = 'img[src^="https://yt3."]';
 export const NOT_RECO =
-  '#movie_player, ytd-playlist-panel-renderer, ad-button-view-model, ytd-miniplayer';
+  '#movie_player, ytd-playlist-panel-renderer, ad-button-view-model, ytd-miniplayer, [ytenrich-search-picks]';
 
 export const TITLE = [
   'h3[title]',

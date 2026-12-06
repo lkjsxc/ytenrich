@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   wmEnabled: true,
   sessionPlayback: true, // youtube.com keeps the current video while its page tile changes
   endedRecommendations: true,
+  searchPicks: true,
   hideMode: 'off' as HideMode,
   hideThreshold: 5,
   dismissEnabled: true,
@@ -114,6 +115,12 @@ const SCHEMA: readonly SettingField[] = [
     'endedRecommendations',
     'Recommended: At the end of a video',
     'Show recommended videos when a video finishes. Playlists continue as usual.',
+    BOOL,
+  ),
+  field(
+    'searchPicks',
+    'Recommended: Search picks',
+    'show a short For you list above search results',
     BOOL,
   ),
   field(

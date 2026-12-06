@@ -105,6 +105,8 @@ export function pageChannel(kind: string): string {
 /** The Short a click lands on, if it is a plain link to one. */
 export function shortsLinkOf(target: EventTarget | null): string | undefined {
   const a = (target as Element | null)?.closest?.(SHORTS_ANCHOR);
+  // Search picks are ordinary links, including with the Shorts-as-videos preference enabled.
+  if (a?.closest('[ytenrich-search-picks]')) return undefined;
   const parsed = parseHref(a?.getAttribute('href') ?? '');
   return parsed?.kind === 'short' ? parsed.id : undefined;
 }
