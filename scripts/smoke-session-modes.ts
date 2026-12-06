@@ -5,6 +5,7 @@ import { pane } from '../src/wm/layout.ts';
 import { rect } from './smoke-lib.ts';
 import { launchSession } from './smoke-session-launch.ts';
 import { assertStopped } from './smoke-session-lib.ts';
+import { chooseLive, playerState } from './smoke-session-live.ts';
 import {
   disableThroughSettings,
   fullscreenRoundTrip,
@@ -12,7 +13,7 @@ import {
   noTwoSounds,
   patchSettings,
 } from './smoke-session-mode-controls.ts';
-import { chooseLive, createModeProof, progress } from './smoke-session-modes-lib.ts';
+import { createModeProof, progress } from './smoke-session-modes-lib.ts';
 import {
   finishNavigation,
   installNavigationProof,
@@ -24,14 +25,27 @@ import {
 
 const original = process.argv[2] ?? 'dQw4w9WgXcQ';
 assert.match(original, /^[\w-]{6,}$/);
+const defaultLiveId = 'M3HKLzjvKPc'; // NASA's official ISS stream
+const liveId = process.env.YTE_LIVE_ID ?? defaultLiveId;
+assert.match(liveId, /^[\w-]{11}$/, 'YTE_LIVE_ID must be an 11-character video ID');
 const { ctx, page, sw, errors } = await launchSession({
   statsEnabled: false,
   introDone: true,
   shortsAsVideos: false,
   closeClicks: 1,
 });
+page.setDefaultTimeout(30_000);
 const facts: unknown[] = []; // bound: the fixed sequence of modes below
 let stage = 'start';
+const mediaHttp = { errors: 0, lastStatus: 0 };
+page.on('response', (response) => {
+  if (response.status() < 400) return;
+  const url = new URL(response.url());
+  if (url.hostname.endsWith('.googlevideo.com') && url.pathname === '/videoplayback') {
+    mediaHttp.errors++;
+    mediaHttp.lastStatus = response.status();
+  }
+});
 try {
   await ctx.addCookies([
     { name: 'PREF', value: 'hl=en&gl=US&f6=400', domain: '.youtube.com', path: '/' },
@@ -39,10 +53,13 @@ try {
   await installNavigationProof(page);
   const fresh = async () => {
     await patchSettings(sw, { sessionPlayback: true, shortsAsVideos: false });
-    await sw.evaluate(() => chrome.storage.local.set({ 'layout:watch:spaces': { active: 1 } }));
     await page.goto(`https://www.youtube.com/watch?v=${original}`, {
       waitUntil: 'domcontentloaded',
     });
+    // Workspace choice is per tab; the preceding no-Player case can leave watch on workspace six.
+    const spaces = page.locator('ytenrich-spaces');
+    if ((await spaces.locator('button.on').textContent()) !== '1')
+      await spaces.locator('button').first().click();
     return createModeProof(page);
   };
   let proof = await fresh();
@@ -83,16 +100,18 @@ try {
   await page.screenshot({ path: 'tmp/smoke-session-playlist.png' });
 
   stage = 'live result';
-  await nativeSearch(page, 'lofi girl live');
+  await nativeSearch(page, liveId === defaultLiveId ? 'NASA ISS live' : liveId);
   facts.push(await proof.check('live search'));
-  const liveId = await chooseLive(page);
+  stage = 'live stream startup';
+  const startup = await chooseLive(page, liveId);
   await proof.dispose();
-  proof = await createModeProof(page);
-  facts.push({ label: 'verified live stream', id: liveId });
+  proof = await createModeProof(page, startup);
+  facts.push({ label: 'verified live stream', ...startup.facts });
   stage = 'live fullscreen';
   facts.push(...(await fullscreenRoundTrip(page, proof, 'live-fullscreen')));
+  stage = 'live beside Home';
   await nativeHome(page);
-  facts.push(await proof.check('live beside Home'));
+  facts.push(await proof.check(stage));
   stage = 'retained fullscreen';
   facts.push(...(await fullscreenRoundTrip(page, proof, 'retained-fullscreen', true)));
   stage = 'live beside search';
@@ -164,8 +183,13 @@ try {
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ modes: facts, errors }, null, 1));
 } catch (error) {
-  await page.screenshot({ path: 'tmp/smoke-session-modes-failure.png' });
-  console.error(JSON.stringify({ failedAt: stage, facts, errors }, null, 1));
+  const state = await page.evaluate(playerState).catch(() => null);
+  console.error(
+    JSON.stringify({ failedAt: stage, liveId, state, mediaHttp, facts, errors }, null, 1),
+  );
+  await page
+    .screenshot({ path: 'tmp/smoke-session-modes-failure.png', timeout: 5000 })
+    .catch(() => {});
   throw error;
 } finally {
   await ctx.close();
