@@ -1,0 +1,77 @@
+// Native search is a separate page, even when a retained watch player still exists.
+import { SEARCH_NATIVE_LIMIT, SEARCH_QUERY_LIMIT } from '../shared/search-protocol.ts';
+import type { SearchHit } from '../shared/search-rank.ts';
+import { anchorsIn, extractItem, itemRootOf } from './extract.ts';
+import { NAV_EVENT } from './route.ts';
+
+const RESULTS = 'ytd-page-manager > ytd-search:not([hidden])';
+const ADS =
+  'ytd-search-pyv-renderer, ytd-promoted-sparkles-web-renderer, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer';
+export type NativeSearchHit = {
+  readonly hit: SearchHit;
+  readonly el: Element;
+  readonly dismissed: boolean;
+};
+export type SearchPageQuery = { readonly query: string; readonly allowLocal: boolean };
+
+/** Extra URL parameters (including filter/sort) or opaque operators never authorize local additions. */
+export function searchPageQuery(url: string): SearchPageQuery | null {
+  const u = new URL(url);
+  if (
+    u.pathname !== '/results' ||
+    u.hostname !== 'www.youtube.com' ||
+    u.searchParams.getAll('search_query').length !== 1
+  )
+    return null;
+  const query = u.searchParams.get('search_query') ?? '';
+  if (!query.trim() || query.length > SEARCH_QUERY_LIMIT) return null;
+  const allowLocal =
+    [...u.searchParams.keys()].every((k) => k === 'search_query') &&
+    !/(?:^|\s)[-+]|["“”]|\w+:|\b(?:OR|AND|NOT)\b/u.test(query);
+  return { query, allowLocal };
+}
+
+/** Only the unique active native page; never inspect retained watch/related or hidden prior pages. */
+export function activeSearchRoot(doc: Document = document): Element | null {
+  const roots = doc.querySelectorAll(RESULTS);
+  return roots.length === 1 ? roots[0]! : null;
+}
+
+export function inActiveSearch(el: Element, url: string): boolean {
+  return new URL(url).pathname === '/results' && Boolean(activeSearchRoot()?.contains(el));
+}
+
+/** DOM order, one entry per root (not per id). Unsupported results and ads stay untouched. */
+export function searchHits(root: Element): NativeSearchHit[] | null {
+  const out: NativeSearchHit[] = []; // bound: SEARCH_NATIVE_LIMIT
+  const seen = new Set<Element>(); // bound: native roots visited in this scan
+  for (const anchor of anchorsIn(root)) {
+    const el = itemRootOf(anchor);
+    if (!el || !root.contains(el) || seen.has(el) || el.closest(ADS)) continue;
+    seen.add(el);
+    const info = extractItem(el);
+    if (!info) continue;
+    if (out.length >= SEARCH_NATIVE_LIMIT) return null;
+    const { id, kind, title, channel } = info;
+    out.push({
+      hit: { id, kind, title, channel },
+      el,
+      dismissed: el.hasAttribute('ytenrich-dismissed'),
+    });
+  }
+  return out;
+}
+
+/** Search snapshots must precede the new page's offer/seen batches. Never alter the native routing events. */
+export function onSearchNavigation(start: () => void, finish: () => void): () => void {
+  document.addEventListener('yt-navigate-start', start, true);
+  document.addEventListener('yt-navigate-cache', start, true);
+  window.addEventListener('popstate', start, true);
+  document.addEventListener(NAV_EVENT, finish);
+  return () => {
+    document.removeEventListener('yt-navigate-start', start, true);
+    document.removeEventListener('yt-navigate-cache', start, true);
+    window.removeEventListener('popstate', start, true);
+    document.removeEventListener(NAV_EVENT, finish);
+  };
+}

@@ -1,7 +1,6 @@
 // Recommended view query: the newest recommendations a tab asks for, ranked by the user's own record.
 import { groupByChannel, PER_CHANNEL, rankNewest, rankVideos } from '../shared/recommend.ts';
 import { applyOffer } from '../shared/stats-rules.ts';
-import { learn } from '../shared/taste.ts';
 import type {
   ChannelStat,
   NextVideoContext,
@@ -10,6 +9,7 @@ import type {
   VideoStat,
 } from '../shared/types.ts';
 import { CHANNELS, done, openDb, VIDEOS, walk } from './db.ts';
+import { createTasteSample, readRecoChannels } from './reco-signals.ts';
 import type { Judge } from './suppress.ts';
 
 const POOL = 2000; // newest candidates considered per query
@@ -17,7 +17,6 @@ const SCAN = 4000; // rows read for the taste model when a channel's own rows ar
 const STOCK = 1500; // fresh candidates worth holding; below it, pages are asked to collect more
 const FRESH_MS = 72 * 3600_000;
 
-const TASTE_TITLES = 400; // titles per class the taste model learns from
 const RELATED = 150; // maximum live watch cards merged into the pool
 
 type Ranking = { ranked: VideoStat[]; channels: Map<string, ChannelStat> };
@@ -43,8 +42,7 @@ async function rankAll(
     (s.opened ? q.opened : !sup(s)) &&
     (!words.length || matches(s));
   let pool: VideoStat[] = []; // bound: POOL, or one channel's rows
-  const dismissed: string[] = []; // bound: TASTE_TITLES
-  const ignored: string[] = []; // bound: TASTE_TITLES; on screen at least twice and still unopened
+  const sample = createTasteSample();
   let scanned = 0;
   const now = Date.now();
   const related = new Map(
@@ -65,22 +63,17 @@ async function rankAll(
   );
   await walk(videos.index('lastSeen'), null, 'prev', (c) => {
     const s = c.value as VideoStat;
-    if (s.dismissedAt && dismissed.length < TASTE_TITLES) dismissed.push(s.title);
-    if (!s.opened && s.seen > 1 && ignored.length < TASTE_TITLES) ignored.push(s.title);
+    sample.observe(s);
     if (!q.channel && !related.has(s.id) && fits(s)) pool.push(s);
     return q.channel ? ++scanned < SCAN : pool.length < POOL;
   });
   if (q.channel)
     pool = (await done<VideoStat[]>(videos.index('channel').getAll(q.channel))).filter(fits);
-  const opened: string[] = []; // bound: TASTE_TITLES
-  await walk(videos.index('openedAt'), IDBKeyRange.lowerBound(1), 'prev', (c) => {
-    return opened.push((c.value as VideoStat).title) < TASTE_TITLES;
-  });
-  const taste = learn(opened, ignored, dismissed);
-  const names = [...new Set(pool.map((v) => v.channel).filter(Boolean))];
-  const store = tx.objectStore(CHANNELS);
-  const stats = await Promise.all(names.map((n) => done<ChannelStat | undefined>(store.get(n))));
-  const channels = new Map(stats.flatMap((c) => (c ? [[c.name, c] as const] : []))); // bound: ≤ POOL
+  const taste = await sample.finish(videos);
+  const channels = await readRecoChannels(
+    tx,
+    pool.map((v) => v.channel),
+  );
   const ordered =
     q.order === 'newest'
       ? rankNewest(pool)

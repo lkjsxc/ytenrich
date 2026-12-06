@@ -1,6 +1,7 @@
 // Hide (or dim) recommendations seen >= threshold times that were never opened.
 import { toggleAttr } from '../../shared/dom.ts';
 import { createDisposables } from '../../shared/signal.ts';
+import { activeSearchRoot, inActiveSearch } from '../../youtube/search.ts';
 import type { Feature } from '../features.ts';
 import type { RecoItem } from '../scanner.ts';
 
@@ -9,10 +10,30 @@ export const hideOverexposed: Feature = {
   start(rt) {
     const d = createDisposables();
     let counted = new Set<string>(); // ids hidden in this navigation (bounded by its items)
-    d.add(rt.page.subscribe(() => (counted = new Set())));
+    let searchRoot: Element | null = null;
+    // Explicit search intent wins over automatic fatigue hiding. Do not clear the separate dismissal attribute.
+    const syncSearchRoot = (): void => {
+      const next = rt.page.get().kind === 'search' ? activeSearchRoot() : null;
+      if (next === searchRoot) return;
+      searchRoot = next;
+      for (const el of next?.querySelectorAll('[ytenrich-hidden], [ytenrich-dim]') ?? []) {
+        el.removeAttribute('ytenrich-hidden');
+        el.removeAttribute('ytenrich-dim');
+      }
+    };
+    d.add(
+      rt.page.subscribe(() => {
+        counted = new Set();
+        searchRoot = null;
+        syncSearchRoot();
+      }),
+    );
+    d.add(rt.scanner.onTick(syncSearchRoot));
+    syncSearchRoot();
     const apply = (item: RecoItem): void => {
       const mode = rt.settings.get().hideMode;
-      const hit = mode !== 'off' && rt.suppressed.has(item.id);
+      const hit =
+        mode !== 'off' && rt.suppressed.has(item.id) && !inActiveSearch(item.el, rt.page.get().url);
       if (hit && mode === 'hide' && !counted.has(item.id)) {
         counted.add(item.id);
         rt.hidden.update((n) => n + 1);

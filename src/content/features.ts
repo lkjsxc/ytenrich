@@ -7,6 +7,7 @@ import { ended } from './features/ended.ts';
 import { hideOverexposed } from './features/hide-overexposed.ts';
 import { musicStats } from './features/music-stats.ts';
 import { quickDismiss } from './features/quick-dismiss.ts';
+import { searchPicks } from './features/search-picks.ts';
 import { shorts } from './features/shorts.ts';
 import { stats } from './features/stats.ts';
 import { wm } from './features/wm.ts';
@@ -16,6 +17,7 @@ export type Feature = { readonly id: string; start(rt: Runtime): Disposer };
 
 const YOUTUBE: readonly Feature[] = [
   shorts,
+  searchPicks,
   hideOverexposed,
   stats,
   collect,

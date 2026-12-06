@@ -1,4 +1,5 @@
 // Typed request/response protocol between content/options pages and the background (stats owner).
+import type { SearchReply, SearchRequest } from './search-protocol.ts';
 import type {
   ChannelSort,
   ChannelStat,
@@ -37,6 +38,7 @@ export type Api = {
     req: { query: RecoQuery; limit: number; more?: boolean; next?: NextVideoContext };
     res: RecoPage;
   };
+  searchRank: { req: SearchRequest; res: SearchReply };
   overview: { req: { origin?: Origin } | null; res: Overview };
   channels: { req: { sort: ChannelSort; limit: number; origin?: Origin }; res: ChannelStat[] };
   clear: { req: null; res: null };
@@ -67,6 +69,16 @@ export const STATS_REV_KEY = 'statsRev';
 export function onStatsChanged(fn: () => void): () => void {
   const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
     if (area === 'local' && changes[STATS_REV_KEY]) fn();
+  };
+  chrome.storage.onChanged.addListener(listener);
+  return () => chrome.storage.onChanged.removeListener(listener);
+}
+
+/** Only changes that invalidate a frozen search model (not ordinary impression/offer batches). */
+export const SEARCH_REV_KEY = 'searchRev';
+export function onSearchChanged(fn: () => void): () => void {
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
+    if (area === 'local' && changes[SEARCH_REV_KEY]) fn();
   };
   chrome.storage.onChanged.addListener(listener);
   return () => chrome.storage.onChanged.removeListener(listener);

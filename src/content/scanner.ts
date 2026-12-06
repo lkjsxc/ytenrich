@@ -95,9 +95,10 @@ export function createScanner(page: Signal<Page>): Scanner {
   const scanAll = (records: readonly MutationRecord[]): void => {
     let slots = false;
     for (const r of records) {
-      if (r.type === 'attributes' && r.attributeName !== 'href') slots = true;
-      else if (r.type === 'attributes') visit(r.target as Element);
-      else for (const n of r.addedNodes) if (n.nodeType === 1) scan(n as Element);
+      if (r.type === 'attributes') {
+        if (r.attributeName === 'href') visit(r.target as Element);
+        else if (r.attributeName !== 'hidden') slots = true;
+      } else for (const n of r.addedNodes) if (n.nodeType === 1) scan(n as Element);
     }
     batch.clear();
     if (slots && latent.size) recheck();
@@ -111,7 +112,7 @@ export function createScanner(page: Signal<Page>): Scanner {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['href', ...SLOT_ATTRS],
+    attributeFilter: ['href', 'hidden', ...SLOT_ATTRS],
   });
 
   const unsubPage = page.subscribe(() => {
