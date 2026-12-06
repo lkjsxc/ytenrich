@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.19
+
+- Search picks adds a short For you list above YouTube search results when your local viewing history identifies useful results beyond the first three. Native results stay in their original order. Jump to a picked result, hide the list for the current search, or turn it off in Settings → Recommended → Search picks.
+
 ## 0.2.18
 
 - Search results stay open when the next video in a YouTube Mix starts in the retained player. Choosing a result still opens its watch page.
