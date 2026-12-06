@@ -1,5 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { createSearchPicksRenderer, searchPickRows } from '../src/content/search-picks-render.ts';
+import {
+  createSearchPicksRenderer,
+  searchPickRows,
+  searchPickTitle,
+} from '../src/content/search-picks-render.ts';
 import type { SearchPicksFrame } from '../src/content/search-results.ts';
 import { rankSearch } from '../src/shared/search-rank.ts';
 import { itemRootOf, shortsLinkOf } from '../src/youtube/extract.ts';
@@ -43,15 +47,22 @@ function frame(root: Element, indices: number[], nav = 1, revision = 1): SearchP
 }
 const positions = (f: SearchPicksFrame) => searchPickRows(f).map((r) => r.index + 1);
 
-it('shows only with two useful picks past the first three and caps the ranked rows at four', () => {
+it('drops the first three native positions, requires two remaining picks and caps at four', () => {
   const f = fixture([0, 1, 2, 3]);
   expect(positions(f)).toEqual([]);
   expect(positions(frame(f.root, [3, 4]))).toEqual([4, 5]);
-  expect(positions(frame(f.root, [5, 4, 0, 3, 2]))).toEqual([6, 5, 1, 4]);
+  expect(positions(frame(f.root, [5, 4, 0, 3, 2]))).toEqual([6, 5, 4]);
   expect(positions(frame(f.root, [0, 1, 2]))).toEqual([]);
   render = createSearchPicksRenderer();
   render(f);
   expect(f.root.querySelector(STRIP)).toBeNull();
+  for (const id of ['extra000001', 'extra000002']) {
+    const copy = f.native[0]!.el.cloneNode(true) as Element;
+    for (const a of copy.querySelectorAll('a[href]'))
+      a.setAttribute('href', a.getAttribute('href')!.replace(f.native[0]!.hit.id, id));
+    f.root.append(copy);
+  }
+  expect(positions(frame(f.root, [7, 5, 6, 3, 4]))).toEqual([8, 6, 7, 4]);
 });
 
 it('skips dismissed, missing and local-only picks before the usefulness gate', () => {
@@ -62,7 +73,7 @@ it('skips dismissed, missing and local-only picks before the usefulness gate', (
   const local = { ...next.ranking.picks[0]!, nativeIndex: null };
   expect(
     positions({ ...next, ranking: { ...next.ranking, picks: [local, ...next.ranking.picks] } }),
-  ).toEqual([4, 6, 1]);
+  ).toEqual([4, 6]);
 });
 
 it('renders exact copy, native hrefs, region/list semantics and leaves native order and count untouched', () => {
@@ -80,11 +91,15 @@ it('renders exact copy, native hrefs, region/list semantics and leaves native or
   );
   expect(strip.querySelector('.yte-search-head button')?.textContent).toBe('Hide');
   const links = [...strip.querySelectorAll('li a')];
-  expect(links.map((a) => a.getAttribute('href'))).toEqual(
-    [4, 5, 0, 3].map((i) => f.native[i]!.href),
-  );
+  expect(links.map((a) => a.getAttribute('href'))).toEqual([4, 5, 3].map((i) => f.native[i]!.href));
   expect(links.every((a) => itemRootOf(a) === null && !a.hasAttribute('target'))).toBe(true);
-  expect(strip.querySelectorAll('li')).toHaveLength(4);
+  expect(strip.querySelectorAll('li')).toHaveLength(3);
+  expect(links.map((a) => a.getAttribute('title'))).toEqual(
+    [4, 5, 3].map((i) => f.native[i]!.hit.title),
+  );
+  expect(links.map((a) => a.textContent)).toEqual(
+    [4, 5, 3].map((i) => searchPickTitle(f.native[i]!.hit.title)),
+  );
   expect(strip.querySelectorAll('img, svg')).toHaveLength(0);
   expect(shortsLinkOf(links[0]!)).toBeUndefined();
   expect(shortsLinkOf(f.native[4]!.el.querySelector('a'))).toBe(f.native[4]!.hit.id);
@@ -93,6 +108,17 @@ it('renders exact copy, native hrefs, region/list semantics and leaves native or
   expect(searchHits(f.root)?.map((h) => h.el)).toEqual(f.native.map((h) => h.el));
   render(null);
   expect([...f.root.children]).toEqual(before);
+});
+
+it('trims only trailing hashtags, retaining inline tags and nonempty original titles', () => {
+  expect(searchPickTitle('Cat moments #cat #shorts')).toBe('Cat moments');
+  expect(searchPickTitle('猫 #猫 #shorts')).toBe('猫');
+  expect(searchPickTitle('C# tips #shorts')).toBe('C# tips');
+  expect(searchPickTitle('An inline #cat tag')).toBe('An inline #cat tag');
+  expect(searchPickTitle('Title #')).toBe('Title #');
+  expect(searchPickTitle('#shorts')).toBe('#shorts');
+  expect(searchPickTitle('#cat #shorts')).toBe('#cat #shorts');
+  expect(searchPickTitle('Title #cat  ')).toBe('Title');
 });
 
 it('jumps to the exact occurrence with instant center scrolling and a 1.2s outline; recycled targets are ignored', () => {

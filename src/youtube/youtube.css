@@ -131,8 +131,8 @@ html[ytenrich-wm] ytd-miniplayer [ytenrich-slot="player"] video { width: 100% !i
 [ytenrich-search-picks] { display: block; box-sizing: border-box; width: 100%; padding: 8px 0 12px; border-bottom: 1px solid var(--yt-spec-10-percent-layer); font-family: inherit; color: var(--yt-spec-text-primary); }
 [ytenrich-search-picks] .yte-search-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--yt-spec-text-secondary); }
 [ytenrich-search-picks] .yte-search-list { list-style: none; margin: 0; padding: 0; }
-[ytenrich-search-picks] li { display: flex; align-items: center; gap: 8px; height: 32px; min-width: 0; }
-[ytenrich-search-picks] .yte-search-title { display: block; flex: 1 1 0; min-width: 0; font-size: 14px; color: var(--yt-spec-text-primary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[ytenrich-search-picks] li { display: flex; align-items: center; gap: 12px; height: 32px; min-width: 0; }
+[ytenrich-search-picks] .yte-search-title { display: block; flex: 0 1 auto; min-width: 0; font-size: 14px; color: var(--yt-spec-text-primary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [ytenrich-search-picks] .yte-search-title:hover { text-decoration: underline; }
 [ytenrich-search-picks] .yte-search-meta { display: flex; min-width: 0; max-width: 40%; align-items: center; font-size: 12px; color: var(--yt-spec-text-secondary); white-space: nowrap; }
 [ytenrich-search-picks] .yte-search-channel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

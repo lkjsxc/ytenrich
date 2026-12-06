@@ -100,8 +100,7 @@ try {
   await page.goto(url);
   const strip = page.locator('[ytenrich-search-picks]');
   await strip.waitFor({ state: 'visible', timeout: 10_000 });
-  const rowCount = await strip.locator('li').count();
-  assert.equal(rowCount, 4);
+  assert.equal(await strip.locator('li').count(), 3);
   const native = () =>
     page
       .locator('ytd-search')
@@ -115,11 +114,33 @@ try {
   const rows = await strip.locator('li').evaluateAll((els) =>
     els.map((el) => ({
       title: el.querySelector('a')?.textContent,
+      fullTitle: el.querySelector('a')?.getAttribute('title'),
       href: el.querySelector('a')?.getAttribute('href'),
       jump: el.querySelector('button')?.textContent,
     })),
   );
-  assert.ok(rows.filter((r) => Number(r.jump?.slice(2)) > 3).length >= 2);
+  assert.deepEqual(
+    rows.map((r) => Number(r.jump?.slice(2))),
+    [4, 5, 6],
+  );
+  assert.ok(rows.every((r) => /#(?:shorts|mood|trending)$/.test(r.fullTitle ?? '')));
+  assert.ok(rows.every((r) => !r.title?.includes('#') && r.fullTitle?.startsWith(r.title ?? '')));
+  assert.ok(
+    await strip
+      .locator('li')
+      .first()
+      .evaluate((el) => {
+        const [title, meta, jump] = [...el.children].map((c) => c.getBoundingClientRect());
+        return (
+          !!title &&
+          !!meta &&
+          !!jump &&
+          Math.abs(meta.left - title.right - 12) < 1 &&
+          Math.abs(jump.left - meta.right - 12) < 1 &&
+          el.getBoundingClientRect().right - jump.right > 200
+        );
+      }),
+  );
   assert.ok(rows.every((r) => expected[Number(r.jump?.slice(2)) - 1] === r.href));
   assert.equal(await strip.locator('img,svg').count(), 0);
   await page.screenshot({ path: join(out, 'search-picks-light-1280x800.png') });
@@ -129,7 +150,6 @@ try {
   await page.setViewportSize({ width: 400, height: 800 });
   await page.screenshot({ path: join(out, 'search-picks-dark-400x800.png') });
   assert.ok(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-
   const firstJump = strip.locator('li button').first();
   const position = Number((await firstJump.textContent())?.slice(2));
   await firstJump.click();

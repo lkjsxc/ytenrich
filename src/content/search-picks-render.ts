@@ -21,6 +21,7 @@ export function searchPickRows(frame: SearchPicksFrame): PickRow[] {
     const n = i === null ? undefined : frame.native[i];
     if (
       i === null ||
+      i < 3 ||
       !n ||
       !p.eligible ||
       n.dismissed ||
@@ -33,7 +34,12 @@ export function searchPickRows(frame: SearchPicksFrame): PickRow[] {
     ids.add(n.hit.id);
     rows.push({ index: i, native: n });
   }
-  return rows.filter((r) => r.index >= 3).length >= 2 ? rows.slice(0, ROW_LIMIT) : [];
+  return rows.length >= 2 ? rows.slice(0, ROW_LIMIT) : [];
+}
+
+/** Hide only a trailing whitespace-delimited hashtag run; retain the full native title for the tooltip. */
+export function searchPickTitle(title: string): string {
+  return title.replace(/(?:^|\s)#[^\s#]+(?:\s+#[^\s#]+)*\s*$/u, '').trimEnd() || title;
 }
 
 export function createSearchPicksRenderer(): (frame: SearchPicksFrame | null) => void {
@@ -137,7 +143,7 @@ export function createSearchPicksRenderer(): (frame: SearchPicksFrame | null) =>
         h(
           'li',
           { 'data-key': key },
-          h('a', { class: 'yte-search-title', href }, hit.title),
+          h('a', { class: 'yte-search-title', href, title: hit.title }, searchPickTitle(hit.title)),
           h(
             'span',
             { class: 'yte-search-meta' },
