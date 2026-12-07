@@ -18,7 +18,6 @@ import {
   finishNavigation,
   installNavigationProof,
   nativeFilter,
-  nativeHome,
   nativeSearch,
   startNavigation,
 } from './smoke-session-navigation.ts';
@@ -73,9 +72,8 @@ try {
   stage = 'fullscreen';
   facts.push(...(await fullscreenRoundTrip(page, proof, stage)));
 
+  // Home is not a browse hop: going Home stops the video (smoke-session-home.ts).
   stage = 'playlist';
-  await nativeHome(page);
-  facts.push(await proof.check('theatre to Home'));
   await nativeSearch(page, 'lofi playlist');
   facts.push(await proof.check('playlist search'));
   await nativeFilter(page, 'Playlists');
@@ -109,8 +107,8 @@ try {
   facts.push({ label: 'verified live stream', ...startup.facts });
   stage = 'live fullscreen';
   facts.push(...(await fullscreenRoundTrip(page, proof, 'live-fullscreen')));
-  stage = 'live beside Home';
-  await nativeHome(page);
+  stage = 'live beside a channel search';
+  await nativeSearch(page, 'NASA channel');
   facts.push(await proof.check(stage));
   stage = 'retained fullscreen';
   facts.push(...(await fullscreenRoundTrip(page, proof, 'retained-fullscreen', true)));
@@ -131,7 +129,7 @@ try {
 
   stage = 'disable while retained';
   proof = await fresh();
-  await nativeHome(page);
+  await nativeSearch(page, 'lofi music');
   facts.push(await proof.check('before disable'));
   facts.push({ label: stage, stopped: true, ...(await disableThroughSettings(page, sw)) });
   await proof.dispose();

@@ -29,14 +29,6 @@ export async function nativeSearch(page: Page, query: string): Promise<void> {
   await page.locator('ytd-search[ytenrich-slot=page]').waitFor();
 }
 
-export async function nativeHome(page: Page): Promise<void> {
-  await startNavigation(page);
-  await page.locator('ytd-masthead a#logo').click();
-  await page.waitForURL((url) => url.pathname === '/');
-  await finishNavigation(page);
-  await page.locator('ytd-browse[page-subtype=home][ytenrich-slot=page]').waitFor();
-}
-
 /** Use YouTube's actual search-filter endpoint; ordinary keyword results need not contain any playlists. */
 export async function nativeFilter(page: Page, label: string): Promise<void> {
   await page.getByRole('button', { name: 'Search filters', exact: true }).click();

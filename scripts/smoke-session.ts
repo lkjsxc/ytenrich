@@ -167,7 +167,7 @@ try {
   await proof.dispose();
 
   stage = 'go home';
-  facts.push(await goHomeAndResume(page, original));
+  facts.push(await goHomeAndResume(page, sw, original));
 
   // A fresh scenario verifies the Settings opt-out restores the ordinary Home family and stops playback.
   stage = 'setting off';

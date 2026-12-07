@@ -1,11 +1,16 @@
 // Home ends browsing: the video stops and waits in Home's Continue tile, which resumes it where it was left.
 import assert from 'node:assert/strict';
-import type { Page } from 'playwright';
+import type { Page, Worker } from 'playwright';
 import { assertStopped, readyVideo } from './smoke-session-lib.ts';
 
 const RESUME_FROM = 60;
 
-export async function goHomeAndResume(page: Page, id: string): Promise<Record<string, unknown>> {
+export async function goHomeAndResume(
+  page: Page,
+  sw: Worker,
+  id: string,
+): Promise<Record<string, unknown>> {
+  await sw.evaluate(() => chrome.storage.local.remove('layout:watch')); // the Player was closed before
   await page.goto(`https://www.youtube.com/watch?v=${id}`, { waitUntil: 'domcontentloaded' });
   const media = await readyVideo(page);
   await page.waitForFunction(() => !document.querySelector('#movie_player.ad-showing'), null, {
