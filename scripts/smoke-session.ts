@@ -10,6 +10,7 @@ import {
   installNavigationProof,
   startNavigation,
 } from './smoke-session-navigation.ts';
+import { recordedLink } from './smoke-session-pick.ts';
 
 const original = process.argv[2] ?? 'dQw4w9WgXcQ';
 assert.match(original, /^[\w-]{6,}$/);
@@ -93,9 +94,7 @@ try {
   await hop('forward-channel-again', () => page.goForward(), channel);
 
   stage = 'pick another video';
-  const link = page
-    .locator(`[ytenrich-slot=page] a[href^="/watch?v="]:not([href*="${original}"]):visible`)
-    .first();
+  const link = await recordedLink(page, original);
   const href = await link.getAttribute('href');
   assert(href, 'The channel contains another watch video');
   const selected = new URL(href, page.url()).searchParams.get('v');
