@@ -3,11 +3,11 @@ import type { Runtime } from '../content/runtime.ts';
 import type { WmFamily } from '../shared/types.ts';
 import { kindOf, viewOf, viewsOf } from '../views/registry.ts';
 import { chromeInsets, resetPageScroll } from '../youtube/slots.ts';
+import { createControllerKeys } from './controller-keys.ts';
 import { createHost } from './host.ts';
 import { NEW_TAB } from './launcher.ts';
 import * as L from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
-import { openMenu } from './menus.ts';
 import { nativeActions } from './native-actions.ts';
 import { createOptional, INTRODUCED_KEY } from './optional.ts';
 import { createOwnViews } from './own-views.ts';
@@ -60,16 +60,7 @@ export function createWmController(
 
   /** The New tab page `tab` becomes `kind`: a native view moves here, an own view opens (again). */
   const launcher = (tab: string) => ({
-    choices: () => {
-      const open = new Set(L.views(root).map(kindOf));
-      return VIEWS.map((v) => ({
-        kind: v.id,
-        title: v.title,
-        hint: v.hint,
-        native: !v.mount,
-        open: open.has(v.id),
-      }));
-    },
+    choices: () => keys.choices(),
     pick(kind: string) {
       const native = !viewOf(kind)?.mount;
       const base = native ? (L.removeView(root, kind) ?? root) : root;
@@ -94,23 +85,9 @@ export function createWmController(
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
-    onClose: (view: string) => set(L.removeView(root, view)),
+    onClose: (view: string) => (keys.closing(view), set(L.removeView(root, view))),
     closeClicks: () => rt.settings.get().closeClicks,
-    onPaneMenu(p: L.PaneNode, button: HTMLElement) {
-      const splitTo = (zone: L.Zone) => () => set(L.moveView(root, p.active, p.id, zone));
-      openMenu(host.layer, button, [
-        { label: 'Split right', run: splitTo('right'), disabled: p.tabs.length < 2 },
-        { label: 'Split down', run: splitTo('bottom'), disabled: p.tabs.length < 2 },
-        { label: 'Close pane', run: () => set(L.closePane(root, p.id)) },
-        {
-          label: 'Reset layout',
-          run: () => {
-            session.reset();
-            set(preset());
-          },
-        },
-      ]);
-    },
+    onPaneMenu: (p: L.PaneNode, button: HTMLElement) => keys.menu(p, button),
     onAdd(p: L.PaneNode) {
       const tab =
         p.tabs.find((t) => kindOf(t) === NEW_TAB) ?? own.fresh(NEW_TAB, new Set(L.views(root)));
@@ -121,6 +98,24 @@ export function createWmController(
       startResize(e, s.dir, index, cells, (sizes) => set(L.resize(root, s.id, sizes)));
     },
   };
+
+  const keys = createControllerKeys({
+    root: () => root,
+    set,
+    rendered: () => rendered,
+    layer: host.layer,
+    views: VIEWS,
+    title: (view) => ctx.title(view),
+    add: (p) => ctx.onAdd(p),
+    open(p, kind) {
+      const tab = own.fresh(NEW_TAB, new Set(L.views(root)));
+      set(L.addView(root, p.id, tab, 'center'));
+      launcher(tab).pick(kind);
+    },
+    close: (view) => set(L.removeView(root, view)),
+    focus: (view) => own.focus(view),
+    reset: () => (session.reset(), set(preset())),
+  });
 
   function render(): void {
     if (disposed) return;
@@ -191,6 +186,7 @@ export function createWmController(
       optional.dispose();
       offLook();
       offPage();
+      keys.dispose();
       own.dispose();
       host.dispose();
     },

@@ -33,15 +33,15 @@ function frame(root: Element, order: number[], nav = 1, revision = 1): SearchFra
   );
   return { root, nav, revision, native, ranking: { native: ranking.native, order } };
 }
+/** A constructible stand-in: jsdom has no ResizeObserver. */
+function resizeObserver(): Pick<ResizeObserver, 'observe' | 'unobserve' | 'disconnect'> {
+  return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+}
+
 function setup(on = true) {
   const set = vi.fn(async () => {});
   vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}), set } } });
-  vi.stubGlobal(
-    'ResizeObserver',
-    vi.fn(function () {
-      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
-    }),
-  );
+  vi.stubGlobal('ResizeObserver', vi.fn(resizeObserver));
   const rt = runtime(route(URL_CAT, 1));
   const settings = createSignal<Settings>({ ...DEFAULT_SETTINGS, searchForYou: on });
   render = createSearchRenderer({ ...rt, settings });

@@ -102,6 +102,10 @@ export type NativeSlot = keyof typeof NATIVE_SLOTS | 'queue' | 'side';
 export const MASTHEAD = '#masthead-container';
 /** The masthead's left section (hamburger, logo): the workspace switcher follows it, before the search box. */
 export const MASTHEAD_START = 'ytd-masthead #start';
+/** The masthead's search field and its submit button (yt-searchbox now, the legacy form before it). */
+export const SEARCH_INPUT = 'ytd-masthead :is(input.ytSearchboxComponentInput, input#search)';
+export const SEARCH_SUBMIT =
+  'ytd-masthead :is(button.ytSearchboxComponentSearchButton, button#search-icon-legacy)';
 export const GUIDE_BUTTON = 'ytd-masthead #guide-button';
 export const GUIDE_DRAWER = 'tp-yt-app-drawer#guide';
 export const GUIDE_RENDERER = 'tp-yt-app-drawer#guide ytd-guide-renderer';

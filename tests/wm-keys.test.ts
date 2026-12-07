@@ -1,0 +1,79 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import * as L from '../src/wm/layout.ts';
+import { tabHits } from '../src/wm/tab-search.ts';
+import { mountWmKeys, type WmKeys } from '../src/wm/wm-keys.ts';
+
+let keys: WmKeys | undefined;
+afterEach(() => keys?.dispose());
+
+const press = (code: string, repeat = false) =>
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', { code, altKey: true, shiftKey: true, repeat }),
+  );
+
+function setup() {
+  let root: L.LayoutNode = L.split('row', [L.pane(['page', 'stats']), L.pane(['history'])]);
+  const search = vi.fn();
+  keys = mountWmKeys({
+    root: () => root,
+    set: (next) => void (root = next ?? root),
+    paneAt: () => undefined,
+    newTab: vi.fn(),
+    close: (view) => {
+      keys!.closing(view);
+      root = L.removeView(root, view) ?? root;
+    },
+    focus: vi.fn(),
+    search,
+  });
+  return { root: () => root, search };
+}
+
+it('walks the tabs of the current tile and the tiles, as lava89’s Alt+Shift keys do', () => {
+  const s = setup();
+  press('ArrowRight');
+  expect(L.panes(s.root())[0]!.active).toBe('stats');
+  press('ArrowRight', true); // moving repeats while held
+  expect(L.panes(s.root())[0]!.active).toBe('page');
+  press('ArrowDown');
+  press('KeyO');
+  expect(s.search).toHaveBeenCalledWith(expect.objectContaining({ tabs: ['history'] }));
+});
+
+it('reopens a closed tab at its place in its tile', () => {
+  const s = setup();
+  press('KeyW');
+  expect(L.views(s.root())).toEqual(['stats', 'history']);
+  press('KeyT');
+  expect(L.panes(s.root())[0]).toMatchObject({ tabs: ['page', 'stats'], active: 'page' });
+});
+
+it('sends the tab in front to the next tile, and reopens a closed tab where it was', () => {
+  const s = setup();
+  press('Enter');
+  expect(L.paneOfView(s.root(), 'page')?.tabs).toEqual(['history', 'page']);
+  press('KeyW'); // the current tile followed the sent tab
+  expect(L.views(s.root())).not.toContain('page');
+  press('KeyT');
+  expect(L.paneOfView(s.root(), 'page')?.tabs).toEqual(['history', 'page']);
+  press('KeyT', true); // acting keys do not repeat
+  expect(L.views(s.root()).filter((v) => v === 'page')).toHaveLength(1);
+});
+
+it('finds open tabs first, then views, then a YouTube search for the text', () => {
+  const api = {
+    tabs: () => [{ tab: 'stats', title: 'Stats' }],
+    choices: () => [
+      { kind: 'history', title: 'History', hint: 'what you watched', native: false, open: false },
+      { kind: 'stats', title: 'Stats', hint: 'numbers', native: false, open: true },
+    ],
+    show: vi.fn(),
+    open: vi.fn(),
+    search: vi.fn(),
+  };
+  expect(tabHits(api, '').map((x) => x.title)).toEqual(['Stats', 'History']);
+  const hits = tabHits(api, 'hist');
+  expect(hits.map((x) => x.title)).toEqual(['History', 'Search YouTube for “hist”']);
+  hits[1]!.go();
+  expect(api.search).toHaveBeenCalledWith('hist');
+});

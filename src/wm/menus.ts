@@ -47,3 +47,43 @@ export function openMenu(
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('keydown', key, true);
 }
+
+let current: (() => void) | undefined;
+/** Shows the panel `el` under `anchor`, one at a time, as lava89's popovers: it closes on an outside press,
+ * Escape, a wheel outside it or a window blur, and gives the keyboard back. Returns what closes it. */
+export function openPopover(
+  layer: HTMLElement,
+  anchor: HTMLElement,
+  el: HTMLElement,
+  closed?: () => void,
+): () => void {
+  current?.();
+  const inside = (e: Event): boolean => e.composedPath().includes(el);
+  const close = (): void => {
+    if (current !== close) return;
+    current = undefined;
+    el.remove();
+    window.removeEventListener('pointerdown', away, true);
+    window.removeEventListener('wheel', away, true);
+    window.removeEventListener('keydown', key, true);
+    window.removeEventListener('blur', close);
+    closed?.();
+  };
+  const away = (e: Event): void => void (inside(e) || close());
+  const key = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') e.stopPropagation(), e.preventDefault(), close();
+  };
+  const origin = layer.getBoundingClientRect();
+  const a = anchor.getBoundingClientRect();
+  layer.append(el);
+  const zoom = Number(getComputedStyle(el).zoom) || 1; // the UI scale also scales the offsets: undo that
+  const left = Math.max(4, Math.min(a.left, innerWidth - 4 - el.getBoundingClientRect().width));
+  el.style.left = `${(left - origin.left) / zoom}px`;
+  el.style.top = `${(a.bottom + 2 - origin.top) / zoom}px`;
+  current = close;
+  window.addEventListener('pointerdown', away, true);
+  window.addEventListener('wheel', away, { capture: true, passive: true });
+  window.addEventListener('keydown', key, true);
+  window.addEventListener('blur', close);
+  return close;
+}
