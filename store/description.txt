@@ -11,6 +11,7 @@ Recommendations on your terms
 • Your own lists of Videos, Shorts, Mix lists and Channels, gathered from everything YouTube recommends to you, including the lists your layout hides.
 • Ranked by the channels and topics you open or pass over, and kept varied, so no single channel or topic takes over.
 • Each list has a search box and its own settings: what it shows, all channels or only the one you are watching, ranked or newest first, grouped by channel.
+• YouTube search results in the same cards, ordered for you within what YouTube found; one click switches back to YouTube's order.
 • A "Not interested" button on every YouTube recommendation: one click, without opening the menu.
 • Optional: hide or dim the videos YouTube keeps showing you and you never open.
 

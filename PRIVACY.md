@@ -15,7 +15,7 @@ ytenrich is a browser extension for `www.youtube.com` and `music.youtube.com`. O
 - daily totals: recommendations shown (also by page kind, by hour of day, and how many were new, repeats or Shorts), videos opened, videos dismissed, and recommendations hidden by ytenrich;
 - per-channel totals, keyed by channel name: recommendations shown, distinct videos, opens and dismissals, and the address of the channel's avatar image when a recommendation showed one.
 
-ytenrich uses this record only to show your statistics, to build and order the Recommended view (from the channels and title words of what you open, pass over or dismiss), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not record search queries, comments, or your YouTube account details.
+ytenrich uses this record only to show your statistics, to build and order the Recommended view and to order YouTube's search results for you (from the channels and title words of what you open, pass over or dismiss; a search query is read from the page address while the results are on screen and is never stored), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not record search queries, comments, or your YouTube account details.
 
 ytenrich also stores your **settings**, **pane layouts** and each tab's small display choices (for example, whether a Recommended tab lists videos or Shorts).
 
@@ -35,7 +35,7 @@ Everything is stored in your browser profile, in the extension's local storage a
 ## Network requests
 
 ytenrich makes no network requests of its own except images, which you can turn off:
-- **Images (Chrome and other Chromium browsers only; on by default, turned off in Settings).** While images are on, the Stats, History and Recommended views load thumbnails from YouTube's image server (`i.ytimg.com`) Music covers from Google's image server (`lh3.googleusercontent.com`), and channel avatars from its avatar server (`yt3.ggpht.com` or `yt3.googleusercontent.com`) over HTTPS. A thumbnail request contains a video ID; an avatar request contains the avatar's address. Requests are sent without cookies and without a referrer. The image server receives ordinary connection information, such as your IP address. The Firefox version does not include this option.
+- **Images (Chrome and other Chromium browsers only; on by default, turned off in Settings).** While images are on, the Stats, History and Recommended views and the For you search results load thumbnails from YouTube's image server (`i.ytimg.com`) Music covers from Google's image server (`lh3.googleusercontent.com`), and channel avatars from its avatar server (`yt3.ggpht.com` or `yt3.googleusercontent.com`) over HTTPS. A thumbnail request contains a video ID; an avatar request contains the avatar's address. Requests are sent without cookies and without a referrer. The image server receives ordinary connection information, such as your IP address. The Firefox version does not include this option.
 
 ## Actions on YouTube
 

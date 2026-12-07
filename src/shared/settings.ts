@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS = {
   wmEnabled: true,
   sessionPlayback: true, // youtube.com keeps the current video while its page tile changes
   endedRecommendations: true,
-  searchPicks: true,
+  searchForYou: true, // search results in your order and Recommended's cards; off = YouTube's page as is
   hideMode: 'off' as HideMode,
   hideThreshold: 5,
   dismissEnabled: true,
@@ -118,9 +118,9 @@ const SCHEMA: readonly SettingField[] = [
     BOOL,
   ),
   field(
-    'searchPicks',
-    'Recommended: Search picks',
-    'show a short For you list above search results',
+    'searchForYou',
+    'Search: For you',
+    'Show search results as Recommended cards, ordered by your record within YouTube’s results. Off shows YouTube’s own page; the switch above the results flips it too.',
     BOOL,
   ),
   field(

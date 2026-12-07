@@ -2,7 +2,7 @@ import type { SearchReply, SearchRequest } from '../shared/search-protocol.ts';
 import type { SearchRanking } from '../shared/search-rank.ts';
 import type { NativeSearchHit } from '../youtube/search.ts';
 
-export type SearchPicksFrame = {
+export type SearchFrame = {
   readonly root: Element;
   readonly nav: number;
   readonly revision: number;
@@ -10,7 +10,7 @@ export type SearchPicksFrame = {
   /** One element per ranking.native entry, in native order, including repeated ids. */
   readonly native: readonly NativeSearchHit[];
 };
-export type Render = (frame: SearchPicksFrame | null) => void;
+export type Render = ((frame: SearchFrame | null) => void) & { dispose?: () => void };
 
 export const sameHits = (a: readonly NativeSearchHit[], b: readonly NativeSearchHit[]): boolean =>
   a.length === b.length &&
@@ -31,32 +31,26 @@ export function sameReply(r: SearchReply, q: SearchRequest): boolean {
   return r.nav === q.nav && r.query === q.query && r.revision === q.revision && r.asOf === q.asOf;
 }
 
-/** Validate the reply against the exact DOM order and omit composition on opaque/filtered searches. */
-export function searchPicksFrame(
+/** Validate the reply against the exact DOM order; results marked Not interested on the page leave the order. */
+export function searchFrame(
   root: Element,
   native: readonly NativeSearchHit[],
   ranking: SearchRanking,
-  compose: boolean,
   identity: Pick<SearchRequest, 'nav' | 'revision'>,
-): SearchPicksFrame | null {
+): SearchFrame | null {
   if (
     ranking.native.length !== native.length ||
-    ranking.native.some((r, i) => r.nativeIndex !== i || r.hit.id !== native[i]?.hit.id)
+    ranking.native.some((r, i) => r.nativeIndex !== i || r.hit.id !== native[i]?.hit.id) ||
+    ranking.order.some((i) => !native[i])
   )
     return null;
-  const picks =
-    native.length && compose
-      ? ranking.picks.filter((p) => p.nativeIndex !== null && !native[p.nativeIndex]?.dismissed)
-      : [];
-  const annotations = ranking.native.map((r, i) =>
-    native[i]?.dismissed ? { ...r, eligible: false } : r,
-  );
+  const order = ranking.order.filter((i) => !native[i]!.dismissed);
   return {
     root,
     nav: identity.nav,
     revision: identity.revision,
     native,
-    ranking: { native: annotations, picks },
+    ranking: { native: ranking.native, order },
   };
 }
 

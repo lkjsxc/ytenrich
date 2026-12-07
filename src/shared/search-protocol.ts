@@ -10,7 +10,6 @@ export type SearchRequest = {
   readonly revision: number;
   readonly asOf: number;
   readonly native: readonly SearchHit[];
-  readonly allowLocal: boolean;
 };
 export type SearchReply = Pick<SearchRequest, 'nav' | 'query' | 'revision' | 'asOf'> & {
   readonly ranking: SearchRanking;

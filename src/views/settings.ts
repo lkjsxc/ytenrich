@@ -5,6 +5,7 @@ import { SETTINGS_SCHEMA, type Settings } from '../shared/settings.ts';
 import type { ViewEnv } from './registry.ts';
 import { dataEntries } from './settings-data.ts';
 import { type Entry, fieldEntry } from './settings-entry.ts';
+import { versionLine } from './version.ts';
 
 const MODIFIED = '@modified';
 
@@ -58,6 +59,8 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
 
   el.replaceChildren(
     h('div', { class: 'ssearch' }, search, h('div', { class: 'scount' }, count, modified)),
+    // The toolbar button's page names the build in its tab bar already.
+    ...(env.instance.startsWith('options:') ? [] : [versionLine()]),
     ...groups.flatMap((g) => [g.head, ...g.entries.map((e) => e.node)]),
     status,
   );

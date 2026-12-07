@@ -13,6 +13,7 @@ import { createSignal, type Disposer } from '../../shared/signal.ts';
 import historyCss from '../../ui/history.css';
 import css from '../../ui/ui.css';
 import { VIEWS, type ViewEnv } from '../../views/registry.ts';
+import { versionLine } from '../../views/version.ts';
 import { welcome } from './welcome.ts';
 
 const settings = createSignal<Settings>(DEFAULT_SETTINGS);
@@ -40,6 +41,7 @@ const show = (id: string): void => {
 };
 nav.append(
   ...tabs.map((t) => h('button', { 'data-id': t.id, onclick: () => show(t.id) }, t.title)),
+  versionLine(),
 );
 document.head.append(h('style', null, css + historyCss));
 const first = location.hash === '#welcome';

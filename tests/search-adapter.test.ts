@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { hideOverexposed } from '../src/content/features/hide-overexposed.ts';
-import { type SearchPicksFrame, startSearchPicks } from '../src/content/features/search-picks.ts';
+import { startSearch } from '../src/content/features/search.ts';
 import type { Runtime } from '../src/content/runtime.ts';
+import type { SearchFrame } from '../src/content/search-results.ts';
 import { call } from '../src/shared/protocol.ts';
 import { type SearchRequest, searchReply } from '../src/shared/search-protocol.ts';
 import { rankSearch } from '../src/shared/search-rank.ts';
@@ -31,9 +32,9 @@ const begin = (rt: ReturnType<typeof runtime>, url = URL_CAT, nav = 2) => {
   rt.page.set(route(url, nav));
   document.dispatchEvent(new Event('yt-navigate-finish'));
 };
-const last = (frames: (SearchPicksFrame | null)[]) => frames.at(-1);
+const last = (frames: (SearchFrame | null)[]) => frames.at(-1);
 
-it('replays saved results through typed IPC, deduplicates continuation and makes no network or DOM changes', async () => {
+it('replays saved results through typed IPC, follows continuation and leaves the native DOM alone', async () => {
   const bg = await background();
   const root = fixturePage();
   const first = searchHits(root)![0]!.hit;
@@ -47,7 +48,7 @@ it('replays saved results through typed IPC, deduplicates continuation and makes
     'Fan',
   ]);
   const rt = runtime(route(URL_CAT, 1));
-  const frames: (SearchPicksFrame | null)[] = [];
+  const frames: (SearchFrame | null)[] = [];
   const fetch = vi.fn(() => {
     throw Error('unexpected network');
   });
@@ -58,40 +59,35 @@ it('replays saved results through typed IPC, deduplicates continuation and makes
   vi.stubGlobal('XMLHttpRequest', xhr);
   const beacon = vi.spyOn(navigator, 'sendBeacon').mockImplementation(() => false);
   const original = root.innerHTML;
-  dispose = startSearchPicks(rt, (frame) => frames.push(frame));
+  dispose = startSearch(rt, (frame) => frames.push(frame));
   begin(rt);
-  await vi.waitFor(() =>
-    expect(last(frames)?.ranking.picks.map((p) => p.hit.id)).toContain(first.id),
-  );
+  await vi.waitFor(() => expect(last(frames)?.ranking.native[0]?.row?.id).toBe(first.id));
   expect(root.innerHTML).toBe(original);
   expect(last(frames)?.ranking.native.map((p) => p.hit.id)).toEqual([first.id]);
-  expect(last(frames)?.ranking.picks.some((p) => p.hit.id === local.id)).toBe(false);
+  expect(last(frames)?.ranking.order).toEqual([0]);
   root.append(shorts);
   const continued = root.innerHTML;
   await vi.waitFor(() => expect(last(frames)?.native).toHaveLength(6));
   const final = last(frames)!;
   expect(final.native.map((h) => h.el)).toEqual(searchHits(root)!.map((h) => h.el));
   expect(final.ranking.native.map((p) => p.hit.id)).toEqual(searchHits(root)!.map((h) => h.hit.id));
-  const selected = final.ranking.picks.filter((p) => p.hit.id === local.id);
-  expect(selected).toHaveLength(1);
-  expect(selected[0]?.nativeIndex).toBe(1);
+  expect([...final.ranking.order].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+  const at = final.native.findIndex((h) => h.hit.id === local.id);
+  expect(final.ranking.native[at]?.row?.channel).toBe('Fan');
   expect(root.innerHTML).toBe(continued);
   expect(fetch).not.toHaveBeenCalled();
   expect(xhr).not.toHaveBeenCalled();
   expect(beacon).not.toHaveBeenCalled();
   expect(bg.messages.filter((m) => m.type === 'searchRank')).toHaveLength(2);
-  expect(bg.messages.every((m) => m.type === 'searchRank' && !m.req.allowLocal)).toBe(true);
-  // Real background mutation path invalidates the content frame and recomputes without the opened/dismissed id.
+  // Real background mutation path re-ranks: an open is marked, Not interested leaves the order.
+  const framesBefore = frames.length;
   await call('opened', first);
-  await vi.waitFor(() => {
-    expect(last(frames)?.ranking.picks.some((p) => p.hit.id === first.id)).toBe(false);
-  });
+  await vi.waitFor(() => expect(last(frames)?.ranking.native[0]?.opened).toBe(true));
+  expect(frames.slice(framesBefore)).not.toContain(null); // the list stays on screen meanwhile
   await call('dismissed', { id: local.id });
-  await vi.waitFor(() =>
-    expect(last(frames)?.ranking.picks.some((p) => p.hit.id === local.id)).toBe(false),
-  );
+  await vi.waitFor(() => expect(last(frames)?.ranking.order).not.toContain(at));
   await call('clear', null);
-  await vi.waitFor(() => expect(last(frames)?.ranking.picks).toEqual([]));
+  await vi.waitFor(() => expect(last(frames)?.ranking.native.every((r) => !r.row)).toBe(true));
   rt.settings.set({ ...rt.settings.get(), statsEnabled: false });
   expect(last(frames)).toBeNull();
   expect(root.innerHTML).toBe(continued);
@@ -111,17 +107,20 @@ it('rejects stale replies across navigation, filter, unknown root and consent; f
     new Promise<ReturnType<typeof searchReply>>((resolve, reject) =>
       pending.push({ q, resolve, reject }),
     )) as typeof call;
-  const frames: (SearchPicksFrame | null)[] = [];
-  dispose = startSearchPicks({ ...rt, call: mockCall }, (frame) => frames.push(frame));
+  const frames: (SearchFrame | null)[] = [];
+  dispose = startSearch({ ...rt, call: mockCall }, (frame) => frames.push(frame));
   await vi.waitFor(() => expect(pending).toHaveLength(1));
+  // A filtered search is YouTube's own order: no request, and the stale reply draws nothing.
   begin(rt, `${URL_CAT}&sp=EgIQAQ`, 2);
   pending[0]!.resolve(searchReply(pending[0]!.q, rankSearch('cat', pending[0]!.q.native)));
-  await vi.waitFor(() => expect(pending).toHaveLength(2));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(pending).toHaveLength(1);
   expect(frames).toEqual([]);
-  expect(pending[1]!.q.allowLocal).toBe(false);
+  begin(rt, URL_CAT, 3);
+  await vi.waitFor(() => expect(pending).toHaveLength(2));
   pending[1]!.resolve(searchReply(pending[1]!.q, rankSearch('cat', pending[1]!.q.native)));
   await vi.waitFor(() => expect(last(frames)?.native).toHaveLength(1));
-  expect(last(frames)?.ranking.picks).toEqual([]);
+  expect(last(frames)?.ranking.order).toEqual([0]);
   const hidden = document.createElement('ytd-search');
   root.parentElement!.append(hidden);
   rt.tick();
@@ -163,7 +162,7 @@ it('exempts active native search hits from automatic hide/dim but retains explic
   expect(watch.hasAttribute('ytenrich-dim')).toBe(true);
 });
 
-it('recognizes explicit filter/sort and opaque operators without permitting local additions', () => {
+it('recognizes explicit filter/sort and opaque operators, which keep YouTube’s order', () => {
   for (const u of [
     `${URL_CAT}&sp=x`,
     `${URL_CAT}&sort=2`,

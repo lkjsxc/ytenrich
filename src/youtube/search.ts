@@ -1,10 +1,17 @@
 // Native search is a separate page, even when a retained watch player still exists.
 import { SEARCH_NATIVE_LIMIT, SEARCH_QUERY_LIMIT } from '../shared/search-protocol.ts';
 import type { SearchHit } from '../shared/search-rank.ts';
-import { anchorsIn, extractItem, itemRootOf } from './extract.ts';
+import { ageOf, anchorsIn, extractItem, itemRootOf, viewsOf } from './extract.ts';
 import { NAV_EVENT } from './route.ts';
 
 const RESULTS = 'ytd-page-manager > ytd-search:not([hidden])';
+const LIST = 'ytd-section-list-renderer';
+const CONTENTS = ':scope > #contents';
+const CHANNEL_CARDS = 'yt-official-card-view-model, ytd-channel-renderer';
+const CHANNEL_LINK = 'a[href^="/@"], a[href^="/channel/"]';
+const CHANNEL_NAME = 'ytd-channel-name #text, yt-dynamic-text-view-model';
+/** youtube.css hides the native results (not the filter chips, not the loader) while ytenrich draws them. */
+export const FOR_YOU = 'ytenrich-for-you';
 const ADS =
   'ytd-search-pyv-renderer, ytd-promoted-sparkles-web-renderer, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer';
 export type NativeSearchHit = {
@@ -76,4 +83,41 @@ export function onSearchNavigation(start: () => void, finish: () => void): () =>
     window.removeEventListener('popstate', start, true);
     document.removeEventListener(NAV_EVENT, finish);
   };
+}
+
+/** Where ytenrich's results go: in the results column, after the filter chips and before YouTube's own list, so
+ * YouTube's loader (the last item of that list) sits right below them and the next page loads as they end. */
+export function searchSlot(root: Element): { parent: Element; before: Element } | null {
+  const list = root.querySelector(LIST);
+  const before = list?.querySelector(CONTENTS);
+  return list && before ? { parent: list, before } : null;
+}
+
+/** The upload-age and view-count texts of a result, read when drawn (they render late). */
+export const hitLine = (el: Element): { age: string; views: string } => ({
+  age: ageOf(el),
+  views: viewsOf(el),
+});
+
+export type SearchChannel = {
+  readonly name: string;
+  readonly href: string;
+  readonly anchor: HTMLAnchorElement;
+};
+/** Channel results (a query naming a channel): at most a few per page. */
+export function searchChannels(root: Element): SearchChannel[] {
+  const out: SearchChannel[] = []; // bound: the channel cards of one results page
+  const hrefs = new Set<string>(); // bound: out
+  for (const card of root.querySelectorAll(CHANNEL_CARDS)) {
+    const anchor = card.querySelector<HTMLAnchorElement>(CHANNEL_LINK);
+    const href = anchor?.getAttribute('href') ?? '';
+    const name =
+      [...card.querySelectorAll(CHANNEL_NAME)]
+        .map((e) => (e.textContent ?? '').trim())
+        .find(Boolean) ?? href.replace(/^\/(@?)/, '$1');
+    if (!anchor || !name || hrefs.has(href) || card.closest(ADS)) continue;
+    hrefs.add(href);
+    out.push({ name, href, anchor });
+  }
+  return out;
 }

@@ -5,6 +5,7 @@ import {
   SEARCH_SCAN_LIMIT,
   type SearchRequest,
 } from '../src/shared/search-protocol.ts';
+import { LOWERED_LIFT } from '../src/shared/search-rank.ts';
 import { background, cat, row, seed } from './search-adapter-fixture.ts';
 
 afterEach(() => {
@@ -21,7 +22,6 @@ const request = (
   revision,
   asOf,
   native,
-  allowLocal: true,
 });
 
 it('bounds the recent pool, but reads older loaded native ids by primary key', async () => {
@@ -33,11 +33,11 @@ it('bounds the recent pool, but reads older loaded native ids by primary key', a
   );
   await seed(bg.db, [row(old, now - 2000), ...fresh], now - 2000, ['Fan']);
   const initial = await call('searchRank', request(now));
-  expect(initial.ranking.picks).toEqual([]);
+  expect(initial.ranking).toEqual({ native: [], order: [] });
   const loaded = await call('searchRank', request(now, [old], 2));
-  expect(loaded.ranking.native[0]?.priorOffer).toBe(true);
-  expect(loaded.ranking.picks[0]?.hit.id).toBe(old.id);
-  expect(loaded.ranking.picks[0]?.nativeIndex).toBe(0);
+  expect(loaded.ranking.native[0]?.row?.id).toBe(old.id);
+  expect(loaded.ranking.native[0]?.lift).toBeGreaterThan(1);
+  expect(loaded.ranking.order).toEqual([0]);
   await expect(
     call(
       'searchRank',
@@ -52,7 +52,7 @@ it('bounds the recent pool, but reads older loaded native ids by primary key', a
   );
   expect(count).toBe(SEARCH_SCAN_LIMIT + 1);
   expect(Object.keys(bg.store)).toEqual(['settings']);
-});
+}, 30_000); // seeds SEARCH_SCAN_LIMIT + 1 rows in fake IndexedDB: seconds on a busy host
 
 it('freezes pre-search evidence during offer/seen batches and ignores post-cutoff channels and rows', async () => {
   const bg = await background();
@@ -63,9 +63,9 @@ it('freezes pre-search evidence during offer/seen batches and ignores post-cutof
   await seed(bg.db, [row(late, now, { offers: 5 })], now, ['Late']);
   const q = request(now, [known, late]);
   const before = await call('searchRank', q);
-  expect(before.ranking.native[0]?.priorOffer).toBe(true);
-  expect(before.ranking.native[1]?.priorOffer).toBe(false);
-  expect(before.ranking.native[1]?.score).toBe(0.5);
+  expect(before.ranking.native[0]?.lift).toBeGreaterThan(1);
+  expect(before.ranking.native[1]?.preference).toBe(0.5); // its channel was first seen after the cutoff
+  expect(before.ranking.native[1]?.lift).toBe(1);
   await call('record', { hidden: 0, items: [{ ...known, surface: 'search' }] });
   await call('offer', { items: [{ ...known, surface: 'search' }] });
   const after = await call('searchRank', { ...q, revision: 2 });
@@ -74,11 +74,11 @@ it('freezes pre-search evidence during offer/seen batches and ignores post-cutof
   // Consent is enforced at the background even if the caller has a stale enabled setting.
   await bg.set({ settings: { statsEnabled: false } });
   const disabled = await call('searchRank', { ...q, revision: 3 });
-  expect(disabled.ranking.native.every((h) => h.score === null)).toBe(true);
-  expect(disabled.ranking.picks).toEqual([]);
+  expect(disabled.ranking.native.every((h) => h.preference === null && h.lift === 1)).toBe(true);
+  expect(disabled.ranking.order).toEqual([0, 1]);
 });
 
-it('uses the existing suppression judge without deleting native annotations', async () => {
+it('lowers what the over-exposure judge hides in Recommended, without removing it', async () => {
   const bg = await background();
   await bg.set({ settings: { hideMode: 'hide', hideThreshold: 1 } });
   const now = Date.now();
@@ -98,9 +98,9 @@ it('uses the existing suppression judge without deleting native annotations', as
   const q = request(now, [h]);
   const hidden = await call('searchRank', q);
   expect(hidden.ranking.native[0]?.hit.id).toBe(h.id);
-  expect(hidden.ranking.native[0]?.eligible).toBe(false);
-  expect(hidden.ranking.picks).toEqual([]);
+  expect(hidden.ranking.native[0]).toMatchObject({ lowered: true, lift: LOWERED_LIFT });
+  expect(hidden.ranking.order).toEqual([0]); // lowered, never removed
   await bg.set({ settings: { hideMode: 'off' } });
   const visible = await call('searchRank', { ...q, revision: 2 });
-  expect(visible.ranking.picks[0]?.hit.id).toBe(h.id);
+  expect(visible.ranking.native[0]?.lowered).toBe(false);
 });

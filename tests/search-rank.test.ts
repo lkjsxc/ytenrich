@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { channelScore, rankVideos, videoScore } from '../src/shared/recommend.ts';
-import { rankSearch, type SearchHit, type SearchSignals } from '../src/shared/search-rank.ts';
+import {
+  LOWERED_LIFT,
+  MAX_LIFT,
+  rankSearch,
+  type SearchHit,
+  type SearchSignals,
+} from '../src/shared/search-rank.ts';
 import { emptyStat } from '../src/shared/stats-rules.ts';
 import type { ChannelStat, VideoStat } from '../src/shared/types.ts';
 import { anchorsIn, extractItem, itemRootOf } from '../src/youtube/extract.ts';
@@ -50,8 +55,10 @@ const nativeFixture = (file: string): SearchHit[] => {
     return item ? [{ id: item.id, kind: item.kind, title: item.title, channel: item.channel }] : [];
   });
 };
-const picks = (result: ReturnType<typeof rankSearch>): string[] =>
-  result.picks.map((p) => p.hit.id);
+/** The For you order as ids. */
+const ids = (result: ReturnType<typeof rankSearch>, native: readonly SearchHit[]): string[] =>
+  result.order.map((i) => native[i]!.id);
+const stranger = (id: string, title = 'Cat training'): SearchHit => hit(id, title, 'stranger');
 
 // Saved, trimmed live video and Shorts results. Synthetic history below is deliberately separate from that DOM.
 const cats = (): SearchHit[] => [
@@ -60,138 +67,124 @@ const cats = (): SearchHit[] => [
 ];
 
 describe('search ranking', () => {
-  it('preserves the actual extracted native result sequence on cold start, even with neutral prior offers', () => {
+  it('keeps YouTube’s order on a cold start, on saved search DOM and without any channel evidence', () => {
     const native = cats();
     expect(native).toHaveLength(6);
     const cold = rankSearch('cat', native);
-    const neutral = rankSearch('cat', native, signals(native.map((h) => record(h, { offers: 5 }))));
+    const neutral = rankSearch(
+      'cat',
+      native,
+      signals(
+        native.map((h) => record(h, { offers: 5 })),
+        { channels: new Map() },
+      ),
+    );
     for (const out of [cold, neutral]) {
       expect(out.native.map((r) => r.hit)).toEqual(native);
-      expect(out.native.map((r) => r.nativeIndex)).toEqual([0, 1, 2, 3, 4, 5]);
       expect(out.native.every((r) => r.relevance === 3)).toBe(true);
-      expect(out.picks).toEqual([]);
+      expect(out.order).toEqual([0, 1, 2, 3, 4, 5]);
     }
   });
 
-  it('measures coverage and in-tier agreement with the existing score on saved search DOM', () => {
-    const native = cats();
-    const first = record(native[0]!, { offers: 3 });
-    const second = record(native[1]!, { offers: 5 });
-    const s = signals([first, second], { channels: new Map(), taste: new Map([['cat', 2]]) });
-    const result = rankSearch('cat', native, s);
-    expect(result.native.map((r) => r.hit)).toEqual(native); // all native pairs retain order
-    expect(result.native.filter((r) => r.priorOffer)).toHaveLength(2);
-    expect(result.native.filter((r) => r.eligible)).toHaveLength(6);
-    expect(result.native[0]?.score).toBe(videoScore(first, undefined, NOW, s.taste));
-    expect(result.native[1]?.score).toBe(videoScore(second, undefined, NOW, s.taste));
-    expect(rankVideos([first, second], s.channels, NOW, s.taste).map((r) => r.id)).toEqual(
-      picks(result).slice(0, 2),
-    );
-    expect(picks(result)).toEqual([native[1], native[0], ...native.slice(2, 5)].map((h) => h!.id));
+  it('moves a liked channel up along YouTube’s order, never past the first result', () => {
+    const native = [...Array.from({ length: 9 }, (_, i) => stranger(`s${i}`)), hit('liked')];
+    const out = rankSearch('cat training', native, signals());
+    const lift = out.native[9]!.lift;
+    expect(lift).toBeGreaterThan(1);
+    expect(lift).toBeLessThanOrEqual(MAX_LIFT);
+    const at = ids(out, native).indexOf('liked');
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(9);
+    expect(ids(out, native)[0]).toBe('s0');
   });
 
-  it('makes full query relevance primary over any preference, and requires stronger lexical evidence for local additions', () => {
+  it('lifts only results that visibly match the words typed; any result may sink', () => {
+    const native = [stranger('a'), stranger('b'), hit('offtopic', 'Dog grooming')];
+    const out = rankSearch('cat training', native, signals());
+    expect(out.native.map((r) => r.relevance)).toEqual([3, 3, 0]);
+    expect(out.native[2]!.lift).toBe(1);
+    expect(ids(out, native)).toEqual(['a', 'b', 'offtopic']);
+    const disliked = { ...fan, name: 'meh', seen: 300, opened: 0, dismissed: 3 };
+    const native2 = [stranger('c'), hit('meh', 'Cat training', 'meh'), stranger('d')];
+    const sunk = rankSearch(
+      'cat training',
+      native2,
+      signals([], { channels: new Map([['meh', disliked]]) }),
+    );
+    expect(sunk.native[1]!.lift).toBe(0.5);
+    expect(ids(sunk, native2)).toEqual(['c', 'd', 'meh']);
+  });
+
+  it('measures relevance with width/case/spacing normalisation, CJK substrings and word edges', () => {
     const native = [
       hit('partial', 'Cat toys'),
       hit('cross', 'Cat toys', 'fan training'),
       hit('terms', 'Training your cat'),
-      hit('phrase', 'Cat training at home', 'less-loved'),
+      hit('phrase', 'Cat training at home'),
       hit('substring', 'Concatenate training'),
     ];
-    const lessLoved = { ...fan, name: 'less-loved', opened: 2, seen: 5 };
-    const cross = { ...fan, name: 'fan training' };
-    const s = signals([record(hit('local-cross', 'Cat toys', 'fan training'))], {
-      channels: new Map([
-        [fan.name, fan],
-        [lessLoved.name, lessLoved],
-        [cross.name, cross],
-      ]),
-    });
-    const result = rankSearch(' CAT  training ', native, s, true);
-    expect(result.native.map((r) => r.relevance)).toEqual([0, 1, 2, 3, 0]);
-    expect(result.native[3]?.score).toBeLessThan(result.native[2]!.score!);
-    expect(picks(result)).toEqual(['phrase', 'terms', 'cross']);
-    const exactChannel = record(hit('local-channel', 'New upload', 'Cat training'));
-    expect(
-      picks(
-        rankSearch(
-          'cat training',
-          [],
-          signals([exactChannel], {
-            channels: new Map([['Cat training', { ...fan, name: 'Cat training' }]]),
-          }),
-          true,
-        ),
-      ),
-    ).toEqual(['local-channel']);
-  });
-
-  it('normalizes width/case/spacing, supports CJK substring matches and fails closed on blank or symbol-only queries', () => {
-    const native = [hit('japanese', 'Rust 入門：猫の例'), hit('wrong', 'Trust 入門')];
-    expect(picks(rankSearch('ＲＵＳＴ　入門', native, signals()))).toEqual(['japanese']);
-    expect(picks(rankSearch('猫', native, signals()))).toEqual(['japanese']);
-    for (const q of ['', '　 ', '+++', 'unrelated']) {
-      const out = rankSearch(q, native, signals([record(hit('local'))]), true);
-      expect(out.native.map((r) => r.hit)).toEqual(native);
-      expect(out.picks).toEqual([]);
+    const out = rankSearch(' CAT  training ', native, signals());
+    expect(out.native.map((r) => r.relevance)).toEqual([0, 1, 2, 3, 0]);
+    const jp = [hit('japanese', 'Rust 入門：猫の例'), hit('wrong', 'Trust 入門')];
+    expect(rankSearch('ＲＵＳＴ　入門', jp).native.map((r) => r.relevance)).toEqual([3, 0]);
+    expect(rankSearch('猫', jp).native.map((r) => r.relevance)).toEqual([3, 0]);
+    for (const q of ['', '　 ', '+++']) {
+      const blank = rankSearch(q, jp, signals());
+      expect(blank.native.every((r) => r.relevance === 0 && r.lift <= 1)).toBe(true);
+      expect(blank.order).toEqual([0, 1]);
     }
   });
 
-  it('limits local additions, deduplicates picks, and resolves ties by native position then local id', () => {
-    const native = ['z', 'y', 'x', 'w'].map((id) => hit(id));
+  it('does not lift what you opened, sinks the over-exposed and drops what you marked Not interested', () => {
+    const native = [stranger('top'), hit('opened'), hit('tired'), hit('gone'), stranger('tail')];
     const rows = [
-      ...native.map((h) => record(h)),
-      ...['c', 'b', 'a'].map((id) => record(hit(id), { offers: 5 })),
+      record(native[1]!, { opened: 1, openedAt: NOW - 1 }),
+      record(native[2]!, { seen: 20 }),
+      record(native[3]!, { dismissedAt: NOW - 1 }),
     ];
-    const result = rankSearch('cat training', [...native, native[0]!], signals(rows), true);
-    expect(result.native).toHaveLength(5);
-    expect(picks(result)).toEqual(['a', 'b', 'z', 'y', 'x']);
-    expect(picks(rankSearch('cat training', native, signals([...rows].reverse()), true))).toEqual(
-      picks(result),
+    const out = rankSearch(
+      'cat training',
+      native,
+      signals(rows, { suppressed: new Set(['tired']) }),
     );
-    expect(picks(rankSearch('cat training', native, signals(rows)))).toEqual(['z', 'y', 'x', 'w']);
-    expect(
-      picks(
-        rankSearch('cat training', [hit('z')], signals([record(hit('a')), record(hit('z'))]), true),
-      ),
-    ).toEqual(['z', 'a']);
+    const [, opened, tired, gone] = out.native;
+    expect(opened).toMatchObject({ opened: true, lift: 1 });
+    expect(tired).toMatchObject({ lowered: true, lift: LOWERED_LIFT });
+    expect(gone?.dismissed).toBe(true);
+    expect(ids(out, native)).toEqual(['top', 'opened', 'tail', 'tired']);
   });
 
-  it('excludes opened, dismissed, suppressed, Mix, music, non-offers, search-only and post-cutoff local rows', () => {
-    const rows = [
-      record(hit('opened'), { opened: 1 }),
-      record(hit('dismissed'), { dismissedAt: NOW - 1 }),
-      record(hit('suppressed')),
-      record(hit('mix'), { kind: 'mix' }),
-      record(hit('music'), { origin: 'music' }),
-      record(hit('unoffered'), { seen: 0, offers: 0, via: '' }),
-      record(hit('search-only'), { via: 'search', surfaces: { search: 2 } }),
-      record(hit('recent'), { lastSeen: NOW, offers: 5 }),
-      record(hit('invalid'), { offers: Number.NaN }),
-      record(hit('fatigued'), { seen: 100 }),
-      record(hit('stale'), { lastSeen: NOW - 3600_000 * 24 * 30 }),
-      record(hit('earlier-home'), { via: 'search', surfaces: { home: 1 } }),
-    ];
-    const s = signals(rows, { suppressed: new Set(['suppressed']) });
-    expect(picks(rankSearch('cat training', [], s, true))).toEqual(['earlier-home']);
-    const native = rows.slice(0, 3).map((r) => hit(r.id));
-    const result = rankSearch('cat training', native, s);
-    expect(result.native.map((r) => r.hit)).toEqual(native);
-    expect(result.picks).toEqual([]);
-    const fresh = rankSearch('cat training', [hit('recent')], s).native[0]!;
-    expect(fresh.priorOffer).toBe(false);
-    expect(fresh.score).toBe(channelScore(fan)); // not today's synthetic freshness/insistence
-    expect(rankSearch('cat training', [hit('invalid')], s).native[0]?.score).toBeNull();
+  it('sinks a result shown often and never opened, gently', () => {
+    const native = [stranger('a'), stranger('seen'), stranger('b')];
+    const out = rankSearch('cat training', native, signals([record(native[1]!, { seen: 30 })]));
+    expect(out.native[1]!.lift).toBeLessThan(1);
+    expect(out.native[1]!.lift).toBeGreaterThanOrEqual(0.5);
+    expect(ids(out, native)).toEqual(['a', 'b', 'seen']);
   });
 
-  it('uses live title and channel, does not leak extra fields, and does not mutate its inputs', () => {
+  it('ignores YouTube Music rows and channels, keeps repeated native ids, and orders deterministically', () => {
+    const native = [stranger('a'), hit('m'), stranger('a')];
+    const music = { ...fan, origin: 'music' as const };
+    const out = rankSearch(
+      'cat training',
+      native,
+      signals([record(native[1]!, { origin: 'music', dismissedAt: NOW - 1 })], {
+        channels: new Map([['fan', music]]),
+      }),
+    );
+    expect(out.native).toHaveLength(3);
+    expect(out.native[1]).toMatchObject({ dismissed: false, row: null, lift: 1 });
+    expect(out.order).toEqual([0, 1, 2]);
+  });
+
+  it('uses the live title and channel, leaks no extra fields and does not mutate its inputs', () => {
     const native = Object.freeze([
       { ...hit('live'), title: 'Cat training live', extra: 'ignored' },
     ]);
     const row = Object.freeze(record(hit('live', 'Unrelated saved title', 'different')));
     const result = rankSearch('cat training', native, signals([row]));
     expect(result.native[0]?.hit).toEqual(hit('live', 'Cat training live'));
-    expect(result.native[0]?.score).toBe(videoScore({ ...row, title: native[0]!.title }, fan, NOW));
+    expect(result.native[0]?.row).toBe(row);
     expect(row.title).toBe('Unrelated saved title');
   });
 });

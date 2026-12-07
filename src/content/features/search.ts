@@ -1,4 +1,5 @@
-// Search ranking lifecycle. Presentation follows Claude’s design and never moves native results.
+// Search lifecycle: the active results page, its native hits in DOM order, and their For you ranking for the
+// renderer (`search-render.ts`). Filtered searches and disabled stats leave YouTube's page as it is.
 import { onSearchChanged } from '../../shared/protocol.ts';
 import type { SearchRequest } from '../../shared/search-protocol.ts';
 import { createDisposables } from '../../shared/signal.ts';
@@ -11,22 +12,18 @@ import {
 } from '../../youtube/search.ts';
 import type { Feature } from '../features.ts';
 import type { Runtime } from '../runtime.ts';
-import { createSearchPicksRenderer } from '../search-picks-render.ts';
+import { createSearchRenderer } from '../search-render.ts';
 import {
   type Render,
   sameHits,
   sameReply,
   searchDeadline,
-  searchPicksFrame,
+  searchFrame,
 } from '../search-results.ts';
 
-export type { SearchPicksFrame } from '../search-results.ts';
-
 type SearchRuntime = Pick<Runtime, 'page' | 'settings' | 'scanner' | 'call' | 'log'>;
-export function startSearchPicks(
-  rt: SearchRuntime,
-  render: Render = createSearchPicksRenderer(),
-): () => void {
+export function startSearch(rt: SearchRuntime, render?: Render): () => void {
+  const draw = render ?? createSearchRenderer(rt);
   const d = createDisposables();
   let root: Element | null = null;
   let hits: NativeSearchHit[] = []; // bound: SEARCH_NATIVE_LIMIT
@@ -44,7 +41,7 @@ export function startSearchPicks(
   const clear = (): void => {
     if (published) {
       published = false;
-      render(null);
+      draw(null);
     }
   };
   const invalidate = (keep = false): void => {
@@ -57,12 +54,12 @@ export function startSearchPicks(
     if (
       navigating ||
       !settings.statsEnabled ||
-      !settings.searchPicks ||
       page.kind !== 'search' ||
       page.url !== location.href
     )
       return null;
-    return searchPageQuery(page.url);
+    const query = searchPageQuery(page.url);
+    return query?.compose ? query : null; // a sort, filter or operator is its own order
   };
   const schedule = (): void => {
     if (!disposed && !frame) frame = requestAnimationFrame(refresh);
@@ -98,9 +95,9 @@ export function startSearchPicks(
       return;
     }
     if (!sameHits(hits, next)) {
-      const continuation = next.length > hits.length && sameHits(hits, next.slice(0, hits.length));
+      // The list on screen stays until the next order: YouTube fills in and rewrites tiles as it loads pages.
       hits = next;
-      invalidate(continuation);
+      invalidate(true);
     }
     if (!dirty || inFlight) return;
     dirty = false;
@@ -111,7 +108,6 @@ export function startSearchPicks(
       revision,
       asOf,
       native: hits.map((h) => h.hit),
-      allowLocal: false,
     };
     const sentRoot = root;
     const sentHits = hits;
@@ -132,15 +128,15 @@ export function startSearchPicks(
           schedule();
           return;
         }
-        const nextFrame = searchPicksFrame(sentRoot, sentHits, reply.ranking, query.compose, req);
-        if (!nextFrame) return clear();
+        const frame = searchFrame(sentRoot, sentHits, reply.ranking, req);
+        if (!frame) return clear();
         published = true;
-        render(nextFrame);
+        draw(frame);
       })
       .catch((e: unknown) => {
         if (!disposed && revision === req.revision) {
           clear();
-          rt.log.write('warn', 'search-picks', String(e));
+          rt.log.write('warn', 'search', String(e));
         }
       })
       .finally(() => {
@@ -172,13 +168,12 @@ export function startSearchPicks(
       if (root !== (current() ? activeSearchRoot() : null)) schedule();
     }),
   );
-  const changed = (): void => (invalidate(), schedule());
+  const changed = (): void => (invalidate(true), schedule()); // the list on screen stays until the new order
   d.add(onSearchChanged(changed));
   d.add(
     rt.settings.subscribe((next) => {
       const changed =
         next.statsEnabled !== settings.statsEnabled ||
-        next.searchPicks !== settings.searchPicks ||
         next.hideMode !== settings.hideMode ||
         next.hideThreshold !== settings.hideThreshold;
       settings = next;
@@ -192,6 +187,7 @@ export function startSearchPicks(
     mo.disconnect();
     cancelAnimationFrame(frame);
     clear();
+    if (!render) draw.dispose?.();
   };
 }
-export const searchPicks: Feature = { id: 'search-picks', start: startSearchPicks };
+export const search: Feature = { id: 'search', start: startSearch };

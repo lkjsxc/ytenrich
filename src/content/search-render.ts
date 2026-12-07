@@ -1,0 +1,106 @@
+// Search, For you: YouTube's results drawn as the Recommended list's cards, in the ranking's order, inside the
+// results page (after the filter chips) so it is the page wherever the page is shown. YouTube's own list stays
+// in the DOM, hidden (youtube.css), and comes back with one click on "YouTube order".
+import { toggleAttr } from '../shared/dom.ts';
+import { h } from '../shared/h.ts';
+import { patchSettings } from '../shared/settings.ts';
+import historyCss from '../ui/history.css';
+import searchCss from '../ui/search.css';
+import css from '../ui/ui.css';
+import { createSearchView, type SearchCard } from '../views/search-cards.ts';
+import { FOR_YOU, hitLine, searchChannels, searchSlot } from '../youtube/search.ts';
+import type { Runtime } from './runtime.ts';
+import type { Render, SearchFrame } from './search-results.ts';
+
+type Env = Pick<Runtime, 'call' | 'log' | 'settings' | 'scanner' | 'page'>;
+const TAG = 'ytenrich-search';
+
+export function createSearchRenderer(rt: Env): Render {
+  const host = document.createElement(TAG);
+  const shadow = host.attachShadow({ mode: 'open' });
+  const wrap = h('div', { class: 'inpage' });
+  shadow.append(h('style', null, css + historyCss + searchCss), wrap);
+  // YouTube's hotkeys see the host as the target, not a control inside it.
+  for (const type of ['keydown', 'keypress', 'keyup'] as const)
+    shadow.addEventListener(type, (e) => {
+      if ((e.target as Element).matches('input, textarea, select')) e.stopPropagation();
+    });
+  const html = document.documentElement;
+  const theme = (): void =>
+    host.setAttribute('theme', html.hasAttribute('dark') ? 'dark' : 'light');
+  const themes = new MutationObserver(theme);
+  themes.observe(html, { attributes: true, attributeFilter: ['dark'] });
+  theme();
+  const view = createSearchView({ ...rt, instance: 'search' }, (on) => {
+    void patchSettings({ searchForYou: on });
+  });
+  wrap.append(view.el);
+  let frame: SearchFrame | null = null;
+  let nav: number | undefined;
+  // The order on screen holds while a page is open: a later YouTube page (or a new record) only adds below it.
+  let kept: string[] = []; // bound: native hits of one page (SEARCH_NATIVE_LIMIT)
+  const keyOf = (f: SearchFrame, i: number): string => `${i}:${f.native[i]!.hit.id}`;
+
+  const order = (f: SearchFrame): number[] => {
+    const index = new Map(f.ranking.order.map((i) => [keyOf(f, i), i])); // bound: f.native
+    const held = kept.filter((k) => index.has(k));
+    const had = new Set(held); // bound: held
+    const added = f.ranking.order.map((i) => keyOf(f, i)).filter((k) => !had.has(k));
+    kept = [...held, ...added];
+    return kept.map((k) => index.get(k)!);
+  };
+
+  const cards = (f: SearchFrame): SearchCard[] => {
+    const now = Date.now();
+    return order(f).map((i) => {
+      const n = f.native[i]!;
+      const r = f.ranking.native[i]!;
+      return { key: keyOf(f, i), href: n.href, el: n.el, rank: r, line: hitLine(n.el), now };
+    });
+  };
+
+  function paint(): void {
+    const f = frame;
+    if (!f) return;
+    const slot = searchSlot(f.root);
+    if (!slot) {
+      remove();
+      return;
+    }
+    if (host.parentElement !== slot.parent || host.nextElementSibling !== slot.before)
+      slot.parent.insertBefore(host, slot.before);
+    const on = rt.settings.get().searchForYou;
+    toggleAttr(f.root, FOR_YOU, on);
+    view.update(on, on ? cards(f) : [], on ? searchChannels(f.root) : []);
+  }
+
+  function remove(): void {
+    frame?.root.removeAttribute(FOR_YOU);
+    host.remove();
+  }
+
+  const offSettings = rt.settings.subscribe(() => {
+    if (frame && host.isConnected) paint();
+  });
+
+  const render: Render = (next) => {
+    if (!next) {
+      remove();
+      frame = null;
+      return;
+    }
+    if (next.nav !== nav) {
+      nav = next.nav;
+      kept = [];
+    }
+    if (frame && frame.root !== next.root) remove();
+    frame = next;
+    paint();
+  };
+  render.dispose = () => {
+    offSettings();
+    themes.disconnect();
+    remove();
+  };
+  return render;
+}

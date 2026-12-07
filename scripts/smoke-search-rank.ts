@@ -68,7 +68,6 @@ try {
   await page.goto(url);
   const first = await waitFor(1);
   assert.equal(first.query, 'cat');
-  assert.equal(first.allowLocal, false);
   assert.equal(first.native[0]?.id, 'pXngffZuS5M');
 
   await page.locator('ytd-search').evaluate((el, html) => {

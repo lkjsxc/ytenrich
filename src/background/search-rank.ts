@@ -94,7 +94,6 @@ function valid(q: SearchRequest): boolean {
     q.asOf <= Date.now() &&
     typeof q.query === 'string' &&
     q.query.length <= SEARCH_QUERY_LIMIT &&
-    typeof q.allowLocal === 'boolean' &&
     Array.isArray(q.native) &&
     q.native.length <= SEARCH_NATIVE_LIMIT &&
     q.native.every(
@@ -146,18 +145,13 @@ export async function searchRank(
     const suppressed = new Set(records.filter(sup).map((r) => r.id));
     return searchReply(
       q,
-      rankSearch(
-        q.query,
-        q.native,
-        {
-          records,
-          channels: s.channels,
-          taste: s.taste,
-          suppressed,
-          asOf: q.asOf,
-        },
-        q.allowLocal,
-      ),
+      rankSearch(q.query, q.native, {
+        records,
+        channels: s.channels,
+        taste: s.taste,
+        suppressed,
+        asOf: q.asOf,
+      }),
     );
   });
   current.tail = work.catch(() => undefined);

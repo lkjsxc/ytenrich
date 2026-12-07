@@ -127,15 +127,8 @@ html[ytenrich-wm] ytd-miniplayer [ytenrich-slot="player"] video { width: 100% !i
 [ytenrich-ended][data-ended-text] a { justify-content: center; padding: 10px 12px; background: rgba(255, 255, 255, 0.07); }
 [ytenrich-ended][data-ended-text] a:hover { background: rgba(255, 255, 255, 0.13); }
 
-/* Search picks (Claude design): text only, inherited page font and YouTube theme tokens. */
-[ytenrich-search-picks] { display: block; box-sizing: border-box; width: 100%; padding: 8px 0 12px; border-bottom: 1px solid var(--yt-spec-10-percent-layer); font-family: inherit; color: var(--yt-spec-text-primary); }
-[ytenrich-search-picks] .yte-search-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--yt-spec-text-secondary); }
-[ytenrich-search-picks] .yte-search-list { list-style: none; margin: 0; padding: 0; }
-[ytenrich-search-picks] li { display: flex; align-items: center; gap: 12px; height: 32px; min-width: 0; }
-[ytenrich-search-picks] .yte-search-title { display: block; flex: 0 1 auto; min-width: 0; font-size: 14px; color: var(--yt-spec-text-primary); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[ytenrich-search-picks] .yte-search-title:hover { text-decoration: underline; }
-[ytenrich-search-picks] .yte-search-meta { display: flex; min-width: 0; max-width: 40%; align-items: center; font-size: 12px; color: var(--yt-spec-text-secondary); white-space: nowrap; }
-[ytenrich-search-picks] .yte-search-channel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-[ytenrich-search-picks] .yte-search-kind { flex: none; white-space: pre; }
-[ytenrich-search-picks] button { flex: none; font: inherit; font-size: 12px; color: var(--yt-spec-text-secondary); border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; white-space: nowrap; }
-[ytenrich-search-jump] { outline: 2px solid var(--yt-spec-call-to-action); }
+/* Search, For you (content/search-render.ts): ytenrich draws the results after the filter chips; YouTube's own list
+   stays in the DOM but out of sight, except its loader, which then sits right below ytenrich's list and loads the
+   next page as that list ends. */
+ytenrich-search { display: block; width: 100%; }
+ytd-search[ytenrich-for-you] ytd-section-list-renderer > #contents > :not(ytd-continuation-item-renderer) { display: none !important; }

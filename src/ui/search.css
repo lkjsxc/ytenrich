@@ -1,0 +1,11 @@
+/* Search, For you (views/search-cards.ts): inside YouTube's results page, after ui.css in the same shadow root. */
+.inpage { padding: 4px 0 16px; }
+.sbar { display: flex; align-items: center; gap: 12px; padding: 0 0 12px; }
+.sbar .seg-ctl { flex: none; }
+.sbar .chip { height: 28px; padding: 0 12px; white-space: nowrap; }
+.schans { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.schan { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 16px; color: var(--fg); text-decoration: none; font-weight: 500; }
+.schan:hover { background: var(--hover); }
+.search > h3.rchan { margin: 18px 0 6px; }
+.rgrid.sshorts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(120px, 150px); overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.search > .rgrid + .rgrid { margin-top: 14px; }

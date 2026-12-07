@@ -1,6 +1,6 @@
 /* Shadow-root + options-page UI. Dark by default; host [theme=light] mirrors YouTube html[dark] absence. */
-.wm, .layer, .page { --bg: #0f0f0f; --raised: #212121; --fg: #f1f1f1; --muted: #aaa; --line: rgba(255, 255, 255, 0.12); --hover: rgba(255, 255, 255, 0.1); --accent: #3ea6ff; --sep: #4a4a4a; --s1: #3987e5; --s2: #d95926; color: var(--fg); font: 13px / 1.45 Roboto, "Noto Sans JP", Arial, sans-serif; }
-:host([theme="light"]) :is(.wm, .layer) { --bg: #fff; --raised: #f2f2f2; --fg: #0f0f0f; --muted: #606060; --line: rgba(0, 0, 0, 0.12); --hover: rgba(0, 0, 0, 0.06); --accent: #065fd4; --sep: #c4c4c4; --s1: #2a78d6; --s2: #eb6834; }
+.wm, .layer, .page, .inpage { --bg: #0f0f0f; --raised: #212121; --fg: #f1f1f1; --muted: #aaa; --line: rgba(255, 255, 255, 0.12); --hover: rgba(255, 255, 255, 0.1); --accent: #3ea6ff; --sep: #4a4a4a; --s1: #3987e5; --s2: #d95926; color: var(--fg); font: 13px / 1.45 Roboto, "Noto Sans JP", Arial, sans-serif; }
+:host([theme="light"]) :is(.wm, .layer, .inpage) { --bg: #fff; --raised: #f2f2f2; --fg: #0f0f0f; --muted: #606060; --line: rgba(0, 0, 0, 0.12); --hover: rgba(0, 0, 0, 0.06); --accent: #065fd4; --sep: #c4c4c4; --s1: #2a78d6; --s2: #eb6834; }
 .wm { position: absolute; inset: 0; display: flex; }
 .wm > .split, .wm > .pane { flex: 1; }
 .split { display: flex; flex: 1; min-width: 0; min-height: 0; }
@@ -190,3 +190,9 @@ td button.link:hover { background: none; text-decoration: underline; }
 .rchan a { color: var(--fg); text-decoration: none; }
 .rchan a:hover { color: var(--accent); }
 .rchan .muted { font-size: 12px; font-weight: 400; }
+/* The running build (views/version.ts): one quiet line with a copy button. */
+.version { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-size: 12px; user-select: text; }
+.version .muted { user-select: text; }
+.vcopy { padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 11px; }
+.vcopy:hover { color: var(--fg); background: var(--hover); }
+.page nav .version { margin: 0 0 0 auto; }
