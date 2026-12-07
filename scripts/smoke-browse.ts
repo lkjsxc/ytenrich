@@ -103,7 +103,8 @@ try {
   );
   assert(beforeWatchScroll > 0, 'Search was scrolled before entering watch');
   const origin = await page.evaluate(() => performance.timeOrigin);
-  await page.locator(`${nativeWatch}:visible`).last().click();
+  // Search shows ytenrich's For you cards (YouTube's own list is hidden); a card opens through YouTube's link.
+  await page.locator('ytenrich-search .rcard:not(.tall):visible').last().click();
   await page.waitForURL((url) => url.pathname === '/watch');
   await page.waitForTimeout(6000);
   const watch = { tabs: await tabs(page), player: await rect(page, '[ytenrich-slot=player]') };
