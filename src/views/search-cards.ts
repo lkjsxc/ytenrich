@@ -73,6 +73,15 @@ export function createSearchView(env: Env, act: SearchBarActions): SearchView {
   const grid = h('div', { class: 'rgrid' });
   const shortsHead = h('h3', { class: 'rchan' }, 'Shorts');
   const shorts = h('div', { class: 'rgrid sshorts' });
+  // The Shorts row fades at its right edge while more of it lies past the edge.
+  const edge = (): void => {
+    shorts.classList.toggle(
+      'more',
+      shorts.classList.contains('sshorts') &&
+        shorts.scrollLeft + shorts.clientWidth < shorts.scrollWidth - 2,
+    );
+  };
+  shorts.addEventListener('scroll', edge, { passive: true });
   const rest = h('div', { class: 'rgrid' });
   const el = h(
     'div',
@@ -89,12 +98,14 @@ export function createSearchView(env: Env, act: SearchBarActions): SearchView {
   let last: Parameters<SearchView['update']> | null = null;
   // A wider or narrower tile changes the column count, so the split before Shorts moves with it.
   const sizes = new ResizeObserver(() => {
+    edge();
     const n = columns(grid);
     if (n === cols || !last) return;
     cols = n;
     view.update(...last);
   });
   sizes.observe(grid);
+  sizes.observe(shorts);
 
   const view: SearchView = {
     el,
@@ -119,6 +130,7 @@ export function createSearchView(env: Env, act: SearchBarActions): SearchView {
       keyed(shorts, short.map(item));
       keyed(rest, videos.slice(split).map(item));
       shortsHead.hidden = shorts.hidden = !short.length;
+      edge();
       replaceChildren(
         chans,
         ...channels.map((c) =>

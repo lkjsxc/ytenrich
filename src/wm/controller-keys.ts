@@ -56,7 +56,9 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     openTabSearch(d.layer, {
       anchor: () => anchor(p),
       tabs: () =>
-        L.panes(d.root()).flatMap((x) => x.tabs.map((tab) => ({ tab, title: d.title(tab) }))),
+        L.panes(d.root()).flatMap((x) =>
+          x.tabs.map((tab) => ({ tab, title: d.title(tab), elsewhere: x.id !== p.id })),
+        ),
       choices,
       show: (tab) => {
         d.set(L.activate(d.root(), tab));

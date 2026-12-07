@@ -10,7 +10,7 @@ export type TabFinder = {
   /** The tile the field opens over. */
   anchor(): HTMLElement;
   /** Every open tab of the workspace with its title, in tile order. */
-  tabs(): readonly { tab: string; title: string }[];
+  tabs(): readonly { tab: string; title: string; elsewhere?: boolean }[];
   choices(): readonly Choice[];
   show(tab: string): void;
   /** A new tab of this view in the current tile, in front. */
@@ -41,7 +41,14 @@ export function tabHits(api: Omit<TabFinder, 'anchor'>, typed: string): Hit[] {
   const tabs = api
     .tabs()
     .filter(({ tab, title }) => matchesWords(`${title} ${tab}`, text))
-    .map(({ tab, title }): Hit => ({ title, hint: '', open: true, go: () => api.show(tab) }));
+    .map(
+      ({ tab, title, elsewhere }): Hit => ({
+        title,
+        hint: elsewhere ? 'other tile' : '',
+        open: true,
+        go: () => api.show(tab),
+      }),
+    );
   const kinds = api
     .choices()
     .filter((c) => (text ? true : !c.open) && matchesWords(`${c.title} ${c.hint}`, text))
@@ -87,6 +94,15 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder): void {
                 'aria-selected': i === at,
                 tabindex: -1,
                 onclick: () => pick(hit),
+                // The pointer moves the one selection; there is no second, hover-only grey row.
+                onmousemove: () => {
+                  if (at === i) return;
+                  for (const [j, row] of [...list.children].entries()) {
+                    row.classList.toggle('on', j === i);
+                    row.setAttribute('aria-selected', String(j === i));
+                  }
+                  at = i;
+                },
               },
               h('span', { class: 'clip' }, hit.title),
               hit.hint ? h('span', { class: 'muted clip' }, hit.hint) : null,

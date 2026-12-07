@@ -1,5 +1,6 @@
-// The head of the search page, as lava89's search tab has it: the query in a field (Enter searches again), a ▶
-// that shows YouTube's filters only when wanted, and the order switch, quiet at the end. Under it one quiet line
+// The head of the search page, as lava89's search tab has it: this tab's query in a field with a search glyph
+// (Enter searches again; it follows YouTube's own box), a Filters disclosure that shows YouTube's filters only
+// when wanted, and the order switch, quiet at the end. Under it one quiet line
 // when there is nothing to show.
 import { h } from '../shared/h.ts';
 
@@ -44,12 +45,19 @@ export function createSearchBar(act: SearchBarActions): SearchBar {
       title: 'YouTube’s filters: type, upload date, duration',
       onclick: () => act.filters(!open),
     },
-    '▶',
+    'Filters',
+    h('span', { class: 'chev', 'aria-hidden': 'true' }),
+  );
+  const box = h(
+    'label',
+    { class: 'sbox' },
+    h('span', { class: 'sglyph', 'aria-hidden': 'true' }),
+    field,
   );
   const el = h(
     'div',
     { class: 'sbar' },
-    field,
+    box,
     toggle,
     h('div', { class: 'seg-ctl', role: 'group', 'aria-label': 'Order of results' }, mine, theirs),
   );
@@ -63,7 +71,7 @@ export function createSearchBar(act: SearchBarActions): SearchBar {
       if (!typing && field.value !== query) field.value = query;
       toggle.classList.toggle('open', filters);
       toggle.setAttribute('aria-expanded', String(filters));
-      field.hidden = toggle.hidden = !on; // YouTube's order shows its own box and filters
+      box.hidden = toggle.hidden = !on; // YouTube's order shows its own box and filters
       mine.setAttribute('aria-pressed', String(on));
       theirs.setAttribute('aria-pressed', String(!on));
       mine.classList.toggle('on', on);
