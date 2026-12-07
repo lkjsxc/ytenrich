@@ -64,7 +64,8 @@ export function homePreset(width = globalThis.innerWidth || 1600): LayoutNode {
       ],
       [0.38, 0.62],
     );
-  const side = split('col', [pane(['continue']), pane(['history', 'guide'])], [0.5, 0.5]);
+  // Continue's latest video fills about 0.4 of the column; History rises under it, the rest of Continue scrolls.
+  const side = split('col', [pane(['continue']), pane(['history', 'guide'])], [0.42, 0.58]);
   if (width < 1200)
     return split('row', [side, pane(['recommended', 'recommended-shorts', ...rest])], [0.36, 0.64]);
   return split(

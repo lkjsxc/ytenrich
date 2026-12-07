@@ -129,7 +129,7 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'recommended',
     title: 'Videos',
-    hint: 'Recommended videos you have not opened, in your order (▶ sets what it lists)',
+    hint: 'Recommended videos you have not opened, in your order (the sliders set what it lists)',
     families: YT,
     mount: (el, env) => mountRecommended(el, env, recoSpec()),
   },

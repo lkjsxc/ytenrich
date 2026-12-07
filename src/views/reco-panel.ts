@@ -1,4 +1,4 @@
-// The ▶ panel of a Recommended tab: everything the tab lists, set for this tab alone.
+// The filter panel (the sliders button) of a Recommended tab: everything the tab lists, set for this tab alone.
 import { h } from '../shared/h.ts';
 import { KINDS, ORDERS, type RecoSpec, SCOPES } from './reco-spec.ts';
 import { choice } from './stats/parts.ts';

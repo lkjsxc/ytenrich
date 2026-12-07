@@ -32,6 +32,9 @@ export async function goHomeAndResume(
   assert(left >= RESUME_FROM - 5, `Continue keeps where the video was left (${href})`);
   await page.mouse.move(0, 0);
   await page.screenshot({ path: 'tmp/smoke-session-home.png' });
+  await page.reload();
+  await card.waitFor(); // Continue survives a reload
+  await page.screenshot({ path: 'tmp/smoke-session-home-reloaded.png' });
   await card.click();
   await page.waitForURL((url) => url.pathname === '/watch' && url.searchParams.get('v') === id);
   await page.waitForFunction(
@@ -44,5 +47,26 @@ export async function goHomeAndResume(
     left,
     { timeout: 90_000 },
   );
-  return { label: 'go home', stopped: true, continued: href };
+  // Watched into its last half minute, it counts as finished and leaves Continue.
+  await page.waitForFunction(
+    () => {
+      const v = document.querySelector<HTMLVideoElement>('#movie_player video');
+      if (!v || document.querySelector('#movie_player.ad-showing')) return false;
+      if (v.duration - v.currentTime > 25) v.currentTime = v.duration - 20;
+      return v.duration - v.currentTime <= 25;
+    },
+    null,
+    { timeout: 60_000, polling: 500 },
+  );
+  await page.waitForTimeout(2000);
+  await page.evaluate(() =>
+    document.querySelector<HTMLVideoElement>('#movie_player video')?.pause(),
+  );
+  await page.locator('ytd-masthead a#logo').click();
+  await page.waitForURL((url) => url.pathname === '/');
+  await page.locator('ytenrich-root .body[data-view=continue] .cfoot p').waitFor();
+  assert.equal(await card.count(), 0, 'A finished video leaves Continue');
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: 'tmp/smoke-session-home-finished.png' });
+  return { label: 'go home', stopped: true, continued: href, finishedLeaves: true };
 }

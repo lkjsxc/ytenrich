@@ -1,7 +1,9 @@
 // Recommended: what YouTube showed you and you have not opened, ordered by your own record (`shared/recommend.ts`).
-// Every tab has its own settings (▶, `reco-spec.ts`): kind, channel (all, or this page's), order, grouping; and a
+// Every tab has its own settings (the filter button, `reco-spec.ts`): kind, channel (all, or this page's), order, grouping; and a
 // search box over titles and channel names.
+
 import { h, replaceChildren } from '../shared/h.ts';
+import { filterIcon } from '../shared/icons.ts';
 import { onStatsChanged } from '../shared/protocol.ts';
 import type { RecoPage, RecoQuery } from '../shared/types.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
@@ -32,7 +34,7 @@ function emptyText(env: ViewEnv, spec: RecoSpec, q: RecoQuery | null): string {
 
 export function mountRecommended(el: HTMLElement, env: ViewEnv, initial: RecoSpec): () => void {
   let spec = initial;
-  let open = false; // the ▶ panel
+  let open = false; // the filter panel
   let text = ''; // the search box, for this tab while it is open
   let typing: ReturnType<typeof setTimeout> | undefined;
   let more = false; // the next request is the list's next page: the ranking on screen goes on
@@ -67,7 +69,7 @@ export function mountRecommended(el: HTMLElement, env: ViewEnv, initial: RecoSpe
 
   const paintHead = (): void => {
     toggle.className = open ? 'rtoggle on' : 'rtoggle';
-    toggle.textContent = open ? '▼' : '▶';
+    toggle.replaceChildren(filterIcon());
     toggle.setAttribute('aria-expanded', String(open));
     replaceChildren(
       extra,

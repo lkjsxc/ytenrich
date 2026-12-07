@@ -22,3 +22,14 @@ export const replayIcon = (): SVGElement =>
 
 export const closeIcon = (): SVGElement =>
   svg('svg', { ...stroke, ...round }, svg('path', { d: 'M6.5 6.5l11 11M17.5 6.5l-11 11' }));
+
+/** What a list shows (its filters): three sliders. Not ▶, which reads as play next to videos (LOOK, 2026-12-08). */
+export const filterIcon = (): SVGElement =>
+  svg(
+    'svg',
+    { ...stroke, ...round },
+    svg('path', { d: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1' }),
+    svg('circle', { cx: 15, cy: 7, r: 2 }),
+    svg('circle', { cx: 9, cy: 12, r: 2 }),
+    svg('circle', { cx: 17, cy: 17, r: 2 }),
+  );

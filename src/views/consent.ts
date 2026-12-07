@@ -62,7 +62,7 @@ export function introCard(on: boolean): HTMLElement {
       null,
       'Every YouTube page is now a tiling layout: drag tabs to split, join or reorder panes, ☰ shows the ' +
         'Guide as a tile, and the numbers in the masthead switch workspaces. These lists are ytenrich’s own ' +
-        'recommendations; ▶ beside the search box sets what each tab shows.',
+        'recommendations; the sliders beside the search box set what each tab shows.',
     ),
     disclosure(),
     h(

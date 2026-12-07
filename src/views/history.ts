@@ -37,10 +37,14 @@ export function mountHistory(el: HTMLElement, env: ViewEnv): () => void {
   const paint = (page: HistoryPage): void => {
     const out: Keyed[] = [];
     let day = '';
+    let last = ''; // the video of the row above
     const img = env.settings.get().thumbnailsEnabled;
     for (const event of page.rows) {
       const v = event.row;
       const key = dayKey(event.time);
+      // Opens of one video in a row (a resume from Continue, a reload) are one entry; its times list them all.
+      if (event.video === last && key === day) continue;
+      last = event.video;
       if (key !== day) out.push([`day${key}`, () => h('h3', null, dayText(key))]);
       day = key;
       out.push([
