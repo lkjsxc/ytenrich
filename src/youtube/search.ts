@@ -12,6 +12,8 @@ const CHANNEL_LINK = 'a[href^="/@"], a[href^="/channel/"]';
 const CHANNEL_NAME = 'ytd-channel-name #text, yt-dynamic-text-view-model';
 /** youtube.css hides the native results (not the filter chips, not the loader) while ytenrich draws them. */
 export const FOR_YOU = 'ytenrich-for-you';
+/** On the results page while For you shows YouTube's filters (its chips and Filters button) above the cards. */
+export const FILTERS = 'ytenrich-filters';
 const ADS =
   'ytd-search-pyv-renderer, ytd-promoted-sparkles-web-renderer, ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer';
 export type NativeSearchHit = {
@@ -121,3 +123,13 @@ export function searchChannels(root: Element): SearchChannel[] {
   }
   return out;
 }
+
+/** What was searched for, on YouTube's results page; '' anywhere else. */
+export const searchQuery = (): string =>
+  location.pathname === '/results'
+    ? (new URLSearchParams(location.search).get('search_query') ?? '').trim()
+    : '';
+
+/** A YouTube filter narrows these results (the `sp` parameter its chips and Filters panel set). */
+export const filtered = (): boolean =>
+  location.pathname === '/results' && new URLSearchParams(location.search).has('sp');

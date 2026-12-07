@@ -2,6 +2,7 @@
 import type { Runtime } from '../content/runtime.ts';
 import type { WmFamily } from '../shared/types.ts';
 import { kindOf, viewOf, viewsOf } from '../views/registry.ts';
+import { searchQuery } from '../youtube/search.ts';
 import { chromeInsets, resetPageScroll } from '../youtube/slots.ts';
 import { createControllerKeys } from './controller-keys.ts';
 import { createHost } from './host.ts';
@@ -68,14 +69,17 @@ export function createWmController(
     },
     close: () => set(L.removeView(root, tab)),
   });
-  const own = createOwnViews(rt, family, launcher, (tab, title) => {
+  const retitle = (tab: string, title: string): void => {
     const span = rendered?.el.querySelector(`.tab[data-view="${tab}"] > span`);
     if (span) span.textContent = title;
     span?.parentElement?.setAttribute('title', title);
-  });
+  };
+  const own = createOwnViews(rt, family, launcher, retitle);
+  /** On a results page the Page tab is called what was searched for, as lava89's search tabs are. */
+  const title = (view: string): string => (view === 'page' && searchQuery()) || own.title(view);
 
   const ctx = {
-    title: own.title,
+    title,
     isNative: (v: string) => Boolean(viewOf(v)?.slot),
     onTabDown(view: string, e: PointerEvent, tab: HTMLElement) {
       startTabDrag(e, tab, ctx.title(view), {
@@ -166,6 +170,7 @@ export function createWmController(
   const offPage = rt.page.subscribe((p) => {
     if (p.nav === nav) return;
     nav = p.nav;
+    retitle('page', title('page'));
     if (resetPageScroll() && L.behind(root, 'page')) set(L.activate(root, 'page'));
   });
 

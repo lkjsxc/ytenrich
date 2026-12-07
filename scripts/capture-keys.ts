@@ -43,8 +43,25 @@ try {
   facts.searched = page.url();
   await page.waitForTimeout(4000);
   await page.screenshot({ path: `${out}/after-search.png` });
+  const head = page.locator('ytd-search ytd-search-header-renderer');
+  facts.chipsHidden = !(await head.isVisible());
+  const inner = page.locator('ytenrich-search');
+  await inner.locator('.sfilters').click();
+  await head.waitFor({ state: 'visible' });
+  await page.screenshot({ path: `${out}/filters-open.png` });
+  await inner.locator('.squery').fill('jazz piano');
+  await inner.locator('.squery').press('Enter');
+  await page.waitForURL(/search_query=jazz\+piano/, { timeout: 30_000 });
+  facts.requeried = page.url();
+  await page.waitForTimeout(3000); // the tab title follows the navigation's end
+  facts.pageTab = await page.evaluate(
+    () =>
+      document.querySelector('ytenrich-root')?.shadowRoot?.querySelector('.tab[data-view="page"]')
+        ?.textContent,
+  );
   console.log(JSON.stringify(facts, null, 1));
   assert.equal(facts.closedByEscape, true);
+  assert.equal(facts.chipsHidden, true);
 } finally {
   await ctx.close();
 }

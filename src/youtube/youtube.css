@@ -134,3 +134,6 @@ html[ytenrich-wm] ytd-miniplayer [ytenrich-slot="player"] video { width: 100% !i
    next page as that list ends. */
 ytenrich-search { display: block; width: 100%; }
 ytd-search[ytenrich-for-you] ytd-section-list-renderer > #contents > :not(ytd-continuation-item-renderer) { display: none !important; }
+/* For you puts the query in its own field, as lava89's search tab does; YouTube's chips and Filters come back
+   with its ▶ (or while a filter is in use). */
+ytd-search[ytenrich-for-you]:not([ytenrich-filters]) ytd-search-header-renderer { display: none !important; }

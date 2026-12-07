@@ -8,7 +8,16 @@ import historyCss from '../ui/history.css';
 import searchCss from '../ui/search.css';
 import css from '../ui/ui.css';
 import { createSearchView, type SearchCard } from '../views/search-cards.ts';
-import { FOR_YOU, hitLine, searchChannels, searchSlot } from '../youtube/search.ts';
+import { searchYouTube } from '../youtube/masthead.ts';
+import {
+  FILTERS,
+  FOR_YOU,
+  filtered,
+  hitLine,
+  searchChannels,
+  searchQuery,
+  searchSlot,
+} from '../youtube/search.ts';
 import type { Runtime } from './runtime.ts';
 import type { Render, SearchFrame } from './search-results.ts';
 
@@ -31,9 +40,18 @@ export function createSearchRenderer(rt: Env): Render {
   const themes = new MutationObserver(theme);
   themes.observe(html, { attributes: true, attributeFilter: ['dark'] });
   theme();
-  const view = createSearchView({ ...rt, instance: 'search' }, (on) => {
-    void patchSettings({ searchForYou: on });
-  });
+  let filters = false; // YouTube's filters shown over For you, for this tab's life
+  const view = createSearchView(
+    { ...rt, instance: 'search' },
+    {
+      setMode: (on) => void patchSettings({ searchForYou: on }),
+      search: (text) => void searchYouTube(text),
+      filters: (open) => {
+        filters = open;
+        paint();
+      },
+    },
+  );
   wrap.append(view.el);
   let frame: SearchFrame | null = null;
   let nav: number | undefined;
@@ -71,11 +89,15 @@ export function createSearchRenderer(rt: Env): Render {
       slot.parent.insertBefore(host, slot.before);
     const on = rt.settings.get().searchForYou;
     toggleAttr(f.root, FOR_YOU, on);
-    view.update(on, on ? cards(f) : [], on ? searchChannels(f.root) : []);
+    // A filter in use stays in sight, so what narrows the results is never hidden.
+    const open = filters || filtered();
+    toggleAttr(f.root, FILTERS, on && open);
+    view.update(on, on ? cards(f) : [], on ? searchChannels(f.root) : [], searchQuery(), open);
   }
 
   function remove(): void {
     frame?.root.removeAttribute(FOR_YOU);
+    frame?.root.removeAttribute(FILTERS);
     host.remove();
   }
 

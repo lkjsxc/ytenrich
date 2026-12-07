@@ -8,6 +8,7 @@ import type { VideoStat } from '../shared/types.ts';
 import { type Keyed, keyed } from './more.ts';
 import { images, videoCard } from './reco-card.ts';
 import type { ViewEnv } from './registry.ts';
+import { createSearchBar, type SearchBarActions } from './search-bar.ts';
 
 export type SearchCard = {
   readonly key: string;
@@ -20,9 +21,6 @@ export type SearchCard = {
 export type SearchChannelLink = { readonly name: string; readonly anchor: HTMLAnchorElement };
 type Env = Pick<ViewEnv, 'call' | 'log' | 'settings' | 'scanner' | 'page' | 'instance'>;
 
-const WHY =
-  'YouTube’s results for what you typed, reordered by your record on this device: channels you open move up, ' +
-  'videos shown to you again and again without an open move down. Nothing leaves your browser.';
 const SHORTS_ROWS = 2; // Shorts sit where YouTube puts its first shelf, after whole rows so no gap opens before them
 /** Mix ids are list ids; the card plays the video the native result links to. */
 const videoOf = (href: string): string =>
@@ -55,7 +53,13 @@ const card = (c: SearchCard, env: Env): HTMLElement => {
 
 export type SearchView = {
   readonly el: HTMLElement;
-  update(on: boolean, cards: readonly SearchCard[], channels: readonly SearchChannelLink[]): void;
+  update(
+    on: boolean,
+    cards: readonly SearchCard[],
+    channels: readonly SearchChannelLink[],
+    query: string,
+    filters: boolean,
+  ): void;
   dispose(): void;
 };
 
@@ -63,22 +67,24 @@ export type SearchView = {
 const columns = (grid: HTMLElement): number =>
   Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
 
-export function createSearchView(env: Env, setMode: (on: boolean) => void): SearchView {
-  const mode = (label: string, on: boolean, title: string): HTMLButtonElement =>
-    h('button', { type: 'button', class: 'chip', title, onclick: () => setMode(on) }, label);
-  const mine = mode('For you', true, WHY);
-  const theirs = mode('YouTube order', false, 'YouTube’s own results page, as YouTube orders it');
-  const bar = h(
-    'div',
-    { class: 'sbar' },
-    h('div', { class: 'seg-ctl', role: 'group', 'aria-label': 'Order of results' }, mine, theirs),
-  );
+export function createSearchView(env: Env, act: SearchBarActions): SearchView {
+  const bar = createSearchBar(act);
   const chans = h('div', { class: 'schans' });
   const grid = h('div', { class: 'rgrid' });
   const shortsHead = h('h3', { class: 'rchan' }, 'Shorts');
   const shorts = h('div', { class: 'rgrid sshorts' });
   const rest = h('div', { class: 'rgrid' });
-  const el = h('div', { class: 'search' }, bar, chans, grid, shortsHead, shorts, rest);
+  const el = h(
+    'div',
+    { class: 'search' },
+    bar.el,
+    bar.state,
+    chans,
+    grid,
+    shortsHead,
+    shorts,
+    rest,
+  );
   let cols = 0;
   let last: Parameters<SearchView['update']> | null = null;
   // A wider or narrower tile changes the column count, so the split before Shorts moves with it.
@@ -93,12 +99,9 @@ export function createSearchView(env: Env, setMode: (on: boolean) => void): Sear
   const view: SearchView = {
     el,
     dispose: () => sizes.disconnect(),
-    update(on, cards, channels) {
-      last = [on, cards, channels];
-      mine.setAttribute('aria-pressed', String(on));
-      theirs.setAttribute('aria-pressed', String(!on));
-      mine.classList.toggle('on', on);
-      theirs.classList.toggle('on', !on);
+    update(on, cards, channels, query, filters) {
+      last = [on, cards, channels, query, filters];
+      bar.update(on, query, filters, !cards.length && !channels.length);
       for (const part of [chans, grid, shortsHead, shorts, rest]) part.hidden = !on;
       if (!on) return;
       const img = images(env as ViewEnv);
