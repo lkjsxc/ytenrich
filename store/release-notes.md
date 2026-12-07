@@ -1,6 +1,11 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.20
+
+- Search results now look and behave like your Recommended list: the same cards, ordered for you within what YouTube found. Channels you open move up, videos shown to you again and again without an open move down, and Shorts get a row of their own. One click on "YouTube order" above the results brings back YouTube's own page (Settings → Search → For you). This replaces the For you strip from 0.2.19, which did not display correctly on YouTube.
+- Settings now shows the exact version and build (with Copy), and so does the toolbar button's page and tooltip.
+
 ## 0.2.19
 
 - Search picks adds a short For you list above YouTube search results when your local viewing history identifies useful results beyond the first three. Native results stay in their original order. Jump to a picked result, hide the list for the current search, or turn it off in Settings → Recommended → Search picks.
