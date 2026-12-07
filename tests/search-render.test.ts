@@ -36,6 +36,12 @@ function frame(root: Element, order: number[], nav = 1, revision = 1): SearchFra
 function setup(on = true) {
   const set = vi.fn(async () => {});
   vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}), set } } });
+  vi.stubGlobal(
+    'ResizeObserver',
+    vi.fn(function () {
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+    }),
+  );
   const rt = runtime(route(URL_CAT, 1));
   const settings = createSignal<Settings>({ ...DEFAULT_SETTINGS, searchForYou: on });
   render = createSearchRenderer({ ...rt, settings });
@@ -57,7 +63,10 @@ it('draws the results after the chips in the frame’s order, Shorts in their ow
   const videos = f.native.filter((h) => h.hit.kind !== 'short').map((h) => h.hit.title);
   expect(titles('.rgrid:not(.sshorts)')).toEqual(videos);
   expect(titles('.sshorts')).toHaveLength(f.native.length - videos.length);
-  expect(shadow().querySelector('.sbar')?.textContent).toContain(`${f.native.length} results`);
+  // No result count: it would count only the pages loaded so far.
+  expect(shadow().querySelector('.sbar')?.textContent).not.toMatch(/results/);
+  // jsdom lays out one column, so the Shorts row follows two whole rows: two videos.
+  expect(titles('.schans + .rgrid')).toEqual(videos.slice(0, 2));
 });
 
 it('keeps the order on screen while more results arrive, and starts over on a new page', () => {

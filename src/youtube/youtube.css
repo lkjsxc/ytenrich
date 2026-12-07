@@ -53,6 +53,8 @@ html[ytenrich-wm] [ytenrich-slot="details"] #description { flex: 1 1 100% !impor
 html[ytenrich-wm] [ytenrich-slot="details"] :is(#info-container, #info) { flex-wrap: wrap !important; white-space: normal !important; }
 html[ytenrich-wm] ytd-page-manager > :not(ytd-watch-flexy, [ytenrich-slot]) { visibility: hidden !important; }
 html[ytenrich-wm] [ytenrich-slot="page"] { padding: 0 !important; }
+/* Search results bring no side margins of their own (home grids do): the same gutter on both sides of the tile. */
+html[ytenrich-wm] ytd-search[ytenrich-slot="page"] { padding: 0 16px !important; }
 /* Videos tile: no Shorts. Their shelves and single Shorts leave the list (the Shorts tab still projects its shelf). */
 html[ytenrich-wm] [ytenrich-slot="videos"] :is(grid-shelf-view-model, ytd-reel-shelf-renderer, ytd-rich-shelf-renderer, yt-lockup-view-model, ytd-compact-video-renderer):has(a[href^="/shorts/"]):not([ytenrich-slot]) { display: none !important; }
 /* Home parts: the Videos tab drops the feed's Shorts shelves; the Shorts tab keeps only them (and the loader), every item shown. */

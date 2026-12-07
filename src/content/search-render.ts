@@ -100,6 +100,7 @@ export function createSearchRenderer(rt: Env): Render {
   render.dispose = () => {
     offSettings();
     themes.disconnect();
+    view.dispose();
     remove();
   };
   return render;

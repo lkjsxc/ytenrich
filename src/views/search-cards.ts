@@ -1,5 +1,5 @@
 // The search page's For you list: the switch back to YouTube's order, channel results, then the results as the
-// Recommended list's cards, with Shorts in one row of their own after the first two rows of videos.
+// Recommended list's cards, with Shorts in one row of their own after the first two full rows of videos.
 import { parseAge } from '../shared/age.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import type { SearchRank } from '../shared/search-rank.ts';
@@ -23,7 +23,7 @@ type Env = Pick<ViewEnv, 'call' | 'log' | 'settings' | 'scanner' | 'page' | 'ins
 const WHY =
   'YouTube’s results for what you typed, reordered by your record on this device: channels you open move up, ' +
   'videos shown to you again and again without an open move down. Nothing leaves your browser.';
-const SHORTS_AFTER = 8; // two rows of a wide tile; Shorts sit where YouTube puts its first shelf
+const SHORTS_ROWS = 2; // Shorts sit where YouTube puts its first shelf, after whole rows so no gap opens before them
 /** Mix ids are list ids; the card plays the video the native result links to. */
 const videoOf = (href: string): string =>
   new URL(href, location.origin).searchParams.get('v') ?? '';
@@ -56,19 +56,22 @@ const card = (c: SearchCard, env: Env): HTMLElement => {
 export type SearchView = {
   readonly el: HTMLElement;
   update(on: boolean, cards: readonly SearchCard[], channels: readonly SearchChannelLink[]): void;
+  dispose(): void;
 };
+
+/** Columns the grid lays out now (auto-fill), so a split falls on a row's end. */
+const columns = (grid: HTMLElement): number =>
+  Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
 
 export function createSearchView(env: Env, setMode: (on: boolean) => void): SearchView {
   const mode = (label: string, on: boolean, title: string): HTMLButtonElement =>
     h('button', { type: 'button', class: 'chip', title, onclick: () => setMode(on) }, label);
   const mine = mode('For you', true, WHY);
   const theirs = mode('YouTube order', false, 'YouTube’s own results page, as YouTube orders it');
-  const count = h('span', { class: 'muted' });
   const bar = h(
     'div',
     { class: 'sbar' },
     h('div', { class: 'seg-ctl', role: 'group', 'aria-label': 'Order of results' }, mine, theirs),
-    count,
   );
   const chans = h('div', { class: 'schans' });
   const grid = h('div', { class: 'rgrid' });
@@ -76,15 +79,26 @@ export function createSearchView(env: Env, setMode: (on: boolean) => void): Sear
   const shorts = h('div', { class: 'rgrid sshorts' });
   const rest = h('div', { class: 'rgrid' });
   const el = h('div', { class: 'search' }, bar, chans, grid, shortsHead, shorts, rest);
+  let cols = 0;
+  let last: Parameters<SearchView['update']> | null = null;
+  // A wider or narrower tile changes the column count, so the split before Shorts moves with it.
+  const sizes = new ResizeObserver(() => {
+    const n = columns(grid);
+    if (n === cols || !last) return;
+    cols = n;
+    view.update(...last);
+  });
+  sizes.observe(grid);
 
-  return {
+  const view: SearchView = {
     el,
+    dispose: () => sizes.disconnect(),
     update(on, cards, channels) {
+      last = [on, cards, channels];
       mine.setAttribute('aria-pressed', String(on));
       theirs.setAttribute('aria-pressed', String(!on));
       mine.classList.toggle('on', on);
       theirs.classList.toggle('on', !on);
-      count.textContent = on && cards.length ? `${cards.length} results` : '';
       for (const part of [chans, grid, shortsHead, shorts, rest]) part.hidden = !on;
       if (!on) return;
       const img = images(env as ViewEnv);
@@ -96,9 +110,11 @@ export function createSearchView(env: Env, setMode: (on: boolean) => void): Sear
       const short = cards.filter((c) => c.rank.hit.kind === 'short');
       for (const g of [grid, rest]) g.className = img ? 'rgrid' : 'rgrid text';
       shorts.className = img ? 'rgrid sshorts' : 'rgrid text';
-      keyed(grid, videos.slice(0, SHORTS_AFTER).map(item));
+      cols = columns(grid);
+      const split = short.length ? SHORTS_ROWS * cols : videos.length;
+      keyed(grid, videos.slice(0, split).map(item));
       keyed(shorts, short.map(item));
-      keyed(rest, videos.slice(SHORTS_AFTER).map(item));
+      keyed(rest, videos.slice(split).map(item));
       shortsHead.hidden = shorts.hidden = !short.length;
       replaceChildren(
         chans,
@@ -124,4 +140,5 @@ export function createSearchView(env: Env, setMode: (on: boolean) => void): Sear
       chans.hidden = !channels.length;
     },
   };
+  return view;
 }
