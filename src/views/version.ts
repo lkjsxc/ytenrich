@@ -12,10 +12,16 @@ export function versionText(version = chrome.runtime.getManifest().version): str
     .join(' · ');
 }
 
-export function versionLine(version = chrome.runtime.getManifest().version): HTMLElement {
+/** `compact`: version and short commit only (a tab bar); the tooltip and Copy still carry everything. */
+export function versionLine(
+  compact = false,
+  version = chrome.runtime.getManifest().version,
+): HTMLElement {
   const full = versionText(version);
   const commit = __BUILD__.commit.replace(/^([0-9a-f]{7})[0-9a-f]*/, '$1');
-  const shown = [`Version ${version}`, `build ${commit}`, __BUILD__.date, BROWSER].filter(Boolean);
+  const shown = compact
+    ? [`v${version}`, commit]
+    : [`Version ${version}`, `build ${commit}`, __BUILD__.date, BROWSER].filter(Boolean);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const copy = h('button', { type: 'button', class: 'vcopy', title: `Copy “${full}”` }, 'Copy');
   copy.onclick = () => {

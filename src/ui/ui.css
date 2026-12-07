@@ -155,7 +155,7 @@ td button.link:hover { background: none; text-decoration: underline; }
 /* Options page */
 .page { max-width: 980px; margin: 0 auto; padding: 12px; }
 .page nav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-.page nav button { padding: 6px 12px; color: var(--muted); }
+.page nav button { padding: 6px 12px; color: var(--muted); white-space: nowrap; }
 .page nav button.active { color: var(--fg); box-shadow: inset 0 -2px var(--accent); }
 /* Recommended: the search and ▶ settings bar scrolls with the list (owner, 2026-12-04). */
 .rbar { display: flex; gap: 6px; margin-top: -10px; padding: 10px 0 8px; background: var(--bg); }
@@ -195,4 +195,4 @@ td button.link:hover { background: none; text-decoration: underline; }
 .version .muted { user-select: text; }
 .vcopy { padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 11px; }
 .vcopy:hover { color: var(--fg); background: var(--hover); }
-.page nav .version { margin: 0 0 0 auto; }
+.page nav .version { flex: none; margin: 0 0 0 auto; white-space: nowrap; }

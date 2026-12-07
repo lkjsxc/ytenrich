@@ -41,7 +41,7 @@ const show = (id: string): void => {
 };
 nav.append(
   ...tabs.map((t) => h('button', { 'data-id': t.id, onclick: () => show(t.id) }, t.title)),
-  versionLine(),
+  versionLine(true),
 );
 document.head.append(h('style', null, css + historyCss));
 const first = location.hash === '#welcome';
