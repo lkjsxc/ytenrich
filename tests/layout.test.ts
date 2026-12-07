@@ -53,9 +53,6 @@ describe('layout', () => {
     expect(viewsOf('browse').some((v) => v.id === 'player')).toBe(false);
     expect(viewsOf('music').some((v) => v.id === 'recommended' || v.id === 'player')).toBe(false);
     expect(familyOf('home', 'music')).toBe('music');
-    expect(shape(homePreset(1600))).toEqual({
-      row: ['guide', 'recommended|recommended-shorts|stats|history|settings|log'],
-    });
   });
   it('page kinds map to layout families (Shorts tiles as a page)', () => {
     expect(

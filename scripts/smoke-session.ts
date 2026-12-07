@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { rect } from './smoke-lib.ts';
 import { openOwnHistory } from './smoke-session-history.ts';
+import { goHomeAndResume } from './smoke-session-home.ts';
 import { launchSession } from './smoke-session-launch.ts';
 import { assertStopped, createSessionProof, openTotals, readyVideo } from './smoke-session-lib.ts';
 import {
@@ -72,8 +73,6 @@ try {
       .click();
   const journey = async (size: string): Promise<void> => {
     await shot(size, 'watching');
-    await hop(`${size}-home`, goHome, home);
-    await shot(size, 'home');
     await hop(`${size}-search`, () => searchFor('lofi hip hop'), search);
     await shot(size, 'search');
     await hop(`${size}-channel`, goChannel, channel);
@@ -84,14 +83,12 @@ try {
   await hop('back-search', () => page.goBack(), search);
   await hop('forward-channel', () => page.goForward(), channel);
   await hop('back-search-again', () => page.goBack(), search);
-  await hop('back-home', () => page.goBack(), home);
   await hop('back-watch', () => page.goBack(), watchingOriginal, false);
   assert.deepEqual(
     await openTotals(sw, original),
     start,
     'Returning to kept playback adds no History or Stats open',
   );
-  await hop('forward-home', () => page.goForward(), home);
   await hop('forward-search', () => page.goForward(), search);
   await hop('forward-channel-again', () => page.goForward(), channel);
 
@@ -169,6 +166,9 @@ try {
   await assertStopped(page);
   facts.push({ label: stage, stopped: true });
   await proof.dispose();
+
+  stage = 'go home';
+  facts.push(await goHomeAndResume(page, original));
 
   // A fresh scenario verifies the Settings opt-out restores the ordinary Home family and stops playback.
   stage = 'setting off';

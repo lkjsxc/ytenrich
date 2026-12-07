@@ -75,8 +75,10 @@ export function createPlayback(
             cancelAnimationFrame(frame);
             frame = 0;
           }
-          if (kind === 'shorts') {
+          // Home is where browsing ends: the video stops there and waits in Home's Continue tile.
+          if (kind === 'shorts' || kind === 'home') {
             if (kept.get()) close();
+            else if (kind === 'home' && page.get().kind === 'watch') stopSessionPlayer();
             return;
           }
           if (kind === 'watch' || kept.get() || !enabled() || !room || document.fullscreenElement)

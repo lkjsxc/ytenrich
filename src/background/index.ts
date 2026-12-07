@@ -1,4 +1,6 @@
 // Background: owns the stats DB and answers typed protocol messages.
+
+import { CONTINUE_KEY } from '../shared/continue.ts';
 import {
   type Api,
   type Message,
@@ -110,7 +112,8 @@ const handlers: Handlers = {
   },
   overview: (q) => read.overview(threshold, q?.origin),
   channels: ({ sort, limit, origin }) => read.channels(sort, limit, origin),
-  clear: () => repo.clear().then(() => null),
+  clear: () =>
+    Promise.all([repo.clear(), chrome.storage.local.set({ [CONTINUE_KEY]: [] })]).then(() => null),
   dump: ({ store, after, limit }) => backup.dump(store, after, limit),
   restore: ({ store, rows }) => backup.restore(store, rows).then(() => null),
 };

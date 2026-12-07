@@ -57,7 +57,7 @@ export function stopSessionPlayer(): void {
  * Cached watch restoration needs skipHistory during traversal. A fresh DOM event crosses the isolated-world
  * boundary; assigning a property to the site's existing detail object does not. */
 export function onSessionNavigation(
-  prepare: (kind: 'watch' | 'shorts' | 'browse') => void,
+  prepare: (kind: 'watch' | 'shorts' | 'home' | 'browse') => void,
 ): () => void {
   let busy = false;
   let forwarding = false; // one synchronous click on the native link with the same destination
@@ -137,11 +137,11 @@ export function onSessionNavigation(
       return;
     }
     const page = detail?.pageType ?? detail?.data?.page;
-    let kind = page === 'watch' || page === 'shorts' ? page : 'browse';
-    if (url) {
-      const route = pageKind(url);
-      kind = route === 'watch' || route === 'shorts' ? route : 'browse';
-    } else if (typeof page !== 'string') return;
+    const kindOf = (route: unknown): 'watch' | 'shorts' | 'home' | 'browse' =>
+      route === 'watch' || route === 'shorts' || route === 'home' ? route : 'browse';
+    let kind = kindOf(page);
+    if (url) kind = kindOf(pageKind(url));
+    else if (typeof page !== 'string') return;
     busy = true;
     try {
       prepare(kind);

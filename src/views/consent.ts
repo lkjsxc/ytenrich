@@ -11,7 +11,8 @@ const disclosure = (): HTMLElement[] => [
     'p',
     null,
     'ytenrich records the recommendations YouTube puts on your pages and the videos you open ' +
-      '(video ID, title, channel, counts and times). The record powers your Stats, History and the ' +
+      '(video ID, title, channel, counts and times, and where you left one unfinished). The record powers ' +
+      'your Stats, History, Continue and the ' +
       'recommended Videos, Shorts, Mix lists and Channels lists. To fill those lists, ytenrich also lets ' +
       'YouTube load more of its own list on a page.',
   ),

@@ -136,7 +136,7 @@ describe('native session navigation', () => {
     emit(mini, 'yt-navigate', { url: '/' });
     expect(received).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(prepare).toHaveBeenCalledExactlyOnceWith('browse');
+    expect(prepare).toHaveBeenCalledExactlyOnceWith('home');
   });
 
   it('disposes the cache interceptor and accepts native endpoint destinations', () => {

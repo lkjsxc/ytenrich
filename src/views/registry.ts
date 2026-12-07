@@ -8,6 +8,7 @@ import type { Settings } from '../shared/settings.ts';
 import type { Disposer, Signal } from '../shared/signal.ts';
 import type { WmFamily } from '../shared/types.ts';
 import type { NativeSlot } from '../youtube/selectors.ts';
+import { mountContinue } from './continue.ts';
 import { mountHistory } from './history.ts';
 import { mountLog } from './log.ts';
 import { MUSIC_VIEWS } from './music.ts';
@@ -131,6 +132,13 @@ export const VIEWS: readonly ViewDef[] = [
     hint: 'Recommended videos you have not opened, in your order (▶ sets what it lists)',
     families: YT,
     mount: (el, env) => mountRecommended(el, env, recoSpec()),
+  },
+  {
+    id: 'continue',
+    title: 'Continue',
+    hint: 'Videos you left unfinished, each opening where you left it (going Home stops a video here)',
+    families: YT,
+    mount: mountContinue,
   },
   {
     id: 'recommended-shorts',

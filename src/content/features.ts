@@ -7,6 +7,7 @@ import { ended } from './features/ended.ts';
 import { hideOverexposed } from './features/hide-overexposed.ts';
 import { musicStats } from './features/music-stats.ts';
 import { quickDismiss } from './features/quick-dismiss.ts';
+import { resume } from './features/resume.ts';
 import { search } from './features/search.ts';
 import { shorts } from './features/shorts.ts';
 import { stats } from './features/stats.ts';
@@ -24,6 +25,7 @@ const YOUTUBE: readonly Feature[] = [
   quickDismiss,
   details,
   ended,
+  resume,
   wm,
 ];
 /** YouTube Music records qualified plays and tiles: every other feature reads youtube.com's recommendation tiles. */

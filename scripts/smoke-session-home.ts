@@ -1,0 +1,43 @@
+// Home ends browsing: the video stops and waits in Home's Continue tile, which resumes it where it was left.
+import assert from 'node:assert/strict';
+import type { Page } from 'playwright';
+import { assertStopped, readyVideo } from './smoke-session-lib.ts';
+
+const RESUME_FROM = 60;
+
+export async function goHomeAndResume(page: Page, id: string): Promise<Record<string, unknown>> {
+  await page.goto(`https://www.youtube.com/watch?v=${id}`, { waitUntil: 'domcontentloaded' });
+  const media = await readyVideo(page);
+  await page.waitForFunction(() => !document.querySelector('#movie_player.ad-showing'), null, {
+    timeout: 90_000,
+  });
+  await media.evaluate((v, t) => {
+    v.currentTime = t;
+  }, RESUME_FROM);
+  await media.dispose();
+  await page.waitForTimeout(2000); // past resume.ts's settle time after the page change
+  await page.locator('ytd-masthead a#logo').click();
+  await page.waitForURL((url) => url.pathname === '/');
+  await assertStopped(page);
+  await page.locator('ytenrich-root .tab[data-view=continue]').waitFor();
+  const card = page.locator(`ytenrich-root a.ccard[href*="v=${id}&t="]`).first();
+  await card.waitFor();
+  const href = await card.getAttribute('href');
+  const left = Number(new URL(href ?? '', page.url()).searchParams.get('t')?.replace('s', ''));
+  assert(left >= RESUME_FROM - 5, `Continue keeps where the video was left (${href})`);
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: 'tmp/smoke-session-home.png' });
+  await card.click();
+  await page.waitForURL((url) => url.pathname === '/watch' && url.searchParams.get('v') === id);
+  await page.waitForFunction(
+    (t) => {
+      const v = document.querySelector<HTMLVideoElement>('#movie_player video');
+      return (
+        v && !document.querySelector('#movie_player.ad-showing') && v.currentTime >= t && !v.paused
+      );
+    },
+    left,
+    { timeout: 90_000 },
+  );
+  return { label: 'go home', stopped: true, continued: href };
+}

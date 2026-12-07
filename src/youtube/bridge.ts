@@ -18,6 +18,8 @@ function openWatch(address: string): boolean {
   }
   const id = url.searchParams.get('v');
   const list = url.searchParams.get('list');
+  // A resume position (Continue): whole seconds, as YouTube's own `t=123s` links carry it.
+  const start = /^(\d{1,6})s?$/.exec(url.searchParams.get('t') ?? '')?.[1];
   if (
     url.origin !== 'https://www.youtube.com' ||
     url.pathname !== '/watch' ||
@@ -32,6 +34,7 @@ function openWatch(address: string): boolean {
   if (list) query.set('list', list);
   const radio = list && url.searchParams.get('start_radio') === '1';
   if (radio) query.set('start_radio', '1');
+  if (start) query.set('t', `${start}s`);
   const path = `/watch?${query}`;
   const endpoint = {
     commandMetadata: {
@@ -41,6 +44,7 @@ function openWatch(address: string): boolean {
       videoId: id,
       ...(list ? { playlistId: list } : {}),
       ...(radio ? { startRadio: true } : {}),
+      ...(start ? { startTimeSeconds: Number(start) } : {}),
     },
   };
   // Native selection while minimized starts playback without a navigation acknowledgement.
@@ -49,19 +53,19 @@ function openWatch(address: string): boolean {
     document.documentElement.matches('[ytenrich-wm][ytenrich-session]') &&
     Boolean(document.querySelector('ytd-miniplayer #movie_player'));
   let accepted = false;
-  const start = (): void => {
+  const accept = (): void => {
     accepted = true;
   };
-  document.addEventListener('yt-navigate-start', start);
-  document.addEventListener('yt-navigate-cache', start);
+  document.addEventListener('yt-navigate-start', accept);
+  document.addEventListener('yt-navigate-cache', accept);
   try {
     app.onYtNavigate({ detail: { endpoint } });
     return accepted || minimized || location.pathname + location.search === path;
   } catch {
     return false;
   } finally {
-    document.removeEventListener('yt-navigate-start', start);
-    document.removeEventListener('yt-navigate-cache', start);
+    document.removeEventListener('yt-navigate-start', accept);
+    document.removeEventListener('yt-navigate-cache', accept);
   }
 }
 

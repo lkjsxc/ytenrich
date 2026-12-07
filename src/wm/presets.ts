@@ -50,9 +50,28 @@ export function browsePreset(width = globalThis.innerWidth || 1600): LayoutNode 
   return withGuide(['page', ...OWN], width);
 }
 
-/** Default for home: ytenrich's recommended Videos and Shorts (YouTube's own feed is the Default views, via `+`). */
+/** Default for home, the place to land: Continue (unfinished videos; going Home stops a video there) over History
+ * with the guide behind it | ytenrich's recommended Videos | its Shorts, wide enough for two columns. Under 1200px the
+ * Shorts go behind Videos; under 760px Continue sits above the rest. YouTube's own feed is the Default views (`+`). */
 export function homePreset(width = globalThis.innerWidth || 1600): LayoutNode {
-  return withGuide(['recommended', 'recommended-shorts', ...OWN], width);
+  const rest = ['stats', 'settings', 'log'];
+  if (width < 760)
+    return split(
+      'col',
+      [
+        pane(['continue']),
+        pane(['recommended', 'recommended-shorts', 'guide', 'history', ...rest]),
+      ],
+      [0.38, 0.62],
+    );
+  const side = split('col', [pane(['continue']), pane(['history', 'guide'])], [0.5, 0.5]);
+  if (width < 1200)
+    return split('row', [side, pane(['recommended', 'recommended-shorts', ...rest])], [0.36, 0.64]);
+  return split(
+    'row',
+    [side, pane(['recommended', ...rest]), pane(['recommended-shorts'])],
+    [0.25, 0.48, 0.27],
+  );
 }
 
 /** Default for the Shorts player (a narrow column): recently recommended videos beside it. */

@@ -48,7 +48,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'sessionPlayback',
     'Layout: Keep playing while browsing',
-    'Keep the video in its tile while browsing YouTube. YouTube Music always keeps playing.',
+    'Keep the video in its tile while searching and visiting channels. Going Home always stops it; it waits there under Continue. YouTube Music always keeps playing.',
     BOOL,
   ),
   field(
@@ -90,7 +90,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'statsEnabled',
     'Stats: Enable stats',
-    'Count recommendations shown and videos opened, on this device only.',
+    'Count recommendations shown and videos opened, and remember where unfinished videos were left (Continue), on this device only.',
     BOOL,
   ),
   field(

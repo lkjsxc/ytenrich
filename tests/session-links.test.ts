@@ -9,7 +9,7 @@ let page: HTMLElement;
 let avatar: HTMLAnchorElement;
 let native: HTMLAnchorElement;
 let image: HTMLElement;
-type Prepare = (kind: 'watch' | 'shorts' | 'browse') => void;
+type Prepare = (kind: 'watch' | 'shorts' | 'home' | 'browse') => void;
 let prepare: Mock<Prepare>;
 let nativeClicks: Mock<() => void>;
 let dispose: () => void;
