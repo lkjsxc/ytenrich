@@ -4,7 +4,7 @@ MV3 browser extension (Chromium + Firefox ≥140) that enriches youtube.com:
 - recommendation impression stats
 - hiding over-exposed unopened videos
 - a one-click "Not interested" button
-- a tiling window manager (WM) on every page (layout families `watch`, `home`, `channel`, `shorts` and `browse`, each with nine workspaces switched from the masthead; home defaults to ytenrich's recommended Videos and Shorts; Shorts open in the watch player; unknown page types tile as `page`), with ytenrich's own views (recommended Videos/Shorts/Mix lists/Channels/This channel, each with search and its own ▶ settings, Stats/History/Settings/Log) as WM tabs. YouTube's own lists are the views titled "Default · …"
+- a tiling window manager (WM) on every page (layout families `watch`, `home`, `channel`, `shorts` and `browse`, each with nine workspaces switched from the masthead; home defaults to ytenrich's recommended Videos and Shorts; Shorts open in the watch player; unknown page types tile as `page`), with ytenrich's own views (recommended Videos/Shorts/Mix lists/Channels/This channel, each with search and its own ▶ settings, Stats/History/Settings/Log) as WM tabs. Search results pages show YouTube's results as the same cards in a For you order, with a one-click switch to YouTube's order (`content/search-render.ts`). Settings shows the running build (`views/version.ts`, `__BUILD__` from `scripts/build.ts`). YouTube's own lists are the views titled "Default · …"
 - on youtube.com, a retained video keeps the `watch` family and its saved workspace across browse navigation; Page temporarily joins an existing neighbouring pane, while the player and watch companions keep their tiles. Settings → Keep playing while browsing turns it off; layouts without a neighbouring pane use ordinary navigation
 - on YouTube Music (music.youtube.com), the tiling WM only: one layout family `music` for every page, with the app's page, player, Up next, Lyrics and Related as tiles (the player's tiles exist while something is loaded; `docs/music-ux.md` is its friction list)
 
@@ -55,5 +55,5 @@ AI-first repo: no human ergonomics, no backward compatibility, no migrations. Mo
 ## Work loop
 1. Read only the doc/files the task touches. The map above is enough to route.
 2. Change code, keeping docs in sync in the same commit.
-3. Run `pnpm check`. If the change touches the DOM/WM, also run `pnpm build && pnpm smoke` and inspect the screenshots.
+3. Run `pnpm check`. If the change touches the DOM/WM, also run `pnpm build && pnpm smoke` and inspect the screenshots. Judge anything drawn inside YouTube's own page from a live youtube.com capture (e.g. `node scripts/capture-search.ts`): saved fixtures lack YouTube's stylesheet, and 0.2.19's search strip passed on one while it sat beside the results live.
 4. Commit with a concise message.
