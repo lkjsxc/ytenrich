@@ -1,8 +1,9 @@
 // The head of the search page, as lava89's search tab has it: this tab's query in a field with a search glyph
-// (Enter searches again; it follows YouTube's own box), a Filters disclosure that shows YouTube's filters only
+// (Enter searches again; it follows YouTube's own box), Filters with the Recommended tabs' sliders, that shows YouTube's filters only
 // when wanted, and the order switch, quiet at the end. Under it one quiet line
 // when there is nothing to show.
 import { h } from '../shared/h.ts';
+import { filterIcon } from '../shared/icons.ts';
 
 export type SearchBarActions = {
   setMode(on: boolean): void;
@@ -45,8 +46,8 @@ export function createSearchBar(act: SearchBarActions): SearchBar {
       title: 'YouTube’s filters: type, upload date, duration',
       onclick: () => act.filters(!open),
     },
+    filterIcon(),
     'Filters',
-    h('span', { class: 'chev', 'aria-hidden': 'true' }),
   );
   const box = h(
     'label',

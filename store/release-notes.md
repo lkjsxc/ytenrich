@@ -3,6 +3,7 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 ## 0.2.21
 
+- Home is ytenrich's own: Continue keeps the videos you left unfinished and resumes them where you stopped, beside History, your recommended Videos and Shorts. Going Home now stops the video instead of playing on unseen.
 - A search now opens as its own tab named after what you typed. The query sits in a field at the top of the results (Enter searches again), YouTube's chips and filters stay out of the way behind Filters, and "YouTube order" still brings back YouTube's own page in one click.
 - Search results fill whole rows before the Shorts row, with even margins on both sides.
 - New keyboard shortcuts: Alt+Shift+arrows move between tabs and tiles, and Alt+Shift+O opens tab search to jump to an open tab, open a view, or search YouTube. Closed tabs can be reopened.
