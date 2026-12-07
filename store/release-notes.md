@@ -1,6 +1,12 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.21
+
+- A search now opens as its own tab named after what you typed. The query sits in a field at the top of the results (Enter searches again), YouTube's chips and filters stay out of the way behind Filters, and "YouTube order" still brings back YouTube's own page in one click.
+- Search results fill whole rows before the Shorts row, with even margins on both sides.
+- New keyboard shortcuts: Alt+Shift+arrows move between tabs and tiles, and Alt+Shift+O opens tab search to jump to an open tab, open a view, or search YouTube. Closed tabs can be reopened.
+
 ## 0.2.20
 
 - Search results now look and behave like your Recommended list: the same cards, ordered for you within what YouTube found. Channels you open move up, videos shown to you again and again without an open move down, and Shorts get a row of their own. One click on "YouTube order" above the results brings back YouTube's own page (Settings → Search → For you). This replaces the For you strip from 0.2.19, which did not display correctly on YouTube.
