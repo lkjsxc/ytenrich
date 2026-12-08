@@ -172,7 +172,7 @@ export function createWmController(
     if (p.nav === navs) return;
     navs = p.nav;
     const music = resetPageScroll();
-    if (nav) set(routed(root));
+    if (nav) routed(root) !== root && set(routed(root));
     else if (music && L.behind(root, 'page')) set(L.activate(root, 'page'));
   });
 

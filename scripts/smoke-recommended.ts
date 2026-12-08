@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import type { Message, Reply } from '../src/shared/protocol.ts';
 import { emptyStat } from '../src/shared/stats-rules.ts';
-import { pane } from '../src/wm/layout.ts';
+import { pane, split } from '../src/wm/layout.ts';
 import { NAV_EVENT } from '../src/youtube/route.ts';
 import { launch } from './smoke-lib.ts';
 
@@ -12,8 +12,9 @@ const { ctx, page, sw, errors, welcome } = await launch(
 );
 try {
   await sw.evaluate(
-    (layout) => chrome.storage.local.set({ 'layout:home': layout }),
-    pane(['recommended']),
+    (layout) => chrome.storage.local.set({ 'layout:watch': layout }),
+    // Home comes forward on the home page; it keeps a thin band so Videos has the width.
+    split('col', [pane(['home']), pane(['recommended'])], [0.05, 0.95]),
   );
   const now = Date.now();
   const rows = Array.from({ length: 38 }, (_, i) => ({
