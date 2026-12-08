@@ -48,6 +48,7 @@ export function createWmController(
   const routed = (node: L.LayoutNode): L.LayoutNode => nav?.layout(node) ?? node;
   let root: L.LayoutNode = routed(load(at.stored) ?? preset());
   let rendered: Rendered | undefined;
+  let pageAt: string | undefined; // the tab holding the page in the last render
   let disposed = false;
 
   const set = (next: L.LayoutNode | null, save = true): void => {
@@ -140,7 +141,7 @@ export function createWmController(
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     playing();
     // YouTube's page element goes to the tab showing the address (a search tab holds its live results page).
-    const pageAt = nav ? nav.pageHost() : 'page';
+    pageAt = nav ? nav.pageHost() : 'page';
     for (const [view, body] of rendered.bodies) {
       const el = own.el(view);
       if (el) body.append(el), (el.hidden = view === pageAt);
@@ -151,7 +152,6 @@ export function createWmController(
   }
 
   const optional = createOptional(VIEWS, () => render(), rt.scanner.onTick);
-
   const offStore = at.watch((value) => {
     const next = load(value);
     if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
@@ -171,9 +171,9 @@ export function createWmController(
   const offPage = rt.page.subscribe((p) => {
     if (p.nav === navs) return;
     navs = p.nav;
-    const music = resetPageScroll();
-    if (nav) routed(root) !== root && set(routed(root));
-    else if (music && L.behind(root, 'page')) set(L.activate(root, 'page'));
+    if (resetPageScroll() && L.behind(root, 'page')) return set(L.activate(root, 'page')); // Music
+    const next = routed(root); // the page may also move to a tab shown already
+    if (next !== root || (nav && nav.pageHost() !== pageAt)) set(next, next !== root);
   });
 
   return {
