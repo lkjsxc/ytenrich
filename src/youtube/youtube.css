@@ -92,6 +92,8 @@ html[ytenrich-wm] ytd-masthead #center { flex: 1 1 400px !important; max-width: 
 /* A playback session keeps the watch companions drawable while YouTube hides the watch page. Only projected
    slots regain visibility; the page itself and the native miniplayer's floating furniture stay out of the WM. */
 html[ytenrich-wm][ytenrich-session] ytd-watch-flexy[hidden] { display: block !important; visibility: hidden !important; }
+/* session.ts removes a channel's featured player while a video is kept; its empty box goes with it. */
+html[ytenrich-session] ytd-channel-video-player-renderer #player-container:not(:has(ytd-player)) { display: none !important; }
 html[ytenrich-wm] ytd-miniplayer:has([ytenrich-slot="player"]) { position: static !important; width: 0 !important; height: 0 !important; visibility: hidden !important; transform: none !important; contain: none !important; z-index: auto !important; }
 html[ytenrich-wm] ytd-miniplayer:has([ytenrich-slot="player"]) :is(.ytdMiniplayerComponentContent, yt-draggable, ytd-miniplayer-player-container) { transform: none !important; contain: none !important; filter: none !important; will-change: auto !important; }
 html[ytenrich-wm] ytd-miniplayer [ytenrich-slot="player"] { display: block !important; border-radius: 0 !important; }

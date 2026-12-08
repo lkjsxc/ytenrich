@@ -53,6 +53,18 @@ export function stopSessionPlayer(): void {
     document.querySelector<HTMLElement>(`${MINI} .ytp-miniplayer-close-button`)?.click();
 }
 
+/** A channel's featured video boots a second native player, and YouTube unloads the kept video for it
+ * (measured 2026-12-08 on @LofiGirl's live radio: the kept media lost its source and the session closed). While a
+ * video is kept, remove that player before it boots; the featured section keeps its linked title and text. */
+const FEATURED = 'ytd-channel-video-player-renderer ytd-player';
+export function holdFeaturedPlayers(): () => void {
+  const drop = (): void => document.querySelectorAll(FEATURED).forEach((p) => p.remove());
+  drop();
+  const mo = new MutationObserver(drop);
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  return () => mo.disconnect();
+}
+
 /** Both fresh and cached SPA navigations announce their destination. Back/Forward changes the address before
  * Cached watch restoration needs skipHistory during traversal. A fresh DOM event crosses the isolated-world
  * boundary; assigning a property to the site's existing detail object does not. */

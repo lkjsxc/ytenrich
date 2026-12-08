@@ -4,6 +4,7 @@ import type { Settings } from '../shared/settings.ts';
 import { createSignal, type Signal } from '../shared/signal.ts';
 import { NAV_EVENT } from './route.ts';
 import {
+  holdFeaturedPlayers,
   miniMedia,
   minimizeForNavigation,
   onSessionNavigation,
@@ -53,9 +54,15 @@ export function createPlayback(
     clear();
     ready();
   };
-  const offKept = kept.subscribe((id) =>
-    document.documentElement.toggleAttribute('ytenrich-session', Boolean(id)),
-  );
+  let release: (() => void) | undefined;
+  const offKept = kept.subscribe((id) => {
+    document.documentElement.toggleAttribute('ytenrich-session', Boolean(id));
+    if (id) release ??= holdFeaturedPlayers();
+    else {
+      release?.();
+      release = undefined;
+    }
+  });
   const confirm = (): void => {
     if (kept.get() && settled && page.get().kind !== 'watch' && miniMedia() !== media) close();
   };
@@ -126,6 +133,7 @@ export function createPlayback(
       offSettings();
       offTicks();
       offKept();
+      release?.();
       document.removeEventListener(NAV_EVENT, finish);
       cancelAnimationFrame(frame);
       document.documentElement.removeAttribute('ytenrich-session');

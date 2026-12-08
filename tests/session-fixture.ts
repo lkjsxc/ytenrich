@@ -6,6 +6,7 @@ import { NAV_EVENT } from '../src/youtube/route.ts';
 import { createPlayback } from '../src/youtube/session.ts';
 
 const handlers = vi.hoisted(() => ({
+  holdFeaturedPlayers: vi.fn(() => () => undefined),
   miniMedia: vi.fn(),
   minimizeForNavigation: vi.fn(),
   onSessionNavigation: vi.fn(),
