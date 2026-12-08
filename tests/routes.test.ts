@@ -55,4 +55,22 @@ describe('route tabs', () => {
     expect(go(old, 'shorts')).toBe(old);
     expect(go(go(old, 'watch'), 'watch')).toBe(go(old, 'watch'));
   });
+  it('while a video plays, a new search or page opens beside the player and stays there', () => {
+    const start = go(watchPreset(1600), 'watch');
+    const play = (root: L.LayoutNode, kind: string, query = '') =>
+      routeLayout(root, { kind: kind as never, query }, true);
+    const searched = play(start, 'search', 'lofi');
+    const side = L.paneOfView(start, 'recommended')!.id;
+    expect(L.paneOfView(searched, searchTab('lofi'))?.id).toBe(side);
+    expect(L.paneOfView(searched, 'player')?.active).toBe('player');
+    const channel = play(searched, 'channel');
+    expect(L.paneOfView(channel, 'page')?.id).toBe(side);
+    // Stopped (Home), the next search joins the main tile.
+    expect(L.paneOfView(go(channel, 'search', 'jazz'), searchTab('jazz'))?.tabs).toContain(
+      'player',
+    );
+    // A layout with the player alone has nowhere beside it: the main pane.
+    const alone = play(L.pane(['player']), 'search', 'lofi');
+    expect(L.views(alone)).toEqual(['player', searchTab('lofi')]);
+  });
 });

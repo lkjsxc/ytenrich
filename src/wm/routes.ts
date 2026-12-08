@@ -38,36 +38,48 @@ export function routeTab(route: Route, root: L.LayoutNode | null = null): string
   }
 }
 
+const isRoute = (t: string): boolean => t === 'page' || t.startsWith(QUERY);
+
+/** The largest pane of `among` by area. */
+function largest(root: L.LayoutNode, among: (p: L.PaneNode) => boolean): L.PaneNode | undefined {
+  let best: { pane: L.PaneNode; area: number } | undefined;
+  const visit = (n: L.LayoutNode, area: number): void => {
+    if (n.type === 'split') n.children.forEach((c, i) => visit(c, area * (n.sizes[i] ?? 0)));
+    else if (among(n) && (!best || area > best.area)) best = { pane: n, area };
+  };
+  visit(root, 1);
+  return best?.pane;
+}
+
 /** Where a missing route tab opens: with Player, else Home, else Page, else a search tab, else the largest pane. */
 export function mainPane(root: L.LayoutNode): L.PaneNode {
   const all = L.panes(root);
   const has = (p: L.PaneNode, test: (t: string) => boolean): boolean => p.tabs.some(test);
-  const largest = (): L.PaneNode => {
-    let best = { pane: all[0]!, area: -1 };
-    const visit = (n: L.LayoutNode, area: number): void => {
-      if (n.type === 'split') n.children.forEach((c, i) => visit(c, area * (n.sizes[i] ?? 0)));
-      else if (area > best.area) best = { pane: n, area };
-    };
-    visit(root, 1);
-    return best.pane;
-  };
   return (
     all.find((p) => has(p, (t) => t === 'player')) ??
     all.find((p) => has(p, (t) => t.split('~')[0] === HOME)) ??
-    all.find((p) => has(p, (t) => t === 'page')) ??
-    all.find((p) => has(p, (t) => t.startsWith(QUERY))) ??
-    largest()
+    all.find((p) => has(p, isRoute)) ??
+    largest(root, () => true) ??
+    all[0]!
   );
 }
 
-/** Brings the route's tab forward in its pane, adding it to the main pane first when the layout lacks it. Home goes
- * to the front of the strip, the rest to its end. Returns `root` itself when nothing changes. */
-export function routeLayout(root: L.LayoutNode, route: Route): L.LayoutNode {
+/** While a video plays, a new search or page opens beside it, as lava89 opens a preview in the next pane: a pane that
+ * already holds one, else the largest pane without the player. Without such a pane it joins the main pane. */
+function besidePlayer(root: L.LayoutNode): L.PaneNode | undefined {
+  const free = (p: L.PaneNode): boolean => !p.tabs.includes('player');
+  return largest(root, (p) => free(p) && p.tabs.some(isRoute)) ?? largest(root, free);
+}
+
+/** Brings the route's tab forward in its pane, adding it first when the layout lacks it: to the main pane, or beside
+ * the player while a video plays (`playing`). Home goes to the front of its strip, the rest to the end. Returns
+ * `root` itself when nothing changes. */
+export function routeLayout(root: L.LayoutNode, route: Route, playing = false): L.LayoutNode {
   const tab = routeTab(route, root);
   if (!tab) return root;
   const at = L.paneOfView(root, tab);
   if (at) return at.active === tab ? root : L.activate(root, tab);
-  const main = mainPane(root);
+  const main = (playing && isRoute(tab) && besidePlayer(root)) || mainPane(root);
   const added = L.addView(root, main.id, tab, 'center');
   return tab === HOME ? L.moveView(added, tab, main.id, 'center', 0) : added;
 }

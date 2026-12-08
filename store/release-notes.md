@@ -1,6 +1,12 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.23
+
+- One layout for all of YouTube: Home, the video, your searches and other pages are tabs of the same layout, so moving between them only changes what a tile shows. Home and the Player share the main tile by default; the tab for where you are comes forward wherever you put it, and clicking one of these tabs takes you back there.
+- Search tabs stay until you close them. Each search keeps its own tab with its results, even after you open a video from it; searching the same words again reuses that tab.
+- While a video plays, a new search or page opens beside it so you keep watching. Going Home still stops the video; it waits at the top of Home under Continue.
+
 ## 0.2.22
 
 - Opening a channel with a featured video no longer stops the video you are watching. The featured video stays listed with its title; open it when you want it.

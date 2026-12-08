@@ -97,9 +97,10 @@ export async function createSessionProof(page: Page) {
       'Player tile is unchanged',
     );
     if (pageTile) {
+      // The tab showing the address holds the page: a search tab on results, Page elsewhere.
       assert.equal(
         await rect(page, '[ytenrich-slot=page]'),
-        await rect(page, 'shadow:.body[data-view=page]'),
+        await rect(page, `shadow:.body.native:is([data-view=page], [data-view^="search~q:"])`),
       );
       assert(
         await page

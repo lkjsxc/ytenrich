@@ -19,7 +19,7 @@ export type RouteNav = {
   dispose(): void;
 };
 
-export function createRouteNav(rt: Pick<Runtime, 'page'>): RouteNav {
+export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav {
   let lastWatch: string | undefined; // the video Player shows again after Home stopped it
   const note = (): void => {
     const p = rt.page.get();
@@ -30,7 +30,7 @@ export function createRouteNav(rt: Pick<Runtime, 'page'>): RouteNav {
   const route = (): Route => ({ kind: rt.page.get().kind, query: searchQuery() });
   return {
     route,
-    layout: (root) => routeLayout(root, route()),
+    layout: (root) => routeLayout(root, route(), Boolean(rt.playback.kept.get())),
     pageHost() {
       const r = route();
       if (r.kind === 'search' && r.query) return searchTab(r.query);

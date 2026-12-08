@@ -72,10 +72,8 @@ export async function noTwoSounds(page: Page): Promise<number> {
 async function normalHome(page: Page): Promise<void> {
   assert.equal(new URL(page.url()).pathname, '/');
   await page.locator('html[ytenrich-wm] ytenrich-root').waitFor();
-  for (const name of ['continue', 'guide', 'recommended', 'recommended-shorts'])
-    await page.locator(`ytenrich-root .tab[data-view="${name}"]`).waitFor();
-  assert.equal(await page.locator('ytenrich-root .tab[data-view=page]').count(), 0);
-  const body = page.locator('ytenrich-root .body[data-view=recommended]');
+  await page.locator('ytenrich-root .tab.active[data-view="home"]').waitFor();
+  const body = page.locator('ytenrich-root .body[data-view=home]');
   await body.waitFor();
   const box = await body.boundingBox();
   assert(box && box.width > 0 && box.height > 0, 'The ordinary Home view is visible');
@@ -91,7 +89,7 @@ export async function functionalSearch(page: Page) {
   await tile.waitFor();
   assert.equal(
     await rect(page, '[ytenrich-slot=page]'),
-    await rect(page, 'shadow:.body[data-view=page]'),
+    await rect(page, 'shadow:.body.native[data-view^="search~q:"]'),
   );
   const state = await tile.evaluate((element) => {
     const before = element.scrollTop;
