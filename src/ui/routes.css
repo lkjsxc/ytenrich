@@ -1,0 +1,5 @@
+/* Route tabs (wm/routes.ts), after ui.css: what Player and Page say while they show nothing, and the mark of a
+   video playing behind another tab. */
+.body.native.empty[data-view="player"]::after { content: "Nothing playing. Pick a video from Home, a search or a list."; }
+.body.native.empty[data-view="page"]::after { content: "YouTube pages you open from the guide or a link show here: channels, feeds, playlists."; }
+.tab.playing > span::before { content: "\25B6\FE0E  "; color: var(--accent); font-size: 10px; }

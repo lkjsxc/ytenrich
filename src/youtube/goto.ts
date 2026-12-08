@@ -1,0 +1,23 @@
+// In-app navigations a route tab asks for when clicked (`wm/controller.ts`): YouTube's own links and controls, so
+// the router, the kept video and Back keep working. Each answers whether YouTube took it.
+
+import { searchYouTube } from './masthead.ts';
+import { navigateWatch } from './open.ts';
+import { HOME_LINK } from './selectors.ts';
+
+const click = (selector: string): boolean => {
+  const el = document.querySelector<HTMLElement>(selector);
+  el?.click();
+  return Boolean(el);
+};
+
+/** Home: the masthead's logo link. */
+export const goHome = (): boolean => click(HOME_LINK);
+
+/** A search's results, typed into YouTube's own box. */
+export const goSearch = (query: string): boolean => searchYouTube(query);
+
+/** The kept video back on its watch page (the miniplayer's own expand), else `href` through the router. */
+export const goWatch = (href: string | undefined): boolean =>
+  click('ytd-miniplayer .ytp-miniplayer-expand-watch-page-button') ||
+  Boolean(href && navigateWatch(href));

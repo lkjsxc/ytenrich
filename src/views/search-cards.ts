@@ -13,12 +13,16 @@ import { createSearchBar, type SearchBarActions } from './search-bar.ts';
 export type SearchCard = {
   readonly key: string;
   readonly href: string;
-  readonly el: Element;
   readonly rank: SearchRank;
   readonly line: { readonly age: string; readonly views: string };
   readonly now: number;
 };
-export type SearchChannelLink = { readonly name: string; readonly anchor: HTMLAnchorElement };
+/** `anchor`: YouTube's own link while its results page is there (an in-app navigation). */
+export type SearchChannelLink = {
+  readonly name: string;
+  readonly href: string;
+  readonly anchor?: HTMLAnchorElement;
+};
 type Env = Pick<ViewEnv, 'call' | 'log' | 'settings' | 'scanner' | 'page' | 'instance'>;
 
 const SHORTS_ROWS = 2; // Shorts sit where YouTube puts its first shelf, after whole rows so no gap opens before them
@@ -67,8 +71,9 @@ export type SearchView = {
 const columns = (grid: HTMLElement): number =>
   Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
 
-export function createSearchView(env: Env, act: SearchBarActions): SearchView {
-  const bar = createSearchBar(act);
+/** `kept`: a search tab's last results, away from YouTube's page: both orders are cards, and no Filters. */
+export function createSearchView(env: Env, act: SearchBarActions, kept = false): SearchView {
+  const bar = createSearchBar(act, kept);
   const chans = h('div', { class: 'schans' });
   const grid = h('div', { class: 'rgrid' });
   const shortsHead = h('h3', { class: 'rchan' }, 'Shorts');
@@ -113,8 +118,8 @@ export function createSearchView(env: Env, act: SearchBarActions): SearchView {
     update(on, cards, channels, query, filters) {
       last = [on, cards, channels, query, filters];
       bar.update(on, query, filters, !cards.length && !channels.length);
-      for (const part of [chans, grid, shortsHead, shorts, rest]) part.hidden = !on;
-      if (!on) return;
+      for (const part of [chans, grid, shortsHead, shorts, rest]) part.hidden = !on && !kept;
+      if (!on && !kept) return;
       const img = images(env as ViewEnv);
       const meta = env.settings.get().recoMeta;
       const keyOf = (c: SearchCard): string =>
@@ -138,11 +143,12 @@ export function createSearchView(env: Env, act: SearchBarActions): SearchView {
             'a',
             {
               class: 'schan',
-              href: c.anchor.href,
+              href: c.href,
               title: `Open ${c.name}`,
               onclick: (e: Event) => {
                 const m = e as MouseEvent;
                 if (m.button || m.ctrlKey || m.metaKey || m.shiftKey || m.altKey) return;
+                if (!c.anchor?.isConnected) return; // a kept result: the browser follows the link
                 e.preventDefault();
                 c.anchor.click(); // YouTube's own link: an in-app navigation
               },

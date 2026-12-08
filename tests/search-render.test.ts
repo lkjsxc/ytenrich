@@ -108,7 +108,7 @@ it('fills a card from the tile and the record: views, age, and the video a Mix o
   const root = page();
   const f = frame(root, []);
   const now = 1_800_000_000_000;
-  const base = { key: 'k', el: root, now, line: { age: '2 days ago', views: '5K views' } };
+  const base = { key: 'k', now, line: { age: '2 days ago', views: '5K views' } };
   const v = cardStat({ ...base, href: f.native[0]!.href, rank: f.ranking.native[0]! });
   expect(v).toMatchObject({
     views: '5K views',

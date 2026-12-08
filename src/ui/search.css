@@ -1,4 +1,5 @@
-/* Search, For you (views/search-cards.ts): inside YouTube's results page, after ui.css in the same shadow root. */
+/* Search, For you (views/search-cards.ts): inside YouTube's results page, and in a search tab's kept results
+   (views/search-tab.ts), after ui.css in the same shadow root. Home's parts (views/home.ts) share the file. */
 .inpage { padding: 12px 0 16px; }
 .sbar { display: flex; align-items: center; gap: 12px; padding: 0 0 12px; }
 .sbar .seg-ctl { flex: none; margin-left: auto; }
@@ -23,3 +24,5 @@
 /* A row wider than the page fades at its right edge, so a cut card reads as "scroll for more". */
 .rgrid.sshorts.more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .search > .rgrid + .rgrid { margin-top: 14px; }
+.hhead { margin: 2px 0 10px; font-size: 15px; font-weight: 600; }
+.hpart + .hhead { margin-top: 20px; }

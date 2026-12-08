@@ -4,6 +4,7 @@ import { LAYOUT_PREFIX, layoutKey } from '../shared/layout-store.ts';
 import type { Space } from './spaces.ts';
 
 const SAVE_MS = 400; // a layout changes continuously during a drag
+const OLD = /^layout:(home|browse|channel)(:|$)/;
 
 export type WmStore = {
   /** Resolves once the stored values are in memory. */
@@ -54,6 +55,9 @@ export function createWmStore(): WmStore {
   const ready = chrome.storage.local.get(null).then((all) => {
     for (const [key, value] of Object.entries(all))
       if (key.startsWith(LAYOUT_PREFIX) && !values.has(key)) values.set(key, value);
+    // Home, search and channel pages had layouts of their own until 0.2.23; they are tabs of one workspace now.
+    const gone = Object.keys(all).filter((k) => OLD.test(k));
+    if (gone.length) void chrome.storage.local.remove(gone);
   });
 
   return {

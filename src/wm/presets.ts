@@ -5,73 +5,63 @@ import { type LayoutNode, pane, split } from './layout.ts';
 
 export const GUIDE_PX = 240; // YouTube's guide renderer width
 
-/** Watch pages, home, channel pages and the Shorts player have their own families; every other page is `browse`.
- * YouTube Music is one family: its player stays while its pages change, so one layout holds both. */
+/** youtube.com is one workspace: every page is a tab of it (`wm/routes.ts`), so moving between Home, a search and a
+ * video changes what a tile shows, not the layout. The Shorts player keeps its own family (when Shorts are not
+ * opened in the watch player). YouTube Music is one family: its player stays while its pages change. */
 export function familyOf(kind: PageKind, site = SITE): WmFamily {
   if (site === 'music') return 'music';
-  return kind === 'watch' || kind === 'shorts' || kind === 'home' || kind === 'channel'
-    ? kind
-    : 'browse';
+  return kind === 'shorts' ? 'shorts' : 'watch';
 }
 
-/** Default watch-page workspace: player over details | comments+chat | history, ytenrich's Recommended on the right
- * (YouTube's own list is the Videos view, via `+`),
- * with the playlist in front of them while one is playing (Shorts via `+`). */
-export function watchPreset(): LayoutNode {
+/** The main tile: Home and the video; search tabs and Page join it as the address asks for them. */
+const MAIN = ['home', 'player'];
+/** Below this width the default is two rows: the main tile over one pane with every other tab. */
+export const NARROW = 760;
+
+/** Default youtube.com workspace: the main tile over details | comments+chat | history (the guide behind it),
+ * ytenrich's Videos on the right (YouTube's own list is Default · Videos, via `+`), with the playlist in front
+ * of them while one is playing. */
+export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
+  const rest = ['playlist', 'recommended', 'channel-videos', 'stats', 'settings', 'log'];
+  if (width < NARROW)
+    return split(
+      'col',
+      [
+        pane(MAIN),
+        pane(
+          [
+            ...rest.slice(0, 3),
+            'details',
+            'chapters',
+            'comments',
+            'chat',
+            'history',
+            'guide',
+            ...rest.slice(3),
+          ],
+          'recommended',
+        ),
+      ],
+      [0.56, 0.44],
+    );
   return split(
     'row',
     [
       split(
         'col',
         [
-          pane(['player']),
+          pane(MAIN),
           split('row', [
             pane(['details', 'chapters']),
             pane(['comments', 'chat']),
-            pane(['history']),
+            pane(['history', 'guide']),
           ]),
         ],
         [0.7, 0.3],
       ),
-      pane(['playlist', 'recommended', 'channel-videos', 'stats', 'settings', 'log']),
+      pane(rest),
     ],
     [0.66, 0.34],
-  );
-}
-
-const withGuide = (tabs: string[], width: number): LayoutNode => {
-  const f = Math.min(0.3, GUIDE_PX / Math.max(width, 800));
-  return split('row', [pane(['guide']), pane(tabs)], [f, 1 - f]);
-};
-const OWN = ['stats', 'history', 'settings', 'log'];
-
-/** Default for search, feeds and the rest: guide on the left, the page itself with own views as tabs. */
-export function browsePreset(width = globalThis.innerWidth || 1600): LayoutNode {
-  return withGuide(['page', ...OWN], width);
-}
-
-/** Default for home, the place to land: Continue (unfinished videos; going Home stops a video there) over History
- * with the guide behind it | ytenrich's recommended Videos | its Shorts, wide enough for two columns. Under 1200px the
- * Shorts go behind Videos; under 760px Continue sits above the rest. YouTube's own feed is the Default views (`+`). */
-export function homePreset(width = globalThis.innerWidth || 1600): LayoutNode {
-  const rest = ['stats', 'settings', 'log'];
-  if (width < 760)
-    return split(
-      'col',
-      [
-        pane(['continue']),
-        pane(['recommended', 'recommended-shorts', 'guide', 'history', ...rest]),
-      ],
-      [0.38, 0.62],
-    );
-  // Continue's latest video fills about 0.4 of the column; History rises under it, the rest of Continue scrolls.
-  const side = split('col', [pane(['continue']), pane(['history', 'guide'])], [0.42, 0.58]);
-  if (width < 1200)
-    return split('row', [side, pane(['recommended', 'recommended-shorts', ...rest])], [0.36, 0.64]);
-  return split(
-    'row',
-    [side, pane(['recommended', ...rest]), pane(['recommended-shorts'])],
-    [0.25, 0.48, 0.27],
   );
 }
 
@@ -123,7 +113,7 @@ const beside = (tabs: string[]): LayoutNode =>
   split(
     'row',
     [
-      split('col', [pane(['player']), pane(BELOW.filter((t) => !tabs.includes(t)))], [0.6, 0.4]),
+      split('col', [pane(MAIN), pane(BELOW.filter((t) => !tabs.includes(t)))], [0.6, 0.4]),
       pane(tabs),
     ],
     [0.58, 0.42],
@@ -133,7 +123,7 @@ const wide = (): LayoutNode =>
   split(
     'col',
     [
-      pane(['player']),
+      pane(MAIN),
       split('row', [
         pane(['details', 'chapters']),
         pane(['playlist', 'recommended', 'channel-videos']),
@@ -141,7 +131,7 @@ const wide = (): LayoutNode =>
     ],
     [0.68, 0.32],
   );
-/** Watch workspaces by number: 1 the default, 2 details, 3 comments, 4 history, 5 the wide player. */
+/** youtube.com workspaces by number: 1 the default, 2 details, 3 comments, 4 history, 5 the wide player. */
 const WATCH: readonly (() => LayoutNode)[] = [
   watchPreset,
   () => beside(['details', 'chapters']),
@@ -152,9 +142,6 @@ const WATCH: readonly (() => LayoutNode)[] = [
 
 const PRESETS: Record<WmFamily, () => LayoutNode> = {
   watch: watchPreset,
-  browse: browsePreset,
-  home: homePreset,
-  channel: browsePreset, // the page wide beside the guide: a third column left the channel page too narrow
   shorts: shortsPreset,
   music: musicPreset,
 };

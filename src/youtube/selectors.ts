@@ -100,6 +100,8 @@ export const NATIVE_SLOTS = {
 export type NativeSlot = keyof typeof NATIVE_SLOTS | 'queue' | 'side';
 
 export const MASTHEAD = '#masthead-container';
+/** The masthead's logo, YouTube's link Home. */
+export const HOME_LINK = 'ytd-masthead ytd-topbar-logo-renderer a#logo';
 /** The masthead's left section (hamburger, logo): the workspace switcher follows it, before the search box. */
 export const MASTHEAD_START = 'ytd-masthead #start';
 /** The masthead's search field and its submit button (yt-searchbox now, the legacy form before it). */

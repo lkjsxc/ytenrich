@@ -2,7 +2,6 @@
 import type { Runtime } from '../content/runtime.ts';
 import type { WmFamily } from '../shared/types.ts';
 import { kindOf, viewOf, viewsOf } from '../views/registry.ts';
-import { searchQuery } from '../youtube/search.ts';
 import { chromeInsets, resetPageScroll } from '../youtube/slots.ts';
 import { createControllerKeys } from './controller-keys.ts';
 import { createHost } from './host.ts';
@@ -16,7 +15,8 @@ import { presetOf } from './presets.ts';
 import type { Projector } from './projector.ts';
 import { type Rendered, renderLayout } from './render.ts';
 import { startResize } from './resize.ts';
-import { createSessionViews } from './session-views.ts';
+import { createRouteNav, slotEntries } from './route-nav.ts';
+import { tabQuery } from './routes.ts';
 import type { Space } from './spaces.ts';
 import { startTabDrag } from './tab-drag.ts';
 
@@ -43,8 +43,10 @@ export function createWmController(
     const saved = value === undefined ? preset() : parseLayout(value);
     return saved && L.retainViews(saved, known);
   };
-  let root: L.LayoutNode = load(at.stored) ?? preset();
-  const session = createSessionViews(rt, family);
+  /** youtube.com's one workspace follows the address with its route tabs (`routes.ts`); Shorts and Music do not. */
+  const nav = family === 'watch' ? createRouteNav(rt) : undefined;
+  const routed = (node: L.LayoutNode): L.LayoutNode => nav?.layout(node) ?? node;
+  let root: L.LayoutNode = routed(load(at.stored) ?? preset());
   let rendered: Rendered | undefined;
   let disposed = false;
 
@@ -54,7 +56,7 @@ export function createWmController(
       L.paneOfView(root, 'player') &&
       (!next || !L.paneOfView(next, 'player'));
     root = next ?? preset();
-    if (save) at.save(session.saved(root));
+    if (save) at.save(root);
     if (closing) rt.playback.close();
     render();
   };
@@ -75,17 +77,16 @@ export function createWmController(
     span?.parentElement?.setAttribute('title', title);
   };
   const own = createOwnViews(rt, family, launcher, retitle);
-  /** On a results page the Page tab is called what was searched for, as lava89's search tabs are. */
-  const title = (view: string): string => (view === 'page' && searchQuery()) || own.title(view);
+  const title = (view: string): string => tabQuery(view) || own.title(view);
 
   const ctx = {
     title,
-    isNative: (v: string) => Boolean(viewOf(v)?.slot),
+    isNative: (v: string) => Boolean(viewOf(v)?.slot) || v === nav?.pageHost(), // a live search
     onTabDown(view: string, e: PointerEvent, tab: HTMLElement) {
       startTabDrag(e, tab, ctx.title(view), {
         panes: rendered?.panes ?? new Map(),
         layer: host.layer,
-        onClick: () => set(L.activate(root, view)),
+        onClick: () => (set(L.activate(root, view)), nav?.go(view)),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
@@ -118,42 +119,42 @@ export function createWmController(
     },
     close: (view) => set(L.removeView(root, view)),
     focus: (view) => own.focus(view),
-    reset: () => (session.reset(), set(preset())),
+    reset: () => set(routed(preset())),
   });
+
+  /** A video playing behind another tab of its pane says so on the Player tab. */
+  const playing = (): void => {
+    const on = Boolean(rt.playback.kept.get()) && L.behind(root, 'player');
+    rendered?.el.querySelector('.tab[data-view="player"]')?.classList.toggle('playing', on);
+  };
 
   function render(): void {
     if (disposed) return;
     host.inset(chromeInsets()); // YouTube Music's player bar comes and goes with its optional views
-    root = session.navigate(root, optional.visible(root));
     const shown = optional.visible(root);
-    session.allow(shown);
+    const player = Boolean(L.paneOfView(shown, 'player'));
+    rt.playback.allow(family === 'watch' && player, player);
     rendered = renderLayout(shown, ctx);
     host.root.replaceChildren(rendered.el);
     for (const tab of rendered.el.querySelectorAll('.tab.active'))
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    playing();
+    // YouTube's page element goes to the tab showing the address (a search tab holds its live results page).
+    const pageAt = nav ? nav.pageHost() : 'page';
     for (const [view, body] of rendered.bodies) {
       const el = own.el(view);
-      if (el) body.append(el);
+      if (el) body.append(el), (el.hidden = view === pageAt);
     }
     const open = new Set(L.views(root));
     own.sync(open);
-    const drawn = new Set(L.views(shown));
-    const entries = VIEWS.flatMap((v) =>
-      v.slot && drawn.has(v.id)
-        ? [{ slot: v.slot, part: v.part, body: rendered?.bodies.get(v.id) ?? null }]
-        : [],
-    );
-    projector.sync(entries);
+    projector.sync(slotEntries(VIEWS, new Set(L.views(shown)), rendered.bodies, pageAt));
   }
 
   const optional = createOptional(VIEWS, () => render(), rt.scanner.onTick);
 
   const offStore = at.watch((value) => {
     const next = load(value);
-    if (next && !disposed && JSON.stringify(next) !== JSON.stringify(session.saved(root))) {
-      session.reset();
-      set(next, false);
-    }
+    if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
   });
 
   const offNative = nativeActions(() => root, set, kinds);
@@ -166,22 +167,20 @@ export function createWmController(
     if (next !== root) set(next);
   });
 
-  let nav = rt.page.get().nav;
+  let navs = rt.page.get().nav;
   const offPage = rt.page.subscribe((p) => {
-    if (p.nav === nav) return;
-    nav = p.nav;
-    retitle('page', title('page'));
-    if (resetPageScroll() && L.behind(root, 'page')) set(L.activate(root, 'page'));
+    if (p.nav === navs) return;
+    navs = p.nav;
+    const music = resetPageScroll();
+    if (nav) set(routed(root));
+    else if (music && L.behind(root, 'page')) set(L.activate(root, 'page'));
   });
 
   return {
     family,
     refresh() {
-      const next = session.navigate(root, optional.visible(root));
-      if (next !== root) {
-        root = next;
-        render();
-      } else host.inset(chromeInsets());
+      host.inset(chromeInsets());
+      playing();
       projector.refresh();
     },
     dispose() {
@@ -191,6 +190,7 @@ export function createWmController(
       optional.dispose();
       offLook();
       offPage();
+      nav?.dispose();
       keys.dispose();
       own.dispose();
       host.dispose();

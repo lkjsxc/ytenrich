@@ -3,10 +3,10 @@ export type Origin = 'youtube' | 'music';
 export type Kind = 'video' | 'short' | 'mix';
 export type Surface = 'home' | 'watch' | 'search' | 'channel' | 'subs' | 'shorts' | 'other';
 export type PageKind = Surface;
-/** Tiling layout family: watch pages, home, channel pages, the Shorts player, or every other page (the page
- * itself is projected whole as the `page` view outside watch pages); `music` is all of YouTube Music, one layout
- * for every page. Each family keeps its own saved layouts. */
-export type WmFamily = 'watch' | 'browse' | 'home' | 'channel' | 'shorts' | 'music';
+/** Tiling layout family: `watch` is every youtube.com page, one workspace whose tabs follow the address
+ * (`wm/routes.ts`; the key keeps its first name so saved layouts stay); `shorts` the native Shorts player; `music`
+ * all of YouTube Music. Each family keeps its own saved layouts. */
+export type WmFamily = 'watch' | 'shorts' | 'music';
 
 export type Impression = {
   readonly id: string;

@@ -32,7 +32,13 @@ function emptyText(env: ViewEnv, spec: RecoSpec, q: RecoQuery | null): string {
   return 'Nothing yet. Recommendations YouTube puts on your pages collect here until you open them.';
 }
 
-export function mountRecommended(el: HTMLElement, env: ViewEnv, initial: RecoSpec): () => void {
+/** `notes: false`: a part of another view (Home's Shorts) leaves the welcome card to the lists beside it. */
+export function mountRecommended(
+  el: HTMLElement,
+  env: ViewEnv,
+  initial: RecoSpec,
+  notes = true,
+): () => void {
   let spec = initial;
   let open = false; // the filter panel
   let text = ''; // the search box, for this tab while it is open
@@ -74,7 +80,7 @@ export function mountRecommended(el: HTMLElement, env: ViewEnv, initial: RecoSpe
     replaceChildren(
       extra,
       open ? recoPanel(spec, initial, setSpec) : null,
-      recoNotes(env.settings.get()),
+      notes ? recoNotes(env.settings.get()) : null,
     );
   };
   function setSpec(next: RecoSpec, save = true): void {

@@ -105,3 +105,29 @@ export const dismissPromo = (page: Page): Promise<void> =>
     .first()
     .click({ timeout: 700 })
     .catch(() => undefined);
+
+/** Pane id, rect and front tab of every tile. */
+export const tiles = (p: Page) =>
+  p.evaluate(() =>
+    [...(document.querySelector('ytenrich-root')?.shadowRoot?.querySelectorAll('.pane') ?? [])].map(
+      (el) => {
+        const b = el.getBoundingClientRect();
+        const pane = el as HTMLElement;
+        return {
+          id: pane.dataset.pane,
+          rect: [b.left, b.top, b.width, b.height].map(Math.round).join(','),
+          active: (pane.querySelector('.tab.active') as HTMLElement | null)?.dataset.view,
+        };
+      },
+    ),
+  );
+
+/** The middle of a tab in the strip, to click it like a person. */
+export const tabCenter = (page: Page, view: string) =>
+  page.evaluate((v) => {
+    const tab = document
+      .querySelector('ytenrich-root')
+      ?.shadowRoot?.querySelector<HTMLElement>(`.tab[data-view="${v}"]`);
+    const b = tab?.getBoundingClientRect();
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+  }, view);

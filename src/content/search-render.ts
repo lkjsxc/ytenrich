@@ -8,6 +8,7 @@ import historyCss from '../ui/history.css';
 import searchCss from '../ui/search.css';
 import css from '../ui/ui.css';
 import { createSearchView, type SearchCard } from '../views/search-cards.ts';
+import { keepResults } from '../views/search-snapshot.ts';
 import { searchYouTube } from '../youtube/masthead.ts';
 import {
   FILTERS,
@@ -73,7 +74,7 @@ export function createSearchRenderer(rt: Env): Render {
     return order(f).map((i) => {
       const n = f.native[i]!;
       const r = f.ranking.native[i]!;
-      return { key: keyOf(f, i), href: n.href, el: n.el, rank: r, line: hitLine(n.el), now };
+      return { key: keyOf(f, i), href: n.href, rank: r, line: hitLine(n.el), now };
     });
   };
 
@@ -92,7 +93,17 @@ export function createSearchRenderer(rt: Env): Render {
     // A filter in use stays in sight, so what narrows the results is never hidden.
     const open = filters || filtered();
     toggleAttr(f.root, FILTERS, on && open);
-    view.update(on, on ? cards(f) : [], on ? searchChannels(f.root) : [], searchQuery(), open);
+    const list = cards(f);
+    const channels = searchChannels(f.root).map((c) => ({
+      name: c.name,
+      href: c.anchor.href,
+      anchor: c.anchor,
+    }));
+    keepResults(searchQuery(), {
+      cards: list,
+      channels: channels.map(({ name, href }) => ({ name, href })),
+    });
+    view.update(on, on ? list : [], on ? channels : [], searchQuery(), open);
   }
 
   function remove(): void {

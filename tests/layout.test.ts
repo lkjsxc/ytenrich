@@ -3,14 +3,7 @@ import { freshTab, kindOf, viewOf, viewsOf } from '../src/views/registry.ts';
 import * as L from '../src/wm/layout.ts';
 import { addEdge } from '../src/wm/layout-edge.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
-import {
-  browsePreset,
-  familyOf,
-  homePreset,
-  musicPreset,
-  shortsPreset,
-  watchPreset,
-} from '../src/wm/presets.ts';
+import { familyOf, musicPreset, shortsPreset, watchPreset } from '../src/wm/presets.ts';
 import { insertAt, zoneAt } from '../src/wm/tab-drag.ts';
 
 const shape = (n: L.LayoutNode): unknown =>
@@ -18,9 +11,9 @@ const shape = (n: L.LayoutNode): unknown =>
 
 /** The watch preset as these tests were written: no Playlist tab, Videos for Recommended, History beside it. */
 const watch = (): L.LayoutNode => {
-  const base = ['playlist', 'channel-videos', 'chapters'].reduce(
+  const base = ['playlist', 'channel-videos', 'chapters', 'home', 'guide'].reduce(
     (n, v) => L.removeView(n, v) as L.LayoutNode,
-    watchPreset(),
+    watchPreset(1600),
   );
   const old = L.replaceView(base, 'recommended', 'videos');
   return L.moveView(old, 'history', L.paneOfView(old, 'videos')?.id ?? '', 'center', 2);
@@ -35,31 +28,26 @@ describe('layout', () => {
       ],
     });
   });
-  it('browse preset: guide beside the page; every preset view exists in its family', () => {
-    const b = browsePreset(1600) as L.SplitNode;
-    expect(shape(b)).toEqual({ row: ['guide', 'page|stats|history|settings|log'] });
-    expect(b.sizes[0]).toBeCloseTo(0.15);
+  it('every preset view exists in its family', () => {
     for (const [family, preset] of [
-      ['browse', b],
-      ['channel', browsePreset(1600)],
       ['shorts', shortsPreset()],
-      ['home', homePreset(1600)],
-      ['watch', watch()],
+      ['watch', watchPreset(1600)],
+      ['watch', watchPreset(700)],
       ['music', musicPreset(1600)],
     ] as const) {
       const known = new Set(viewsOf(family).map((v) => v.id));
       expect(L.views(preset).filter((v) => !known.has(v))).toEqual([]);
     }
-    expect(viewsOf('browse').some((v) => v.id === 'player')).toBe(false);
+    expect(viewsOf('shorts').some((v) => v.id === 'player')).toBe(false);
     expect(viewsOf('music').some((v) => v.id === 'recommended' || v.id === 'player')).toBe(false);
     expect(familyOf('home', 'music')).toBe('music');
   });
-  it('page kinds map to layout families (Shorts tiles as a page)', () => {
+  it('youtube.com is one workspace; only the native Shorts player has its own', () => {
     expect(
       ['watch', 'home', 'search', 'channel', 'subs', 'other', 'shorts'].map((k) =>
         familyOf(k as never),
       ),
-    ).toEqual(['watch', 'home', 'browse', 'channel', 'browse', 'browse', 'shorts']);
+    ).toEqual(['watch', 'watch', 'watch', 'watch', 'watch', 'watch', 'shorts']);
   });
   it('moves a tab to a pane edge, splitting it, and flattens same-direction splits', () => {
     const root = watch();
@@ -176,15 +164,23 @@ describe('layout', () => {
     expect((next as L.SplitNode).children[0]).toMatchObject({ active: 'c' });
   });
   it('the watch preset has the optional Playlist tab in front of Recommended, and no Videos', () => {
-    const tabs = L.paneOfView(watchPreset(), 'recommended')?.tabs;
+    const tabs = L.paneOfView(watchPreset(1600), 'recommended')?.tabs;
     expect(tabs?.slice(0, 2)).toEqual(['playlist', 'recommended']);
-    expect(L.paneOfView(watchPreset(), 'videos')).toBeUndefined();
-    expect(shape(watchPreset())).toEqual({
+    expect(L.paneOfView(watchPreset(1600), 'videos')).toBeUndefined();
+    expect(shape(watchPreset(1600))).toEqual({
       row: [
-        { col: ['player', { row: ['details|chapters', 'comments|chat', 'history'] }] },
+        { col: ['home|player', { row: ['details|chapters', 'comments|chat', 'history|guide'] }] },
         'playlist|recommended|channel-videos|stats|settings|log',
       ],
     });
+    const narrow = watchPreset(700);
+    expect(shape(narrow)).toEqual({
+      col: [
+        'home|player',
+        'playlist|recommended|channel-videos|details|chapters|comments|chat|history|guide|stats|settings|log',
+      ],
+    });
+    expect(L.paneOfView(narrow, 'recommended')?.active).toBe('recommended');
     expect(viewsOf('watch').find((v) => v.id === 'playlist')?.optional).toBe(true);
   });
 });

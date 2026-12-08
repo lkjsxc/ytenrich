@@ -40,7 +40,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       native: !v.mount,
       open: open.has(v.id),
     });
-    return d.views.map(choice);
+    return d.views.filter((v) => v.id !== 'search').map(choice); // a search tab opens by searching
   };
   const bySlot = (el: Element): L.ViewId | undefined => {
     const slot = el.closest('[ytenrich-slot]');

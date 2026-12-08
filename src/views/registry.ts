@@ -1,82 +1,48 @@
 // View registry: every tab a WM pane (or the options page) can show.
 
-import type { Page } from '../content/route-signal.ts';
-import type { Scanner } from '../content/scanner.ts';
-import type { Log } from '../shared/log.ts';
-import type { call } from '../shared/protocol.ts';
-import type { Settings } from '../shared/settings.ts';
-import type { Disposer, Signal } from '../shared/signal.ts';
 import type { WmFamily } from '../shared/types.ts';
-import type { NativeSlot } from '../youtube/selectors.ts';
 import { mountContinue } from './continue.ts';
 import { mountHistory } from './history.ts';
+import { mountHome } from './home.ts';
 import { mountLog } from './log.ts';
 import { MUSIC_VIEWS } from './music.ts';
 import { recoSpec } from './reco-spec.ts';
 import { mountRecommended } from './recommended.ts';
+import { mountSearchTab } from './search-tab.ts';
 import { mountSettings } from './settings.ts';
 import { mountStats } from './stats/index.ts';
 
-export type ViewEnv = {
-  readonly call: typeof call;
-  readonly log: Log;
-  readonly settings: Signal<Settings>;
-  /** Present inside YouTube only (the options page has no page items). */
-  readonly scanner?: Scanner;
-  /** The page being shown, inside YouTube only: it changes on every in-app navigation. */
-  readonly page?: Pick<Signal<Page>, 'get' | 'subscribe'>;
-  /** The channel the page is about ('' if none), inside YouTube only. */
-  readonly channel?: Pick<Signal<string>, 'get' | 'subscribe'>;
-  /** Unique name of this tab (`<host>:<view id>`): the key of its saved state (`shared/view-state.ts`). */
-  readonly instance: string;
-  /** Renames this tab (the WM strip only). */
-  readonly setTitle?: (title: string) => void;
-};
-export type ViewDef = {
-  readonly id: string;
-  readonly title: string;
-  /** One line for the New tab page. */
-  readonly hint: string;
-  /** Native YouTube element projected into the pane (content script only). */
-  readonly slot?: NativeSlot;
-  /** Shows only one part of the slot's element (CSS on `[ytenrich-part]`); views of one slot take turns. */
-  readonly part?: string;
-  /** The tab exists only while the slot's element does (the playlist panel). */
-  readonly optional?: boolean;
-  /** Layout families the view exists in (default: all). */
-  readonly families?: readonly WmFamily[];
-  /** Own view rendered by ytenrich into the pane body. */
-  readonly mount?: (el: HTMLElement, env: ViewEnv) => Disposer;
-};
+import type { ViewDef } from './view-types.ts';
+
+export type { ViewDef, ViewEnv } from './view-types.ts';
 
 const W: readonly WmFamily[] = ['watch'];
 /** youtube.com's families: the recommendation lists are of its videos. */
-const YT: readonly WmFamily[] = ['watch', 'browse', 'home', 'channel', 'shorts'];
+const YT: readonly WmFamily[] = ['watch', 'shorts'];
 
 export const VIEWS: readonly ViewDef[] = [
   { id: 'guide', title: 'Guide', hint: 'YouTube’s navigation menu', slot: 'guide' },
   {
     id: 'page',
     title: 'Page',
-    hint: 'The YouTube page itself',
+    hint: 'The YouTube page itself: channels, feeds, playlists (Home, a search and the video have tabs of their own)',
     slot: 'page',
-    families: ['watch', 'browse', 'channel', 'shorts', 'music'],
   },
   {
     id: 'home-videos',
     title: 'Default · Videos',
-    hint: 'The home feed without Shorts',
+    hint: 'YouTube’s home feed without Shorts, while Home is open',
     slot: 'page',
     part: 'videos',
-    families: ['home'],
+    families: W,
   },
   {
     id: 'home-shorts',
     title: 'Default · Shorts',
-    hint: 'Only the Shorts of the home feed',
+    hint: 'Only the Shorts of YouTube’s home feed, while Home is open',
     slot: 'page',
     part: 'shorts',
-    families: ['home'],
+    families: W,
   },
   { id: 'player', title: 'Player', hint: 'The video player', slot: 'player', families: W },
   {
@@ -126,6 +92,20 @@ export const VIEWS: readonly ViewDef[] = [
   },
   ...MUSIC_VIEWS,
   // ytenrich's own recommendations take the plain names; YouTube's own lists are the "Default · …" views.
+  {
+    id: 'home',
+    title: 'Home',
+    hint: 'Where to start: videos you left unfinished, then Shorts for you (going Home stops a video)',
+    families: W,
+    mount: mountHome,
+  },
+  {
+    id: 'search',
+    title: 'Search',
+    hint: 'One tab per search: YouTube’s results for you, kept until you close the tab',
+    families: W,
+    mount: mountSearchTab,
+  },
   {
     id: 'recommended',
     title: 'Videos',

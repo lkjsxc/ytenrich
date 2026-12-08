@@ -20,7 +20,7 @@ const WHY =
   'YouTube’s results for what you typed, reordered by your record on this device: channels you open move up, ' +
   'videos shown to you again and again without an open move down. Nothing leaves your browser.';
 
-export function createSearchBar(act: SearchBarActions): SearchBar {
+export function createSearchBar(act: SearchBarActions, kept = false): SearchBar {
   const mode = (label: string, on: boolean, title: string): HTMLButtonElement =>
     h('button', { type: 'button', class: 'chip', title, onclick: () => act.setMode(on) }, label);
   const mine = mode('For you', true, WHY);
@@ -72,7 +72,9 @@ export function createSearchBar(act: SearchBarActions): SearchBar {
       if (!typing && field.value !== query) field.value = query;
       toggle.classList.toggle('open', filters);
       toggle.setAttribute('aria-expanded', String(filters));
-      box.hidden = toggle.hidden = !on; // YouTube's order shows its own box and filters
+      // YouTube's order shows its own box and filters; kept results have no filters (they are YouTube's page).
+      box.hidden = !on && !kept;
+      toggle.hidden = !on || kept;
       mine.setAttribute('aria-pressed', String(on));
       theirs.setAttribute('aria-pressed', String(!on));
       mine.classList.toggle('on', on);
