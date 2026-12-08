@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.22
+
+- Opening a channel with a featured video no longer stops the video you are watching. The featured video stays listed with its title; open it when you want it.
+
 ## 0.2.21
 
 - Home is ytenrich's own: Continue keeps the videos you left unfinished and resumes them where you stopped, beside History, your recommended Videos and Shorts. Going Home now stops the video instead of playing on unseen.
