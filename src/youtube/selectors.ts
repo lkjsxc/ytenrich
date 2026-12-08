@@ -84,14 +84,17 @@ export const PANEL_EXPANDED = 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED';
 
 /** Native slots projected into WM panes. `page` is the whole current non-watch page (home, search, channel, feeds, Shorts, anything new);
  * `shorts` is the first Shorts shelf of the watch page's recommendations. */
+/** The watch page while it shows something: its own route, or kept behind a browsed page with its video. After Home
+ * stops a video the page stays in the DOM, hidden; its details and comments then count as missing (`.empty`). */
+const SHOWN_WATCH = ':is(ytd-watch-flexy:not([hidden]), html[ytenrich-session] ytd-watch-flexy)';
 export const NATIVE_SLOTS = {
   page: 'ytd-page-manager > :not([hidden], ytd-watch-flexy)',
   player: 'ytd-watch-flexy #player-container',
-  details: 'ytd-watch-flexy ytd-watch-metadata',
-  comments: 'ytd-watch-flexy ytd-comments#comments',
+  details: `${SHOWN_WATCH} ytd-watch-metadata`,
+  comments: `${SHOWN_WATCH} ytd-comments#comments`,
   videos: 'ytd-watch-flexy #related',
   playlist: `${PLAYLIST_PANEL}:not([hidden])`,
-  chat: 'ytd-watch-flexy #chat-container',
+  chat: `${SHOWN_WATCH} #chat-container`,
   chapters: CHAPTERS_PANEL,
   shorts: `ytd-watch-flexy #related :is(${SHELVES}):has(a[href^="/shorts/"])`,
   guide: 'tp-yt-app-drawer#guide #guide-inner-content',

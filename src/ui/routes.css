@@ -3,3 +3,5 @@
 .body.native.empty[data-view="player"]::after { content: "Nothing playing. Pick a video from Home, a search or a list."; }
 .body.native.empty[data-view="page"]::after { content: "YouTube pages you open from the guide or a link show here: channels, feeds, playlists."; }
 .tab.playing > span::before { content: "\25B6\FE0E  "; color: var(--accent); font-size: 10px; }
+.body.native.empty:is([data-view="details"], [data-view="chapters"])::after { content: "The video you play shows its title, channel and description here."; }
+.body.native.empty:is([data-view="comments"], [data-view="chat"])::after { content: "Comments and chat of the video you play show here."; }
