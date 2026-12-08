@@ -2,8 +2,9 @@
 import type { ElementHandle } from 'playwright';
 
 /** Wait for observed media progress, including after an ad changes the media source. No timed seek or play call.
- * Content gets 12 s. YouTube's own ad phases (an ad showing, or a source change between pod items) may load
- * slowly, so each one restarts the 12 s window, up to 90 s in all; a paused content video still fails at 12 s. */
+ * Content gets 12 s. YouTube's own ad phases (an ad showing, or a source change between pod items) and buffering
+ * of a playing video may be slow (measured 2026-12-08: a 12 s stall with the spinner and no pause call), so each
+ * restarts the 12 s window, up to 90 s in all; a paused content video still fails at 12 s. */
 export async function advance(media: ElementHandle<HTMLVideoElement>): Promise<void> {
   await media.evaluate(
     (video) =>
@@ -14,6 +15,14 @@ export async function advance(media: ElementHandle<HTMLVideoElement>): Promise<v
         let quiet = Date.now();
         const ad = (): boolean =>
           Boolean(video.closest('#movie_player')?.classList.contains('ad-showing'));
+        // Buffering facts separate a stalled network from a stopped player in the failure message.
+        const state = (): string => {
+          const ahead = [...Array(video.buffered.length).keys()]
+            .map((i) => video.buffered.end(i) - video.currentTime)
+            .find((end) => end >= 0);
+          const error = video.closest('#movie_player')?.querySelector('.ytp-error')?.textContent;
+          return `ready=${video.readyState} network=${video.networkState} ahead=${ahead?.toFixed(1) ?? 'none'} t=${video.currentTime.toFixed(1)}${error ? ` error=${error.trim().slice(0, 80)}` : ''}`;
+        };
         const finish = (error?: Error): void => {
           clearInterval(timer);
           video.removeEventListener('timeupdate', tick);
@@ -29,13 +38,19 @@ export async function advance(media: ElementHandle<HTMLVideoElement>): Promise<v
         };
         const timer = setInterval(() => {
           tick();
-          if (ad()) quiet = Date.now(); // an ad phase restarts the window
+          // An ad phase, or YouTube buffering a playing video (no data at the playhead), restarts the window.
+          if (ad() || (!video.paused && video.readyState < video.HAVE_FUTURE_DATA))
+            quiet = Date.now();
           if (Date.now() - began > 90_000)
-            finish(new Error('Video made no playback progress in 90 seconds of ad phases'));
+            finish(
+              new Error(
+                `Video made no playback progress in 90 seconds of ad phases or buffering (${state()})`,
+              ),
+            );
           else if (Date.now() - quiet > 12_000)
             finish(
               new Error(
-                `Video made no playback progress in 12 seconds (paused=${video.paused}, ad=${ad()})`,
+                `Video made no playback progress in 12 seconds (paused=${video.paused}, ad=${ad()}, ${state()})`,
               ),
             );
         }, 1000);

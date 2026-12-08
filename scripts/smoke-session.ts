@@ -150,12 +150,13 @@ try {
   await page.waitForTimeout(400);
   proof = await createSessionProof(page);
   await journey('1920x1080');
+  stage = '700x600 resize';
   await page.setViewportSize({ width: 700, height: 600 });
   await proof.rebase();
   facts.push(await proof.check('700x600-channel'));
   await shot('700x600', 'channel');
 
-  stage = 'own History video';
+  stage = '1440x900 resize, own History video';
   await page.setViewportSize({ width: 1440, height: 900 });
   await proof.rebase();
   facts.push(await openOwnHistory(page, sw, original, origin, proof.rectangle()));
