@@ -16,9 +16,9 @@ ytenrich is a browser extension for `www.youtube.com` and `music.youtube.com`. O
 - daily totals: recommendations shown (also by page kind, by hour of day, and how many were new, repeats or Shorts), videos opened, videos dismissed, and recommendations hidden by ytenrich;
 - per-channel totals, keyed by channel name: recommendations shown, distinct videos, opens and dismissals, and the address of the channel's avatar image when a recommendation showed one.
 
-ytenrich uses this record only to show your statistics, to build and order the Recommended view and to order YouTube's search results for you (from the channels and title words of what you open, pass over or dismiss; a search query is read from the page address while the results are on screen and is never stored), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not record search queries, comments, or your YouTube account details.
+ytenrich uses this record only to show your statistics, to build and order the Recommended view and to order YouTube's search results for you (from the channels and title words of what you open, pass over or dismiss; a search query is read from the page address while the results are on screen), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not keep a history of your searches, and it does not record comments or your YouTube account details.
 
-ytenrich also stores your **settings**, **pane layouts** and each tab's small display choices (for example, whether a Recommended tab lists videos or Shorts).
+ytenrich also stores your **settings**, **pane layouts** and each tab's small display choices (for example, whether a Recommended tab lists videos or Shorts). A **search tab** you keep open is part of the layout, so its query is stored with it, together with the last results it showed (up to 24 open search tabs, at most 200 results each: the video and channel links and the same details as the record above), so the tab still shows them after a reload. Closing the tab removes its query and results; Clear statistics removes the stored results.
 
 Everything is stored in your browser profile, in the extension's local storage and database. Browser sync is not used. ytenrich does not run in private windows, so nothing is recorded there.
 

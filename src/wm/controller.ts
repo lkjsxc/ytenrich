@@ -18,6 +18,7 @@ import { startResize } from './resize.ts';
 import { createRouteNav, slotEntries } from './route-nav.ts';
 import { tabQuery } from './routes.ts';
 import type { Space } from './spaces.ts';
+import { revealActive } from './strip.ts';
 import { startTabDrag } from './tab-drag.ts';
 
 export type Wm = { readonly family: WmFamily; refresh(): void; dispose(): void };
@@ -137,8 +138,7 @@ export function createWmController(
     rt.playback.allow(family === 'watch' && player, player);
     rendered = renderLayout(shown, ctx);
     host.root.replaceChildren(rendered.el);
-    for (const tab of rendered.el.querySelectorAll('.tab.active'))
-      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    rendered.el.querySelectorAll<HTMLElement>('.strip').forEach(revealActive);
     playing();
     // YouTube's page element goes to the tab showing the address (a search tab holds its live results page).
     pageAt = nav ? nav.pageHost() : 'page';

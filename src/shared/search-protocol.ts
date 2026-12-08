@@ -19,3 +19,6 @@ export function searchReply(q: SearchRequest, ranking: SearchRanking): SearchRep
   const { nav, query, revision, asOf } = q;
   return { nav, query, revision, asOf, ranking };
 }
+
+/** The last results of the queries whose search tabs are open (`views/search-store.ts`); Clear statistics empties it. */
+export const SEARCH_RESULTS_KEY = 'search-results';

@@ -38,11 +38,34 @@ function fade(strip: HTMLElement): void {
   strip.classList.toggle('more-r', strip.scrollLeft < max - 1);
 }
 
-// One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen).
+const EDGE_PX = 48; // the fade's width (ui.css)
+
+/** Scrolls only the bar (scrollIntoView would also scroll the page, and does nothing before the bar has a size) so
+ * its active tab shows clear of the fades. */
+export function revealActive(strip: HTMLElement): void {
+  const tab = strip.querySelector<HTMLElement>(':scope > .tab.active');
+  const b = strip.getBoundingClientRect();
+  if (!tab || !b.width || strip.scrollWidth <= strip.clientWidth) return;
+  const t = tab.getBoundingClientRect();
+  const scale = b.width / strip.offsetWidth; // the strip's zoom: scrollLeft is in its own pixels
+  const edge = Math.min(EDGE_PX * scale, (b.width - t.width) / 2);
+  if (t.left < b.left + edge) strip.scrollLeft -= (b.left + edge - t.left) / scale;
+  else if (t.right > b.right - edge) strip.scrollLeft += (t.right - b.right + edge) / scale;
+}
+
+// One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen). A bar
+// that gets its size (a resize, a layout drawn before it was shown) shows its active tab again.
 const sizes = new ResizeObserver((entries) => {
-  for (const e of entries) fade(e.target as HTMLElement);
+  for (const e of entries) {
+    revealActive(e.target as HTMLElement);
+    fade(e.target as HTMLElement);
+  }
 });
 export const forgetStrips = (): void => sizes.disconnect();
+
+/** After the bars were moved in the document (which resets their scroll and fires no resize). */
+export const refreshStrips = (root: ParentNode): void =>
+  root.querySelectorAll<HTMLElement>('.strip').forEach((bar) => (revealActive(bar), fade(bar)));
 
 export function strip(children: (HTMLElement | HTMLElement[])[]): HTMLElement {
   const el = h('div', { class: 'strip' }, children);

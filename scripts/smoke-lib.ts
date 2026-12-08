@@ -131,3 +131,17 @@ export const tabCenter = (page: Page, view: string) =>
     const b = tab?.getBoundingClientRect();
     return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
   }, view);
+
+/** Resolves with the cards an own tab's body shows once it shows any (its first frame counts), else 0. */
+export const cardsShown = (page: Page, tab: string): Promise<number> =>
+  page
+    .waitForFunction(
+      (t) =>
+        document
+          .querySelector('ytenrich-root')
+          ?.shadowRoot?.querySelectorAll(`.body[data-view="${t}"] .rcard`).length ?? 0,
+      tab,
+      { polling: 'raf', timeout: 4000 },
+    )
+    .then((h) => h.jsonValue() as Promise<number>)
+    .catch(() => 0);

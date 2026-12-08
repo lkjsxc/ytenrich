@@ -9,6 +9,7 @@ import paletteCss from '../ui/palette.css';
 import routesCss from '../ui/routes.css';
 import searchCss from '../ui/search.css';
 import css from '../ui/ui.css';
+import { refreshStrips } from './strip.ts';
 
 export type Host = {
   readonly root: HTMLElement;
@@ -43,7 +44,10 @@ export function createHost(): Host {
   const mo = new MutationObserver(theme);
   mo.observe(html, { attributes: true, attributeFilter: ['dark'] });
   theme();
-  const mount = (): void => void (document.body ?? html).appendChild(host);
+  const mount = (): void => {
+    (document.body ?? html).appendChild(host);
+    refreshStrips(root); // the move to <body> reset the tab bars' scroll
+  };
   mount();
   if (!document.body) document.addEventListener('DOMContentLoaded', mount, { once: true });
   return {

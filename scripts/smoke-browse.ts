@@ -2,7 +2,7 @@
 // channel, by YouTube's own links. Every step keeps the tiles where they are (pane ids and rects), and every search
 // keeps its tab until it is closed; the tab that shows the address comes forward and holds YouTube's page.
 import assert from 'node:assert/strict';
-import { launch, rect, tabCenter, tabs, tiles } from './smoke-lib.ts';
+import { cardsShown, launch, rect, tabCenter, tabs, tiles } from './smoke-lib.ts';
 
 const { ctx, page, sw, errors, welcome: openWelcome, installed } = await launch();
 const LOFI = 'search~q:lofi%20hip%20hop';
@@ -133,6 +133,14 @@ try {
   await page.waitForTimeout(7000);
   const reloaded = await tabs(page);
   for (const t of [LOFI, JAZZ]) assert(reloaded.split('|').includes(t), `${t} survives a reload`);
+  // ...and their last results: the jazz tab shows its kept cards the moment it comes forward, before its search runs.
+  const kept = cardsShown(page, JAZZ);
+  const jazz = await tabCenter(page, JAZZ);
+  assert(jazz, 'The jazz tab is on screen');
+  await page.mouse.click(jazz.x, jazz.y);
+  const keptCards = await kept;
+  assert(keptCards > 0, 'A search tab keeps its last results across a reload');
+  await page.waitForURL((url) => url.searchParams.get('search_query') === 'jazz piano');
 
   await page.goto('https://www.youtube.com/@YouTube/videos', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(7000);
@@ -169,6 +177,7 @@ try {
         shown,
         again,
         reloaded,
+        keptCards,
         channel,
         errors,
       },
