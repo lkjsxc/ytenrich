@@ -24,9 +24,9 @@ import {
 
 const original = process.argv[2] ?? 'dQw4w9WgXcQ';
 assert.match(original, /^[\w-]{6,}$/);
-const defaultLiveId = 'M3HKLzjvKPc'; // NASA's official ISS stream
-const liveId = process.env.YTE_LIVE_ID ?? defaultLiveId;
-assert.match(liveId, /^[\w-]{11}$/, 'YTE_LIVE_ID must be an 11-character video ID');
+// 24/7 streams restart under new ids (NASA's ISS M3HKLzjvKPc ended 2026-12), so by default take the first live result.
+const liveId = process.env.YTE_LIVE_ID;
+if (liveId) assert.match(liveId, /^[\w-]{11}$/, 'YTE_LIVE_ID must be an 11-character video ID');
 const { ctx, page, sw, errors } = await launchSession({
   statsEnabled: false,
   introDone: true,
@@ -98,7 +98,7 @@ try {
   await page.screenshot({ path: 'tmp/smoke-session-playlist.png' });
 
   stage = 'live result';
-  await nativeSearch(page, liveId === defaultLiveId ? 'NASA ISS live' : liveId);
+  await nativeSearch(page, liveId ?? 'lofi hip hop radio');
   facts.push(await proof.check('live search'));
   stage = 'live stream startup';
   const startup = await chooseLive(page, liveId);

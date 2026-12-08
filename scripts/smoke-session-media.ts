@@ -1,15 +1,21 @@
 // Real media progress and native advertisement phase observation shared by the live session smokes.
 import type { ElementHandle } from 'playwright';
 
-/** Wait for observed media progress, including after an ad changes the media source. No timed seek or play call. */
+/** Wait for observed media progress, including after an ad changes the media source. No timed seek or play call.
+ * Content gets 12 s. YouTube's own ad phases (an ad showing, or a source change between pod items) may load
+ * slowly, so each one restarts the 12 s window, up to 90 s in all; a paused content video still fails at 12 s. */
 export async function advance(media: ElementHandle<HTMLVideoElement>): Promise<void> {
   await media.evaluate(
     (video) =>
       new Promise<void>((resolve, reject) => {
+        const began = Date.now();
         let start = video.currentTime;
         let source = video.currentSrc;
+        let quiet = Date.now();
+        const ad = (): boolean =>
+          Boolean(video.closest('#movie_player')?.classList.contains('ad-showing'));
         const finish = (error?: Error): void => {
-          clearTimeout(timer);
+          clearInterval(timer);
           video.removeEventListener('timeupdate', tick);
           error ? reject(error) : resolve();
         };
@@ -17,13 +23,22 @@ export async function advance(media: ElementHandle<HTMLVideoElement>): Promise<v
           if (source !== video.currentSrc) {
             source = video.currentSrc;
             start = video.currentTime;
+            quiet = Date.now();
           }
           if (!video.paused && !video.seeking && video.currentTime > start + 0.2) finish();
         };
-        const timer = setTimeout(
-          () => finish(new Error('Video made no playback progress in 12 seconds')),
-          12_000,
-        );
+        const timer = setInterval(() => {
+          tick();
+          if (ad()) quiet = Date.now(); // an ad phase restarts the window
+          if (Date.now() - began > 90_000)
+            finish(new Error('Video made no playback progress in 90 seconds of ad phases'));
+          else if (Date.now() - quiet > 12_000)
+            finish(
+              new Error(
+                `Video made no playback progress in 12 seconds (paused=${video.paused}, ad=${ad()})`,
+              ),
+            );
+        }, 1000);
         video.addEventListener('timeupdate', tick);
       }),
   );

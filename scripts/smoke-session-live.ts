@@ -137,7 +137,8 @@ export function waitForLiveContent(
   );
 }
 
-export async function chooseLive(page: Page, id: string) {
+/** Open a LIVE-badged native search result: `pinned` if given, else the first one (live ids rotate). */
+export async function chooseLive(page: Page, pinned?: string) {
   const live = page
     .locator('[ytenrich-slot=page] :is(ytd-video-renderer, yt-lockup-view-model)')
     .filter({
@@ -149,14 +150,20 @@ export async function chooseLive(page: Page, id: string) {
             .filter({ hasText: /^\s*LIVE\s*$/i }),
         ),
     })
-    .locator(`a:is([href="/watch?v=${id}"], [href^="/watch?v=${id}&"]):visible`)
+    .locator(
+      pinned
+        ? `a:is([href="/watch?v=${pinned}"], [href^="/watch?v=${pinned}&"]):visible`
+        : 'a[href^="/watch?v="]:visible',
+    )
     .first();
   await live.waitFor({ timeout: 20_000 }).catch((cause: unknown) => {
     throw new Error(
-      `No native LIVE-badged search result for ${id}. Set YTE_LIVE_ID to an available live stream.`,
+      `No native LIVE-badged search result${pinned ? ` for ${pinned}` : ''}. Set YTE_LIVE_ID to an available live stream.`,
       { cause },
     );
   });
+  const id =
+    new URL((await live.getAttribute('href')) ?? '', page.url()).searchParams.get('v') ?? '';
   await startNavigation(page);
   await live.click();
   await page.waitForURL((url) => url.pathname === '/watch' && url.searchParams.get('v') === id);

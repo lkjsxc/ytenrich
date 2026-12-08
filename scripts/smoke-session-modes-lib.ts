@@ -101,7 +101,10 @@ export async function createModeProof(
           'Only an observed ad phase change or ended ad permits a source reset',
         );
       else {
-        assert(now.time > previous.time, 'The retained position advances');
+        // The position claim is about the content. YouTube may restart one ad in place (same source, no event)
+        // after its ad media fails (measured 2026-12-08: pod 1 of 2 went 3.8 s -> 0.6 s after 403s).
+        if (!(previous.ad && now.ad))
+          assert(now.time > previous.time, 'The retained position advances');
         for (const event of ['pause', 'emptied', 'seeking'] as const)
           assert.equal(now.counts[event], previous.counts[event], `No ${event} across ${label}`);
       }

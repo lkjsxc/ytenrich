@@ -64,8 +64,15 @@ export async function goHomeAndResume(
   );
   await page.locator('ytd-masthead a#logo').click();
   await page.waitForURL((url) => url.pathname === '/');
-  await page.locator('ytenrich-root .body[data-view=continue] .cfoot p').waitFor();
-  assert.equal(await card.count(), 0, 'A finished video leaves Continue');
+  // Continue may still hold other unfinished videos (the session smoke leaves the one it picked), so wait for the
+  // list to render, then for this video's card to go; the empty-state footer only shows when nothing is left.
+  await page
+    .locator('ytenrich-root .body[data-view=continue] :is(.ccard, .cfoot p)')
+    .first()
+    .waitFor();
+  await card
+    .waitFor({ state: 'detached', timeout: 10_000 })
+    .catch(() => assert.fail('A finished video leaves Continue'));
   await page.mouse.move(0, 0);
   await page.screenshot({ path: 'tmp/smoke-session-home-finished.png' });
   return { label: 'go home', stopped: true, continued: href, finishedLeaves: true };

@@ -47,7 +47,16 @@ export async function createSessionProof(page: Page) {
       await page.locator(`${native}[ytenrich-slot=page]:not([ytenrich-slot-inactive])`).waitFor();
     } else await page.locator('ytd-watch-flexy:not([hidden])').waitFor({ state: 'attached' });
     await advance(media);
-    const now = await sample();
+    let now = await sample();
+    // A sample can land between two items of YouTube's ad pod. Wait once more only when YouTube shows an ad or an
+    // ad transition was observed; a paused content video still fails below.
+    if (
+      now.paused &&
+      (now.ad || now.adPhases > previous.adPhases || now.adChanges > previous.adChanges)
+    ) {
+      await advance(media);
+      now = await sample();
+    }
     cases.add(now.ad ? 'advertisement' : 'content');
     assert.equal(await document.evaluate((saved) => saved === globalThis.document), true, label);
     assert.equal(
@@ -70,7 +79,10 @@ export async function createSessionProof(page: Page) {
         'Source changes must be an observed ad transition, never a navigation restart',
       );
     } else {
-      assert(now.time > previous.time, 'Playback position advances without restarting');
+      // The position claim is about the content. YouTube may restart one ad in place (same source, no event)
+      // after its ad media fails (measured 2026-12-08: pod 1 of 2 went 3.8 s -> 0.6 s after 403s).
+      if (!(previous.ad && now.ad))
+        assert(now.time > previous.time, 'Playback position advances without restarting');
       for (const event of ['pause', 'emptied', 'seeking'] as const)
         assert.equal(now.counts[event], previous.counts[event], `No ${event} across ${label}`);
     }
