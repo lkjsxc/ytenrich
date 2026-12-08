@@ -9,7 +9,7 @@ import {
   SEARCH_REV_KEY,
   STATS_REV_KEY,
 } from '../shared/protocol.ts';
-import { SEARCH_RESULTS_KEY } from '../shared/search-protocol.ts';
+import { clearSearchResults } from '../shared/search-protocol.ts';
 import { DEFAULT_SETTINGS, loadSettings, onSettings, type Settings } from '../shared/settings.ts';
 import * as backup from './backup.ts';
 import * as history from './history.ts';
@@ -116,7 +116,8 @@ const handlers: Handlers = {
   clear: () =>
     Promise.all([
       repo.clear(),
-      chrome.storage.local.set({ [CONTINUE_KEY]: [], [SEARCH_RESULTS_KEY]: [] }),
+      chrome.storage.local.set({ [CONTINUE_KEY]: [] }),
+      clearSearchResults(),
     ]).then(() => null),
   dump: ({ store, after, limit }) => backup.dump(store, after, limit),
   restore: ({ store, rows }) => backup.restore(store, rows).then(() => null),

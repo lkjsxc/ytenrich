@@ -20,5 +20,10 @@ export function searchReply(q: SearchRequest, ranking: SearchRanking): SearchRep
   return { nav, query, revision, asOf, ranking };
 }
 
-/** The last results of the queries whose search tabs are open (`views/search-store.ts`); Clear statistics empties it. */
-export const SEARCH_RESULTS_KEY = 'search-results';
+/** One storage key per open search tab, its last results (`views/search-store.ts`); Clear statistics removes them. */
+export const RESULTS_PREFIX = 'results:';
+
+export async function clearSearchResults(): Promise<void> {
+  const all = await chrome.storage.local.get(null);
+  await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith(RESULTS_PREFIX)));
+}

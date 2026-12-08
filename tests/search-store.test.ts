@@ -3,7 +3,8 @@ import type { SearchCard } from '../src/views/search-cards.ts';
 import {
   KEEP_QUERIES,
   openQueries,
-  parseResults,
+  parseStored,
+  sortStored,
   storedForm,
   youtubeHref,
 } from '../src/views/search-store.ts';
@@ -36,33 +37,35 @@ describe('search results in storage', () => {
     expect(youtubeHref('javascript:alert(1)')).toBe(false);
   });
 
-  it('drops malformed entries and cards, and keeps the newest queries', () => {
-    const many = Array.from({ length: KEEP_QUERIES + 3 }, (_, i) => [`q${i}`, snap(`v${i}`)]);
-    const parsed = parseResults([
-      ...many,
-      ['bad', { cards: [card('x', 'https://evil.example/')], channels: [] }],
-      ['', snap('y')],
-      'junk',
-    ]);
-    expect(parsed.map(([q]) => q)).toEqual(many.slice(-KEEP_QUERIES + 3).map(([q]) => q));
-    expect(parseResults({})).toEqual([]);
+  it('keeps the newest well-formed results of open search tabs, and removes the rest', () => {
+    const tabs = Array.from({ length: KEEP_QUERIES + 2 }, (_, i) => `search~q:q${i}`);
+    const storage: Record<string, unknown> = {
+      'layout:watch': { tabs: [...tabs, 'search~q:bad'] },
+    };
+    tabs.forEach((_, i) => {
+      storage[`results:q${i}`] = { at: i, ...snap(`v${i}`) };
+    });
+    storage['results:bad'] = { at: 99, cards: [card('x', 'https://evil.example/')], channels: [] };
+    storage['results:closed'] = { at: 99, ...snap('c') };
+    const { kept, stale } = sortStored(storage);
+    expect(kept.map(([q]) => q)).toEqual(tabs.slice(2).map((t) => t.slice('search~q:'.length)));
+    expect(stale.sort()).toEqual(['results:bad', 'results:closed', 'results:q0', 'results:q1']);
+    expect(kept[0]?.[1]).toEqual(snap('v2'));
   });
 
-  it('keeps only queries whose search tab is in a saved layout', () => {
+  it('reads the queries of the search tabs in saved layouts', () => {
     const layout = {
       t: 'split',
       children: [{ tabs: ['player', 'search~q:lofi%20radio', 'search~q:%E3%81%82'] }],
     };
     const open = openQueries({ 'layout:watch': layout, settings: { x: 'search~q:no' } });
     expect([...open]).toEqual(['lofi radio', 'あ']);
-    const stored = storedForm(
-      [
-        ['gone', snap('a')],
-        ['lofi radio', snap('b')],
-      ],
-      open,
-    );
-    expect(stored.map(([q]) => q)).toEqual(['lofi radio']);
-    expect(parseResults(JSON.parse(JSON.stringify(stored)))).toEqual(stored);
+  });
+
+  it('stores what it reads back', () => {
+    const stored = storedForm(snap('a', 'b'), 5);
+    expect(parseStored(JSON.parse(JSON.stringify(stored)))).toEqual(stored);
+    expect(parseStored({ at: 1, cards: [], channels: [] })).toBeNull();
+    expect(parseStored({ cards: [], channels: [] })).toBeNull();
   });
 });

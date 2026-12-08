@@ -65,7 +65,18 @@ export async function background() {
       sendMessage: send,
     },
     storage: {
-      local: { get: async (key: string) => ({ [key]: store[key] }), set },
+      local: {
+        get: async (key: string | null) => (key === null ? { ...store } : { [key]: store[key] }),
+        set,
+        remove: async (keys: string | string[]) => {
+          const changes: Record<string, chrome.storage.StorageChange> = {};
+          for (const key of [keys].flat()) {
+            changes[key] = { oldValue: store[key] };
+            delete store[key];
+          }
+          for (const fn of listeners) fn(changes, 'local');
+        },
+      },
       onChanged: {
         addListener: (fn: StorageListener) => listeners.add(fn),
         removeListener: (fn: StorageListener) => listeners.delete(fn),

@@ -1,6 +1,12 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.24
+
+- Back and Forward per tab, as in lava89: Alt+Left/Right or the mouse's side buttons take the tab you last clicked back through its own pages (the Player to the video before, a page tab to the page before), skipping what other tabs showed in between. Where a tab has nothing to go back to, they work as the browser's Back and Forward.
+- Search tabs keep their last results after a reload, until you close the tab.
+- The tab you are on no longer hides past the end of a crowded tab bar after a reload.
+
 ## 0.2.23
 
 - One layout for all of YouTube: Home, the video, your searches and other pages are tabs of the same layout, so moving between them only changes what a tile shows. Home and the Player share the main tile by default; the tab for where you are comes forward wherever you put it, and clicking one of these tabs takes you back there.
