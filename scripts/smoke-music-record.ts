@@ -58,6 +58,8 @@ export async function musicRecordSmoke(): Promise<void> {
       chrome.storage.local.set({ settings: { introDone: true, statsEnabled: true } }),
     );
     await page.waitForTimeout(100);
+    // The fixture writes track text into the native bar; it can attach after the media (seen 2026-12-08).
+    await page.locator('ytmusic-player-bar').waitFor({ state: 'attached', timeout: 15000 });
     for (const [id, title, artist] of [
       ['dQw4w9WgXcQ', 'Never Gonna Give You Up', 'Rick Astley'],
       ['djV11Xbc914', 'Take On Me', 'a-ha'],
