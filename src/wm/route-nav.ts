@@ -7,6 +7,7 @@ import { searchQuery } from '../youtube/search.ts';
 import type * as L from './layout.ts';
 import type { ProjEntry } from './projector.ts';
 import { HOME, type Route, routeLayout, routeTab, searchTab, tabQuery } from './routes.ts';
+import { lastAddress } from './tab-history.ts';
 
 export type RouteNav = {
   route(): Route;
@@ -43,7 +44,8 @@ export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav
         if (r.kind !== 'home') goHome();
       } else if (query) {
         if (routeTab(r) !== tab) goSearch(query);
-      } else if (tab === 'player' && r.kind !== 'watch') goWatch(lastWatch);
+      } else if (tab === 'player' && r.kind !== 'watch')
+        goWatch(lastWatch ?? lastAddress('player'));
     },
     dispose: off,
   };

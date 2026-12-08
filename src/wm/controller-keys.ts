@@ -1,11 +1,12 @@
-// The controller's keys and tile menu, as lava89 has them: the Alt+Shift keys (wm-keys.ts), tab search
-// (tab-search.ts) over the current tile, and the tile menu with the same actions.
+// The controller's keys and tile menu, as lava89 has them: the Alt+Shift keys (wm-keys.ts), Back and Forward of the
+// current tile's tab (tab-history.ts), tab search (tab-search.ts) over the current tile, and the tile menu.
 import { kindOf, type ViewDef } from '../views/registry.ts';
 import { searchYouTube } from '../youtube/masthead.ts';
 import type { Choice } from './launcher.ts';
 import * as L from './layout.ts';
 import { openMenu } from './menus.ts';
 import type { Rendered } from './render.ts';
+import { mountTabHistory } from './tab-history.ts';
 import { openTabSearch } from './tab-search.ts';
 import { mountWmKeys, type WmKeys } from './wm-keys.ts';
 
@@ -85,8 +86,13 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     focus: d.focus,
     search,
   });
+  const offHistory = mountTabHistory(() => keys.current()?.active);
   return {
     ...keys,
+    dispose() {
+      keys.dispose();
+      offHistory();
+    },
     choices,
     menu(p, button) {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));
