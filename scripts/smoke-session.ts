@@ -163,7 +163,7 @@ try {
 
   stage = 'close player';
   await page.locator('ytenrich-root .tab[data-view=player] button.x').click();
-  await assertStopped(page);
+  await assertStopped(page, true);
   facts.push({ label: stage, stopped: true });
   await proof.dispose();
 

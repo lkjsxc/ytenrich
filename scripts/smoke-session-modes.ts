@@ -123,7 +123,7 @@ try {
     pane(['settings']),
   );
   await page.keyboard.press('Alt+Shift+Digit6');
-  await assertStopped(page);
+  await assertStopped(page, true);
   facts.push({ label: stage, stopped: true, page: await functionalSearch(page) });
   await proof.dispose();
 

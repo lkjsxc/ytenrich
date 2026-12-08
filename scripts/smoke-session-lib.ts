@@ -182,13 +182,14 @@ export const openTotals = (sw: Worker, id: string): Promise<{ opened: number; ev
     id,
   );
 
-export async function assertStopped(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
+/** `closed`: the Player tab is gone too (Home and the opt-out keep it, stopped). */
+export async function assertStopped(page: Page, closed = false): Promise<void> {
+  await page.waitForFunction((gone) => {
     const shadow = document.querySelector('ytenrich-root')?.shadowRoot;
     return (
       !document.documentElement.hasAttribute('ytenrich-session') &&
-      !shadow?.querySelector('.tab[data-view=player]') &&
+      (!gone || !shadow?.querySelector('.tab[data-view=player]')) &&
       [...document.querySelectorAll('video')].every((v) => v.paused || v.ended)
     );
-  });
+  }, closed);
 }
