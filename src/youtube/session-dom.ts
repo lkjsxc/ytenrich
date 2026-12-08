@@ -60,7 +60,12 @@ const FEATURED = 'ytd-channel-video-player-renderer ytd-player';
 export function holdFeaturedPlayers(): () => void {
   const drop = (): void => document.querySelectorAll(FEATURED).forEach((p) => p.remove());
   drop();
-  const mo = new MutationObserver(drop);
+  // The channel page may render after the session starts, so the observer stays on the document; it only queries
+  // on a channel route when nodes were added.
+  const mo = new MutationObserver((records) => {
+    if (pageKind(new URL(location.href)) === 'channel' && records.some((r) => r.addedNodes.length))
+      drop();
+  });
   mo.observe(document.documentElement, { childList: true, subtree: true });
   return () => mo.disconnect();
 }

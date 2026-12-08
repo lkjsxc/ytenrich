@@ -1,3 +1,4 @@
+import type { Window as TestWindow } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { dom, fixture } from './session-fixture.ts';
 
@@ -19,7 +20,8 @@ const featured = (): HTMLElement => {
 const settle = (): Promise<void> => vi.runAllTimersAsync().then(() => undefined);
 
 describe("a channel's featured player while a video is kept", () => {
-  it('removes featured players already present and arriving later, until released', async () => {
+  it('removes featured players already present and arriving later on a channel, until released', async () => {
+    (window as unknown as TestWindow).happyDOM.setURL('https://www.youtube.com/@channel');
     const before = featured();
     const release = holdFeaturedPlayers();
     expect(before.querySelector('ytd-player')).toBeNull();
