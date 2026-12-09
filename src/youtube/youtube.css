@@ -68,6 +68,27 @@ html[ytenrich-wm] [ytenrich-part="shorts"] :is(ytd-rich-shelf-renderer .button-c
 html[ytenrich-wm] ytd-shorts[ytenrich-slot="page"] { overflow: hidden !important; }
 /* Page parts that are position:fixed against window scroll (channel/playlist header, home chips) scroll with the tile. */
 html[ytenrich-wm] [ytenrich-slot="page"] tp-yt-app-header[fixed] { position: absolute !important; top: 0 !important; margin-top: 0 !important; left: 0 !important; right: 0 !important; transform: none !important; }
+/* Header-sidebar pages (playlists): YouTube puts the header in a window-fixed sidebar above 1080px of window and
+   stacks it on top of the list below (two copies, kept in sync; the switch is a media query). In the tile the switch
+   follows the tile's width, and a wide tile's sidebar sticks inside the tile. The size container also makes the
+   tile the containing block of the page's fixed parts; the page's height is set by the projector, not its content. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"][has-page-header-sidebar] { container: ytenrich-page / size; }
+@container ytenrich-page (max-width: 1080px) {
+  ytd-browse[has-page-header-sidebar] > #header { display: block !important; }
+  ytd-browse[has-page-header-sidebar] > .page-header-sidebar { display: none !important; }
+  ytd-browse[has-page-header-sidebar] > :is(#alert-banner, #alerts, ytd-two-column-browse-results-renderer) { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-bottom: 0 !important; }
+  /* The stacked header is centered and sized from the window too: it fills the tile instead. */
+  ytd-browse[has-page-header-sidebar] > #header :is(#page-header-container, #page-header) { width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+  ytd-browse[has-page-header-sidebar] > #header #page-header { padding: 16px !important; }
+}
+@container ytenrich-page (max-width: 640px) {
+  ytd-browse[has-page-header-sidebar] > #header .ytPageHeaderViewModelHeadline { flex-direction: column !important; align-items: stretch !important; gap: 16px; }
+  ytd-browse[has-page-header-sidebar] > #header .ytPageHeaderViewModelHeadline > :is(.ytPageHeaderViewModelHeadlineImage, .ytPageHeaderViewModelHeadlineInfo) { width: auto !important; max-width: 100% !important; margin: 0 !important; }
+  ytd-browse[has-page-header-sidebar] > #header .ytPageHeaderViewModelHeadline :is(h1, h1 *) { font-size: 2.4rem !important; line-height: 3.2rem !important; }
+}
+@container ytenrich-page (min-width: 1081px) {
+  ytd-browse[has-page-header-sidebar] > .page-header-sidebar { order: -1; flex: none !important; position: sticky !important; top: 0 !important; left: auto !important; height: 100cqh !important; margin-bottom: -100cqh !important; }
+}
 html[ytenrich-wm] [ytenrich-slot="page"] #chips-wrapper { position: relative !important; top: 0 !important; left: 0 !important; transform: none !important; }
 /* The page tile never scrolls sideways: YouTube sizes chip bars from the window width, which is wider than the tile. */
 html[ytenrich-wm] [ytenrich-slot="page"] { overflow-x: hidden !important; }
