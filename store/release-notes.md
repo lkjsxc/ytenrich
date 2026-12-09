@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.26
+
+- Home now shows your recommended Videos under Continue, instead of a fixed Shorts list. Its sliders switch it to Shorts or Mix lists, and its heading follows what it lists.
+
 ## 0.2.25
 
 - Playlist pages fit their tile. The playlist's title, owner and Play all now sit at the top of the page tile instead of floating over the video and comments, and in a wide tile they sit in a column beside the list, as on YouTube.

@@ -32,7 +32,7 @@ function emptyText(env: ViewEnv, spec: RecoSpec, q: RecoQuery | null): string {
   return 'Nothing yet. Recommendations YouTube puts on your pages collect here until you open them.';
 }
 
-/** `notes: false`: a part of another view (Home's Shorts) leaves the welcome card to the lists beside it. */
+/** `notes: false`: a part of another view (Home's list) leaves the welcome card to the lists beside it. */
 export function mountRecommended(
   el: HTMLElement,
   env: ViewEnv,

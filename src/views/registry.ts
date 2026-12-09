@@ -95,7 +95,7 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'home',
     title: 'Home',
-    hint: 'Where to start: videos you left unfinished, then Shorts for you (going Home stops a video)',
+    hint: 'Where to start: videos you left unfinished, then videos recommended for you (going Home stops a video)',
     families: W,
     mount: mountHome,
   },

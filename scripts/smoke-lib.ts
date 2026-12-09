@@ -23,6 +23,8 @@ export type LaunchOpts = {
   dark?: boolean;
   args?: string[];
   desktopUa?: boolean;
+  /** A profile directory to reuse (kept), else a fresh one under tmp/. */
+  profile?: string;
 };
 
 const desktopUa = (exe: string): string => {
@@ -36,7 +38,8 @@ export async function launch(settings: Record<string, unknown> = {}, opts: Launc
   const bundled = chromium.executablePath();
   const exe = process.env.YTE_CHROME ?? (existsSync(bundled) ? bundled : cached());
   mkdirSync('tmp', { recursive: true });
-  const ctx = await chromium.launchPersistentContext(mkdtempSync(resolve('tmp/yte-')), {
+  const dir = opts.profile ?? mkdtempSync(resolve('tmp/yte-'));
+  const ctx = await chromium.launchPersistentContext(dir, {
     headless: true,
     ...(exe ? { executablePath: exe } : {}),
     viewport: { width: opts.width ?? 1600, height: opts.height ?? 1000 },
