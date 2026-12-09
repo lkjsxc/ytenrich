@@ -1,6 +1,11 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.25
+
+- Playlist pages fit their tile. The playlist's title, owner and Play all now sit at the top of the page tile instead of floating over the video and comments, and in a wide tile they sit in a column beside the list, as on YouTube.
+- A search made in a workspace without the Player now shows its results instead of a blank tile.
+
 ## 0.2.24
 
 - Back and Forward per tab, as in lava89: Alt+Left/Right or the mouse's side buttons take the tab you last clicked back through its own pages (the Player to the video before, a page tab to the page before), skipping what other tabs showed in between. Where a tab has nothing to go back to, they work as the browser's Back and Forward.
