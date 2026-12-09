@@ -21,6 +21,7 @@ import {
   nativeSearch,
   startNavigation,
 } from './smoke-session-navigation.ts';
+import { playlistHeader } from './smoke-session-playlist.ts';
 
 const original = process.argv[2] ?? 'dQw4w9WgXcQ';
 assert.match(original, /^[\w-]{6,}$/);
@@ -95,7 +96,8 @@ try {
     await rect(page, 'shadow:.body[data-view=page]'),
   );
   facts.push(await proof.check('playlist beside video'));
-  await page.screenshot({ path: 'tmp/smoke-session-playlist.png' });
+  facts.push(...(await playlistHeader(page, 'tmp/smoke-session-playlist')));
+  facts.push(await proof.check('playlist header at two widths'));
 
   stage = 'live result';
   await nativeSearch(page, liveId ?? 'lofi hip hop radio');
