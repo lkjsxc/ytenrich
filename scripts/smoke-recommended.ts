@@ -12,7 +12,9 @@ const { ctx, page, sw, errors, welcome } = await launch(
 );
 try {
   await sw.evaluate(
-    (layout) => chrome.storage.local.set({ 'layout:watch': layout }),
+    // `introduced`: a layout of this version, which views new to the defaults (`LATE`) do not join.
+    (layout) =>
+      chrome.storage.local.set({ 'layout:watch': layout, introduced: ['recommended-channels'] }),
     // Home comes forward on the home page; it keeps a thin band so Videos has the width.
     split('col', [pane(['home']), pane(['recommended'])], [0.05, 0.95]),
   );

@@ -7,13 +7,14 @@ import * as L from './layout.ts';
 
 const INTRODUCED_KEY = 'introduced';
 /** Views added to the presets after layouts could already be saved: [view, the view whose pane it joins, behind
- * it (instead of in front of the pane's tabs)]. */
+ * it (instead of just in front of it)]. In front, it takes the front tab's place only from that view. */
 const LATE: readonly (readonly [string, string, boolean?])[] = [
   ['recommended', 'videos'],
   ['playlist', 'recommended'],
   ['chapters', 'details', true],
   ['lyrics', 'queue', true], // YouTube Music: until 0.2.12 Up next held the app's own Lyrics and Related tabs
   ['related', 'lyrics', true],
+  ['recommended-channels', 'recommended'], // 0.2.27: Home lists the Videos, so Channels opens beside it
 ];
 
 /** `node` with the room of every pane that holds only `gone` views handed to the sibling before it (after it, for
@@ -71,9 +72,9 @@ export function createOptional(
       for (const [view, beside, behind] of late) {
         const pane = L.paneOfView(next, beside);
         if (!pane || L.paneOfView(next, view)) continue;
-        const at = behind ? pane.tabs.indexOf(beside) + 1 : 0;
+        const at = pane.tabs.indexOf(beside) + (behind ? 1 : 0);
         next = L.moveView(next, view, pane.id, 'center', at);
-        if (behind) next = L.activate(next, pane.active);
+        if (behind || pane.active !== beside) next = L.activate(next, pane.active);
       }
       return next;
     },

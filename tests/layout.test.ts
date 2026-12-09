@@ -11,10 +11,14 @@ const shape = (n: L.LayoutNode): unknown =>
 
 /** The watch preset as these tests were written: no Playlist tab, Videos for Recommended, History beside it. */
 const watch = (): L.LayoutNode => {
-  const base = ['playlist', 'channel-videos', 'chapters', 'home', 'guide'].reduce(
-    (n, v) => L.removeView(n, v) as L.LayoutNode,
-    watchPreset(1600),
-  );
+  const base = [
+    'playlist',
+    'recommended-channels',
+    'channel-videos',
+    'chapters',
+    'home',
+    'guide',
+  ].reduce((n, v) => L.removeView(n, v) as L.LayoutNode, watchPreset(1600));
   const old = L.replaceView(base, 'recommended', 'videos');
   return L.moveView(old, 'history', L.paneOfView(old, 'videos')?.id ?? '', 'center', 2);
 };
@@ -163,24 +167,24 @@ describe('layout', () => {
     expect(shape(next)).toEqual({ row: ['a|c', 'b'] });
     expect((next as L.SplitNode).children[0]).toMatchObject({ active: 'c' });
   });
-  it('the watch preset has the optional Playlist tab in front of Recommended, and no Videos', () => {
+  it('the watch preset opens Channels beside Home (Home lists the Videos), behind the optional Playlist', () => {
     const tabs = L.paneOfView(watchPreset(1600), 'recommended')?.tabs;
-    expect(tabs?.slice(0, 2)).toEqual(['playlist', 'recommended']);
+    expect(tabs?.slice(0, 3)).toEqual(['playlist', 'recommended-channels', 'recommended']);
     expect(L.paneOfView(watchPreset(1600), 'videos')).toBeUndefined();
     expect(shape(watchPreset(1600))).toEqual({
       row: [
         { col: ['home|player', { row: ['details|chapters', 'comments|chat', 'history|guide'] }] },
-        'playlist|recommended|channel-videos|stats|settings|log',
+        'playlist|recommended-channels|recommended|channel-videos|stats|settings|log',
       ],
     });
     const narrow = watchPreset(700);
     expect(shape(narrow)).toEqual({
       col: [
         'home|player',
-        'playlist|recommended|channel-videos|details|chapters|comments|chat|history|guide|stats|settings|log',
+        'playlist|recommended-channels|recommended|channel-videos|details|chapters|comments|chat|history|guide|stats|settings|log',
       ],
     });
-    expect(L.paneOfView(narrow, 'recommended')?.active).toBe('recommended');
+    expect(L.paneOfView(narrow, 'recommended')?.active).toBe('recommended-channels');
     expect(viewsOf('watch').find((v) => v.id === 'playlist')?.optional).toBe(true);
   });
 });

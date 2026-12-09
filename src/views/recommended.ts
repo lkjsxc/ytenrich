@@ -9,6 +9,7 @@ import type { RecoPage, RecoQuery } from '../shared/types.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { autoMore, grow, type Keyed, keyed } from './more.ts';
 import { channelHead, images, videoCard } from './reco-card.ts';
+import { emptyNote } from './reco-empty.ts';
 import { recoNotes } from './reco-notes.ts';
 import { recoPanel } from './reco-panel.ts';
 import { parseSpec, type RecoSpec, specTitle, toQuery } from './reco-spec.ts';
@@ -18,27 +19,16 @@ const STEP = 40;
 const SETTLE_MS = 3000; // after a navigation the list still takes in what arrives (the opened video, new offers)
 const SEARCH_MS = 250; // typing settles before the list is asked again
 
-/** Why a list is empty, in words for its query. */
-function emptyText(env: ViewEnv, spec: RecoSpec, q: RecoQuery | null): string {
-  if (!env.settings.get().statsEnabled)
-    return 'This list is built from stats, which are off (see the Stats tab).';
-  if (!q)
-    return env.channel
-      ? 'This tab lists the channel of the page you are on. Open a video or a channel.'
-      : 'This tab follows the channel of the YouTube page it is on.';
-  if (q.text) return `Nothing here matches “${q.text}”.`;
-  if (q.channel)
-    return `Nothing of ${q.channel} yet. Its videos collect here as YouTube shows them to you.`;
-  return 'Nothing yet. Recommendations YouTube puts on your pages collect here until you open them.';
-}
+/** As a part of Home: no welcome card (`notes: false`), and `start` when empty with no search typed. */
+export type RecoParts = { readonly notes?: boolean; readonly start?: () => HTMLElement };
 
-/** `notes: false`: a part of another view (Home's list) leaves the welcome card to the lists beside it. */
 export function mountRecommended(
   el: HTMLElement,
   env: ViewEnv,
   initial: RecoSpec,
-  notes = true,
-): () => void {
+  parts: RecoParts = {},
+) {
+  const { notes = true, start } = parts;
   let spec = initial;
   let open = false; // the filter panel
   let text = ''; // the search box, for this tab while it is open
@@ -116,7 +106,7 @@ export function mountRecommended(
     keyed(cards, items);
     replaceChildren(
       foot,
-      page.rows.length ? null : h('p', { class: 'muted' }, emptyText(env, spec, q)),
+      page.rows.length ? null : emptyNote(env, q, start),
       autoMore(page.more, limit, () => {
         limit = grow(limit, STEP);
         more = true;
@@ -135,7 +125,7 @@ export function mountRecommended(
       sig = '';
       keyed(cards, []);
       cards.hidden = true;
-      replaceChildren(foot, h('p', { class: 'muted' }, emptyText(env, spec, q)));
+      replaceChildren(foot, emptyNote(env, q, start));
       return;
     }
     env.call('recommend', { query: q, limit, more: next }).then(

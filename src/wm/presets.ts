@@ -19,10 +19,18 @@ const MAIN = ['home', 'player'];
 export const NARROW = 760;
 
 /** Default youtube.com workspace: the main tile over details | comments+chat | history (the guide behind it),
- * ytenrich's Videos on the right (YouTube's own list is Default · Videos, via `+`), with the playlist in front
- * of them while one is playing. */
+ * ytenrich's Channels on the right (Home already lists the Videos; YouTube's own list is Default · Videos, via `+`),
+ * with the playlist in front of them while one is playing. */
 export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
-  const rest = ['playlist', 'recommended', 'channel-videos', 'stats', 'settings', 'log'];
+  const rest = [
+    'playlist',
+    'recommended-channels',
+    'recommended',
+    'channel-videos',
+    'stats',
+    'settings',
+    'log',
+  ];
   if (width < NARROW)
     return split(
       'col',
@@ -30,16 +38,16 @@ export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
         pane(MAIN),
         pane(
           [
-            ...rest.slice(0, 3),
+            ...rest.slice(0, 4),
             'details',
             'chapters',
             'comments',
             'chat',
             'history',
             'guide',
-            ...rest.slice(3),
+            ...rest.slice(4),
           ],
-          'recommended',
+          'recommended-channels',
         ),
       ],
       [0.56, 0.44],
@@ -107,7 +115,16 @@ const musicWide = (): LayoutNode =>
     [0.62, 0.38],
   );
 
-const BELOW = ['playlist', 'recommended', 'channel-videos', 'history', 'stats', 'settings', 'log'];
+const BELOW = [
+  'playlist',
+  'recommended-channels',
+  'recommended',
+  'channel-videos',
+  'history',
+  'stats',
+  'settings',
+  'log',
+];
 /** Watch workspaces 2–4: the player over the other tabs, and `tabs` at full height beside them. */
 const beside = (tabs: string[]): LayoutNode =>
   split(
@@ -126,7 +143,7 @@ const wide = (): LayoutNode =>
       pane(MAIN),
       split('row', [
         pane(['details', 'chapters']),
-        pane(['playlist', 'recommended', 'channel-videos']),
+        pane(['playlist', 'recommended-channels', 'recommended', 'channel-videos']),
       ]),
     ],
     [0.68, 0.32],

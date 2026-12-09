@@ -1,6 +1,11 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.27
+
+- Beside Home, the side pane now opens on Channels (your recommendations grouped by the channels you like) instead of repeating Home's Videos. Videos is still one tab away there.
+- A new profile's Home says how to start, with a search field: search for something you like or open any video, and recommendations collect from there.
+
 ## 0.2.26
 
 - Home now shows your recommended Videos under Continue, instead of a fixed Shorts list. Its sliders switch it to Shorts or Mix lists, and its heading follows what it lists.
