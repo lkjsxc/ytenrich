@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.28
+
+- Home's Videos are larger, YouTube-sized cards when Home has the room, and an empty Continue takes one line, so the list starts higher.
+
 ## 0.2.27
 
 - Beside Home, the side pane now opens on Channels (your recommendations grouped by the channels you like) instead of repeating Home's Videos. Videos is still one tab away there.

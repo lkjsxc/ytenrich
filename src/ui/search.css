@@ -29,3 +29,12 @@
 .hstart { max-width: 560px; margin: 8px 0 4px; }
 .hstart p { margin: 0 0 8px; }
 .hstart .sbox { margin-top: 12px; }
+/* Home: the empty Continue is one line under its heading, so the list starts high; with the width (Home in the main
+   tile) the Videos are YouTube-sized cards, about four across beside the side pane. Shorts keep the narrow columns. */
+.hpart { container-type: inline-size; }
+.hpart .cfoot p { padding: 0; text-align: left; }
+@container (min-width: 640px) {
+  .hpart .rgrid:not(.text):not(:has(> .tall)) { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 20px 14px; }
+  .hpart .rcard:not(.tall) b { font-size: 14px; }
+  .hpart .rcard:not(.tall) { font-size: 12.5px; }
+}
