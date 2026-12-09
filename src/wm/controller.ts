@@ -44,7 +44,6 @@ export function createWmController(
     const saved = value === undefined ? preset() : parseLayout(value);
     return saved && L.retainViews(saved, known);
   };
-  /** youtube.com's one workspace follows the address with its route tabs (`routes.ts`); Shorts and Music do not. */
   const nav = family === 'watch' ? createRouteNav(rt) : undefined;
   const routed = (node: L.LayoutNode): L.LayoutNode => nav?.layout(node) ?? node;
   let root: L.LayoutNode = routed(load(at.stored) ?? preset());
@@ -140,7 +139,6 @@ export function createWmController(
     host.root.replaceChildren(rendered.el);
     rendered.el.querySelectorAll<HTMLElement>('.strip').forEach(revealActive);
     playing();
-    // YouTube's page element goes to the tab showing the address (a search tab holds its live results page).
     pageAt = nav ? nav.pageHost() : 'page';
     for (const [view, body] of rendered.bodies) {
       const el = own.el(view);
@@ -153,10 +151,12 @@ export function createWmController(
 
   const optional = createOptional(VIEWS, () => render(), rt.scanner.onTick);
   const offStore = at.watch((value) => {
-    const next = load(value);
-    if (next && !disposed && JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
+    let next = load(value);
+    if (!next || disposed) return;
+    // Keep the live page projected when the incoming layout drops its tab.
+    if (pageAt && rendered?.bodies.has(pageAt) && !L.paneOfView(next, pageAt)) next = routed(next);
+    if (JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
   });
-
   const offNative = nativeActions(() => root, set, kinds);
   const offLook = rt.settings.subscribe(host.look);
   host.look(rt.settings.get());

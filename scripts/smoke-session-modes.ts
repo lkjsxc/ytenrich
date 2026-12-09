@@ -118,12 +118,14 @@ try {
   await page.screenshot({ path: 'tmp/smoke-session-live.png' });
 
   stage = 'workspace without Player';
+  await page.keyboard.press('Alt+Shift+Digit6');
+  await assertStopped(page, true);
+  // Deliver the saved layout after the switch so the storage update exercises the active controller.
   await sw.evaluate(
     (layout) => chrome.storage.local.set({ 'layout:watch:6': layout }),
     pane(['settings']),
   );
-  await page.keyboard.press('Alt+Shift+Digit6');
-  await assertStopped(page, true);
+  await page.locator('ytenrich-root .tab[data-view=settings]').waitFor();
   facts.push({ label: stage, stopped: true, page: await functionalSearch(page) });
   await proof.dispose();
 
