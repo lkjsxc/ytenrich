@@ -112,5 +112,12 @@ export const SEARCH_INPUT = 'ytd-masthead :is(input.ytSearchboxComponentInput, i
 export const SEARCH_SUBMIT =
   'ytd-masthead :is(button.ytSearchboxComponentSearchButton, button#search-icon-legacy)';
 export const GUIDE_BUTTON = 'ytd-masthead #guide-button';
+/** The masthead's right-hand controls, one element each: signed out ⋮ (settings) and Sign in; signed in Create, the
+ * bell and the avatar. ytenrich's top bar mirrors them (`masthead-actions.ts`). */
+export const MASTHEAD_ACTIONS = 'ytd-masthead #end #buttons > *';
+/** The logo's drawing (two copies; the first is the one shown). */
+export const LOGO_SVG = 'ytd-masthead ytd-topbar-logo-renderer a#logo svg';
+/** What a menu opened from the masthead opens in; its overlay fires `iron-overlay-closed` (composed) when it closes. */
+export const POPUP_DROPDOWN = 'ytd-popup-container tp-yt-iron-dropdown';
 export const GUIDE_DRAWER = 'tp-yt-app-drawer#guide';
 export const GUIDE_RENDERER = 'tp-yt-app-drawer#guide ytd-guide-renderer';

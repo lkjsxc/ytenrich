@@ -1,6 +1,6 @@
 // Real YouTube + extension: continuous playback through SPA browsing, history and replacement, in one browser.
 import assert from 'node:assert/strict';
-import { rect, searchFor } from './smoke-lib.ts';
+import { homeLogo, rect, searchFor } from './smoke-lib.ts';
 import { openOwnHistory } from './smoke-session-history.ts';
 import { goHomeAndResume } from './smoke-session-home.ts';
 import { launchSession } from './smoke-session-launch.ts';
@@ -59,7 +59,7 @@ try {
   const channel = (url: URL): boolean => /^\/(?:@|channel\/|c\/|user\/)/.test(url.pathname);
   const watchingOriginal = (url: URL): boolean =>
     url.pathname === '/watch' && url.searchParams.get('v') === original;
-  const goHome = () => page.locator('ytd-masthead a#logo').click();
+  const goHome = () => homeLogo(page).click();
   const goChannel = () =>
     page
       .locator(

@@ -46,13 +46,16 @@ export function resetPageScroll(): boolean {
 export const liveSlots = (ticks: (fn: () => void) => () => void): (() => void) =>
   MUSIC ? createMusicLive(ticks) : () => {};
 
-/** Room the site's own bars take: the masthead above, and YouTube Music's player bar below while it shows. */
+/** Room the bars take: the masthead (or ytenrich's top bar in its place) above, and YouTube Music's player bar below
+ * while it shows. */
 export function chromeInsets(): { top: number; bottom: number } {
   const height = (sel: string): number =>
     document.querySelector<HTMLElement>(sel)?.offsetHeight ?? 0;
   return MUSIC
     ? { top: height(M.NAV_BAR) || 64, bottom: height(M.PLAYER_BAR) }
-    : { top: height(MASTHEAD) || 56, bottom: 0 };
+    : document.documentElement.hasAttribute('ytenrich-topbar')
+      ? { top: height('ytenrich-topbar') || 38, bottom: 0 }
+      : { top: height(MASTHEAD) || 56, bottom: 0 };
 }
 
 export function isFullscreen(): boolean {

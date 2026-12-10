@@ -109,7 +109,7 @@ try {
   assert(second.front.includes(JAZZ), 'A new search opens its own tab');
   assert(second.tabs.split('|').includes(LOFI), 'The first search tab stays');
 
-  await page.click('ytd-masthead ytd-topbar-logo-renderer a#logo');
+  await page.click('ytenrich-topbar .logo'); // the bar is on here (checkSearchStart)
   await page.waitForURL((url) => url.pathname === '/');
   await page.waitForTimeout(4000);
   const back = { tabs: await tabs(page), front: await front() };

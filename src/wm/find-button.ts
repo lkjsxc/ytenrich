@@ -1,10 +1,10 @@
-// The Search button in the masthead, where YouTube's search box was (the box hides while Settings → Search: Search tab
-// is on, `youtube.css`): it brings the Search tab forward. `/`, YouTube's own key for its box, does the same.
+// The Search button in ytenrich's top bar (`topbar.ts`), after the workspace chips, where YouTube's search box was: it
+// brings the Search tab forward. `/`, YouTube's own key for its box, does the same.
 import { h } from '../shared/h.ts';
 
 export type FindButton = {
   readonly el: HTMLElement;
-  /** Shown while the Search tab replaces YouTube's box (tiling on, the setting on). */
+  /** Shown while the top bar is (tiling on, Settings → Top bar and Search on); `/` works only then. */
   show(on: boolean): void;
   dispose(): void;
 };
@@ -41,11 +41,9 @@ export function createFindButton(open: () => void): FindButton {
     show(next) {
       on = next;
       el.hidden = !on;
-      document.documentElement.toggleAttribute('ytenrich-own-search', on);
     },
     dispose() {
       window.removeEventListener('keydown', onKey, true);
-      document.documentElement.removeAttribute('ytenrich-own-search');
       el.remove();
     },
   };

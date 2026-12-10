@@ -20,7 +20,7 @@ const common = {
     {
       matches: [youtube],
       js: ['content.js'],
-      css: ['wm.css', 'youtube.css'],
+      css: ['wm.css', 'youtube.css', 'topbar.css'],
       run_at: 'document_start',
     },
     {

@@ -1,7 +1,7 @@
 // Native fullscreen controls and the real Settings opt-out, used only by the live mode smoke.
 import assert from 'node:assert/strict';
 import type { Page, Worker } from 'playwright';
-import { rect } from './smoke-lib.ts';
+import { homeLogo, rect } from './smoke-lib.ts';
 import { assertStopped } from './smoke-session-lib.ts';
 import type { createModeProof } from './smoke-session-modes-lib.ts';
 
@@ -133,7 +133,7 @@ export async function disableThroughSettings(page: Page, sw: Worker) {
     return (data.settings as { sessionPlayback?: boolean })?.sessionPlayback;
   });
   assert.equal(stored, false, 'The checkbox persisted the opt-out');
-  await page.locator('ytd-masthead a#logo').click();
+  await homeLogo(page).click();
   await page.waitForURL((url) => url.pathname === '/');
   await normalHome(page);
   assert.equal(

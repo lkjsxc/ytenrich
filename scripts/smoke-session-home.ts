@@ -1,6 +1,7 @@
 // Home ends browsing: the video stops and waits in Home's Continue tile, which resumes it where it was left.
 import assert from 'node:assert/strict';
 import type { Page, Worker } from 'playwright';
+import { homeLogo } from './smoke-lib.ts';
 import { assertStopped, readyVideo } from './smoke-session-lib.ts';
 
 const RESUME_FROM = 60;
@@ -21,7 +22,7 @@ export async function goHomeAndResume(
   }, RESUME_FROM);
   await media.dispose();
   await page.waitForTimeout(2000); // past resume.ts's settle time after the page change
-  await page.locator('ytd-masthead a#logo').click();
+  await homeLogo(page).click();
   await page.waitForURL((url) => url.pathname === '/');
   await assertStopped(page);
   await page.locator('ytenrich-root .tab.active[data-view=home]').waitFor();
@@ -62,7 +63,7 @@ export async function goHomeAndResume(
   await page.evaluate(() =>
     document.querySelector<HTMLVideoElement>('#movie_player video')?.pause(),
   );
-  await page.locator('ytd-masthead a#logo').click();
+  await homeLogo(page).click();
   await page.waitForURL((url) => url.pathname === '/');
   // Continue may still hold other unfinished videos (the session smoke leaves the one it picked), so wait for the
   // list to render, then for this video's card to go; the empty-state footer only shows when nothing is left.

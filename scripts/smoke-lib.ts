@@ -149,8 +149,8 @@ export const cardsShown = (page: Page, tab: string): Promise<number> =>
     .then((h) => h.jsonValue() as Promise<number>)
     .catch(() => 0);
 
-/** Searches as a person does: the masthead's Search button (YouTube's box hides behind it), then the Search tab's
- * field and Enter; YouTube's own box where the Search tab is off (tiling or Settings → Search: Search tab). */
+/** Searches as a person does: the top bar's Search button (YouTube's masthead hides behind the bar), then the Search tab's
+ * field and Enter; YouTube's own box where the bar is off (tiling or Settings → Top bar and Search). */
 export async function searchFor(page: Page, text: string): Promise<void> {
   const own = page.locator('ytenrich-find:not([hidden]) button');
   if (await own.count()) await own.click();
@@ -160,3 +160,13 @@ export async function searchFor(page: Page, text: string): Promise<void> {
   await field.fill(text);
   await field.press('Enter');
 }
+
+/** The logo a person sees: ytenrich's top bar's, else YouTube's own (the bar is off). */
+export const homeLogo = (page: Page) =>
+  page
+    .locator('ytenrich-topbar .logo, ytd-masthead:visible ytd-topbar-logo-renderer a#logo')
+    .first();
+
+/** The ☰ a person sees: ytenrich's top bar's, else YouTube's own. */
+export const guideButton = (page: Page) =>
+  page.locator('ytenrich-topbar .guide, ytd-masthead:visible #guide-button').first();

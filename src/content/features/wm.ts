@@ -10,6 +10,8 @@ import { createProjector } from '../../wm/projector.ts';
 import { parseActive } from '../../wm/spaces.ts';
 import { createSpacesBar } from '../../wm/spaces-bar.ts';
 import { createWmStore } from '../../wm/store.ts';
+import { createTopBar } from '../../wm/topbar.ts';
+import { goHome } from '../../youtube/goto.ts';
 import { placeInMasthead } from '../../youtube/masthead.ts';
 import { SITE } from '../../youtube/site.ts';
 import { isFullscreen, liveSlots } from '../../youtube/slots.ts';
@@ -35,8 +37,15 @@ export const wm: Feature = {
       update();
     };
     const bar = createSpacesBar(pick);
-    // youtube.com only: YouTube Music keeps its own box.
+    // youtube.com only: YouTube Music keeps its own bar and box.
     const find = SITE === 'youtube' ? createFindButton(() => ctl?.search()) : undefined;
+    const top = SITE === 'youtube' ? createTopBar(goHome) : undefined;
+    let own = false; // ytenrich's top bar in place of YouTube's masthead
+    /** The chips sit in ytenrich's bar, else in YouTube's masthead (`placeInMasthead` acts while they are out). */
+    const place = (): void => {
+      if (own) top?.sync();
+      else placeInMasthead(bar.el);
+    };
 
     function update(): void {
       if (!ready) return;
@@ -44,16 +53,17 @@ export const wm: Feature = {
       const family = on ? (rt.playback.kept.get() ? 'watch' : familyOf(rt.page.get().kind)) : null;
       const n = family ? active(family) : 0;
       document.documentElement.toggleAttribute('ytenrich-wm', family !== null);
+      own = Boolean(family && find && top && rt.settings.get().ownSearch);
+      if (find && top) top.show(own, bar.el, find.el); // before the controller measures the room above it
       if (ctl && (ctl.family !== family || shown !== n)) ctl.dispose(), (ctl = undefined);
       // The next controller takes the projected elements over in the same task, before a frame is drawn.
       if (family && !ctl)
         ctl = createWmController(rt, family, store.space(family, (shown = n)), projector);
       else ctl?.refresh();
       if (!family) projector.release();
-      placeInMasthead(bar.el);
+      place();
       bar.show(n);
-      if (find && !find.el.isConnected && bar.el.isConnected) bar.el.after(find.el);
-      find?.show(Boolean(family && rt.settings.get().ownSearch));
+      find?.show(own);
     }
     const onKey = (e: KeyboardEvent): void => {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
@@ -71,8 +81,7 @@ export const wm: Feature = {
     d.add(rt.playback.kept.subscribe(update));
     d.add(
       rt.scanner.onTick(() => {
-        placeInMasthead(bar.el); // the masthead and player container can render after navigation completion
-        if (find && !find.el.isConnected && bar.el.isConnected) bar.el.after(find.el);
+        place(); // the masthead and player container can render after navigation completion
         projector.reconcile();
       }),
     );
@@ -87,6 +96,7 @@ export const wm: Feature = {
       store.dispose();
       bar.dispose();
       find?.dispose();
+      top?.dispose();
     });
     return d.dispose;
   },

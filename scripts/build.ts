@@ -76,7 +76,7 @@ const statics = async (): Promise<void> => {
   const manifest = { ...base, version, action: { ...base.action, default_title: title } };
   writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 1));
   cpSync('src/_locales', `${out}/_locales`, { recursive: true });
-  for (const css of ['wm.css', 'youtube.css', 'music.css'])
+  for (const css of ['wm.css', 'youtube.css', 'topbar.css', 'music.css'])
     copyFileSync(`src/youtube/${css}`, `${out}/${css}`);
   copyFileSync('src/pages/options/options.html', `${out}/options.html`);
   for (const file of ['LICENSE', 'NOTICE']) copyFileSync(file, `${out}/${file}`);

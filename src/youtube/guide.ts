@@ -39,9 +39,10 @@ export function wakeGuide(): Promise<boolean> {
   return waking;
 }
 
-/** Intercepts user clicks on the masthead hamburger (our own synthetic clicks pass through). */
+/** Intercepts user clicks on the masthead hamburger and on the top bar's (`wm/topbar.ts`); our own synthetic clicks
+ * pass through. */
 export function onGuideButton(fn: () => void): () => void {
-  const hamburger = SITE === 'music' ? MUSIC_GUIDE_BUTTON : GUIDE_BUTTON;
+  const hamburger = `${SITE === 'music' ? MUSIC_GUIDE_BUTTON : GUIDE_BUTTON}, [ytenrich-guide]`;
   const listener = (e: MouseEvent): void => {
     if (!e.isTrusted || !(e.target as Element | null)?.closest?.(hamburger)) return;
     e.preventDefault();

@@ -20,7 +20,7 @@ export function welcome(settings: Signal<Settings>): HTMLElement {
       h(
         'li',
         null,
-        'Every YouTube page becomes a tiling layout, with nine workspaces switched from the masthead.',
+        'Every YouTube page becomes a tiling layout, with nine workspaces switched from the top bar.',
       ),
       h('li', null, 'Drag tabs to split, join or reorder panes. ☰ shows the Guide as a tile.'),
       h(

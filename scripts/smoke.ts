@@ -2,7 +2,7 @@
 // Not a canonical gate (network/YouTube dependent). Usage: node scripts/smoke.ts [videoId]
 import * as L from '../src/wm/layout.ts';
 import { watchPreset } from '../src/wm/presets.ts';
-import { launch } from './smoke-lib.ts';
+import { guideButton, launch } from './smoke-lib.ts';
 
 const video = process.argv[2] ?? 'dQw4w9WgXcQ';
 const { ctx, page, sw, errors } = await launch({ statsEnabled: true });
@@ -102,7 +102,7 @@ const afterNav = await page.evaluate(() => ({
 await page.screenshot({ path: 'tmp/smoke-nav.png' });
 const statsLive = { before: impBefore, after: await impressions() };
 // Hamburger toggles a Guide tile on the far left (no overlay drawer while tiling).
-await page.click('ytd-masthead #guide-button');
+await guideButton(page).click();
 await page.waitForTimeout(2500);
 const guide = await page.evaluate(() => {
   const sh = document.querySelector('ytenrich-root')?.shadowRoot;
@@ -118,7 +118,7 @@ const guide = await page.evaluate(() => {
   };
 });
 await page.screenshot({ path: 'tmp/smoke-guide.png' });
-await page.click('ytd-masthead #guide-button');
+await guideButton(page).click();
 await page.waitForTimeout(600);
 // Reorder: drop the Log tab onto the left half of the Videos tab.
 const strip = () =>

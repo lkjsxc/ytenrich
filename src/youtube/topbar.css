@@ -1,0 +1,41 @@
+/* youtube.com, after youtube.css: ytenrich's top bar and its Search button (wm/topbar.ts, wm/find-button.ts). */
+/* ytenrich's top bar (wm/topbar.ts) in place of YouTube's masthead, 38px like lava89's. The masthead stays in the page
+   unseen: the bar presses its controls (youtube/masthead-actions.ts) and a search still goes through its box (goto.ts).
+   YouTube's --yt-spec-* colours are not defined up here, so the bar is themed by html[dark], as the chips are. */
+html[ytenrich-topbar] #masthead-container { display: none !important; }
+ytenrich-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 2020; display: flex; align-items: center; gap: 2px; height: 38px; box-sizing: border-box; padding: 0 8px 0 4px; border-bottom: 1px solid rgba(0, 0, 0, 0.1); background: #fff; color: #0f0f0f; font: 400 14px Roboto, Arial, sans-serif; }
+html[dark] ytenrich-topbar { border-bottom-color: rgba(255, 255, 255, 0.12); background: #0f0f0f; color: #f1f1f1; }
+ytenrich-topbar .gap { flex: 1 1 0; min-width: 8px; }
+ytenrich-topbar .end { flex: none; display: flex; align-items: center; gap: 4px; }
+ytenrich-topbar :is(.guide, .act) { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: inherit; font: 500 14px Roboto, Arial, sans-serif; cursor: pointer; }
+ytenrich-topbar :is(.guide, .act):hover { background: rgba(128, 128, 128, 0.15); }
+ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline: 2px solid #065fd4; outline-offset: 1px; }
+ytenrich-topbar .guide svg { width: 20px; height: 20px; }
+ytenrich-topbar .act svg { width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
+ytenrich-topbar .act.wide { padding: 0 12px 0 8px; background: rgba(128, 128, 128, 0.12); }
+ytenrich-topbar .act.wide:hover { background: rgba(128, 128, 128, 0.24); }
+ytenrich-topbar .act.avatar img { width: 26px; height: 26px; border-radius: 50%; }
+ytenrich-topbar .count { position: absolute; top: 0; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #cc0000; color: #fff; font: 500 11px/16px Roboto, Arial, sans-serif; }
+ytenrich-topbar .signin { flex: none; display: inline-flex; align-items: center; height: 28px; margin-left: 4px; padding: 0 14px; border-radius: 14px; background: #065fd4; color: #fff; font-weight: 500; text-decoration: none; white-space: nowrap; }
+html[dark] ytenrich-topbar .signin { background: #3ea6ff; color: #0f0f0f; }
+/* The logo is YouTube's own drawing; on a narrow window only its mark shows. */
+ytenrich-topbar .logo { flex: none; display: flex; align-items: center; height: 32px; margin-left: 2px; padding: 0 6px; overflow: hidden; border-radius: 8px; color: inherit; }
+ytenrich-topbar .logo svg { flex: none; width: 80px; height: 17px; fill: currentColor; }
+@media (max-width: 640px) { ytenrich-topbar .logo { width: 25px; padding-right: 0; } }
+/* As in lava89, the chips keep their room on a narrow window; Search gives it up first, down to its glyph. */
+ytenrich-topbar ytenrich-spaces { flex-shrink: 1; height: 28px; margin: 0 6px 0 8px; }
+ytenrich-topbar ytenrich-find { flex-shrink: 1000; }
+ytenrich-topbar ytenrich-spaces button { flex-basis: 28px; width: 28px; border-radius: 6px; font-size: 13px; }
+/* A menu opened from the bar shows under the button pressed, not where YouTube would put it (the window's centre). */
+html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown { top: var(--ytenrich-pop-top) !important; left: auto !important; right: var(--ytenrich-pop-right) !important; }
+ytenrich-find { display: flex; flex: 0 1 360px; min-width: 32px; margin-left: 4px; align-items: center; container-type: inline-size; }
+ytenrich-find[hidden] { display: none; }
+ytenrich-find button { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; padding: 0 10px 0 12px; border: 1px solid rgba(0, 0, 0, 0.16); border-radius: 15px; background: transparent; color: #606060; font: 400 14px Roboto, Arial, sans-serif; cursor: pointer; }
+html[dark] ytenrich-find button { border-color: rgba(255, 255, 255, 0.2); color: #aaa; }
+ytenrich-find button:hover { background: rgba(128, 128, 128, 0.12); }
+ytenrich-find button:focus-visible { outline: 2px solid #065fd4; outline-offset: 1px; }
+ytenrich-find .glyph { flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='5'/%3E%3Cpath d='M10.6 10.6 15 15'/%3E%3C/svg%3E"); }
+ytenrich-find .label { flex: 1 1 auto; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+/* The key that does the same, as a quiet keycap at the end. */
+ytenrich-find button::after { content: "/"; flex: none; min-width: 8px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; line-height: 16px; text-align: center; opacity: 0.55; }
+@container (max-width: 120px) { ytenrich-find .label, ytenrich-find button::after { display: none; } ytenrich-find button { justify-content: center; padding: 0; } }

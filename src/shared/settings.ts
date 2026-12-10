@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS = {
   wmEnabled: true,
   sessionPlayback: true, // youtube.com keeps the current video while its page tile changes
   endedRecommendations: true,
-  ownSearch: true, // youtube.com: ytenrich's Search tab instead of YouTube's search box at the top
+  ownSearch: true, // youtube.com: ytenrich's top bar and Search tab instead of YouTube's masthead and search box
   searchForYou: true, // search results in your order and Recommended's cards; off = YouTube's page as is
   hideMode: 'off' as HideMode,
   hideThreshold: 5,
@@ -120,8 +120,8 @@ const SCHEMA: readonly SettingField[] = [
   ),
   field(
     'ownSearch',
-    'Search: Search tab',
-    'Search from ytenrich’s Search tab (the Search button at the top, or /), with your recent searches and suggestions as you type. Off brings back YouTube’s own search box.',
+    'Top bar and Search',
+    'A slim top bar of ytenrich’s in place of YouTube’s: the guide, Home, workspaces, Search (or /) with your recent searches and suggestions as you type, and YouTube’s own Create, notifications and account menus. Off brings back YouTube’s top bar and search box.',
     BOOL,
   ),
   field(
