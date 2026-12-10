@@ -5,37 +5,37 @@ import { h } from '../shared/h.ts';
 import { patchSettings } from '../shared/settings.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { tabQuery } from '../wm/routes.ts';
-import { searchYouTube } from '../youtube/masthead.ts';
+import { goSearch } from '../youtube/goto.ts';
 import type { ViewEnv } from './registry.ts';
 import { createSearchView } from './search-cards.ts';
 import { onResults, resultsOf } from './search-snapshot.ts';
+import { mountSearchStart } from './search-start.ts';
 
 /** The tab id of an instance (`<family>:<tab>`). */
 const tabOf = (instance: string): string => instance.slice(instance.indexOf(':') + 1);
 
 export function mountSearchTab(el: HTMLElement, env: ViewEnv): Disposer {
   const query = tabQuery(tabOf(env.instance));
+  if (!query) return mountSearchStart(el, env); // Search itself: where a search starts
   const view = createSearchView(
     env,
     {
       setMode: (on) => void patchSettings({ searchForYou: on }),
-      search: (text) => void searchYouTube(text),
+      search: (text) => void goSearch(text),
       filters: () => undefined,
     },
     true,
   );
   const load = h(
     'button',
-    { type: 'button', class: 'chip', onclick: () => void searchYouTube(query) },
+    { type: 'button', class: 'chip', onclick: () => void goSearch(query) },
     'Show results',
   );
   const none = h(
     'p',
     { class: 'muted sstate' },
-    query
-      ? 'The results of this search show here once it runs again. '
-      : 'Type what to search for.',
-    query ? load : null,
+    'The results of this search show here once it runs again. ',
+    load,
   );
   el.replaceChildren(h('div', { class: 'search' }, view.el, none));
   const paint = (): void => {

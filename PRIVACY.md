@@ -16,7 +16,9 @@ ytenrich is a browser extension for `www.youtube.com` and `music.youtube.com`. O
 - daily totals: recommendations shown (also by page kind, by hour of day, and how many were new, repeats or Shorts), videos opened, videos dismissed, and recommendations hidden by ytenrich;
 - per-channel totals, keyed by channel name: recommendations shown, distinct videos, opens and dismissals, and the address of the channel's avatar image when a recommendation showed one.
 
-ytenrich uses this record only to show your statistics, to build and order the Recommended view and to order YouTube's search results for you (from the channels and title words of what you open, pass over or dismiss; a search query is read from the page address while the results are on screen), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not keep a history of your searches, and it does not record comments or your YouTube account details.
+ytenrich uses this record only to show your statistics, to build and order the Recommended view and to order YouTube's search results for you (from the channels and title words of what you open, pass over or dismiss; a search query is read from the page address while the results are on screen), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not record comments or your YouTube account details.
+
+While stats are on, ytenrich also keeps your **recent searches** (the last 30 queries of YouTube's results pages, newest first) so the Search tab can list them and suggest them as you type. The Search tab removes one (×) or all of them (Clear); Clear statistics removes them too.
 
 ytenrich also stores your **settings**, **pane layouts** and each tab's small display choices (for example, whether a Recommended tab lists videos or Shorts). A **search tab** you keep open is part of the layout, so its query is stored with it, together with the last results it showed (up to 24 open search tabs, at most 100 results each: the video and channel links and the same details as the record above), so the tab still shows them after a reload. Closing the tab removes its query, and its results at the next page load; Clear statistics removes the stored results.
 
@@ -35,7 +37,8 @@ Everything is stored in your browser profile, in the extension's local storage a
 
 ## Network requests
 
-ytenrich makes no network requests of its own except images, which you can turn off:
+ytenrich makes no network requests of its own except these two:
+- **Search suggestions (Chrome and other Chromium browsers only).** While you type in the Search tab, ytenrich asks YouTube for its search suggestions for the typed text, as YouTube's own search box does: one request to `www.youtube.com/complete/search` with the text, the page's language and region, sent with your YouTube cookies like YouTube's own request. Nothing is sent before you type, and the text goes only to YouTube. The Firefox version does not include this; there the Search tab suggests only your recent searches and channels.
 - **Images (Chrome and other Chromium browsers only; on by default, turned off in Settings).** While images are on, the Stats, History and Recommended views and the For you search results load thumbnails from YouTube's image server (`i.ytimg.com`) Music covers from Google's image server (`lh3.googleusercontent.com`), and channel avatars from its avatar server (`yt3.ggpht.com` or `yt3.googleusercontent.com`) over HTTPS. A thumbnail request contains a video ID; an avatar request contains the avatar's address. Requests are sent without cookies and without a referrer. The image server receives ordinary connection information, such as your IP address. The Firefox version does not include this option.
 
 ## Actions on YouTube

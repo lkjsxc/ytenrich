@@ -38,3 +38,26 @@
   .hpart .rcard:not(.tall) b { font-size: 14px; }
   .hpart .rcard:not(.tall) { font-size: 12.5px; }
 }
+/* Search (views/search-start.ts): the field first, as lava89's search tab opens, then one list: recent searches, or
+   while typing the matching recent ones, your channels and YouTube's suggestions. The row the arrows or the pointer
+   are on is tinted; a recent row offers × there. */
+.sstart { max-width: 720px; }
+.sstart .sbar { padding-bottom: 8px; }
+.sstart .sbox { flex: 1 1 auto; }
+.slist { display: flex; flex-direction: column; }
+.shead { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 0 2px; padding: 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.slink { padding: 2px 4px; border: 0; border-radius: 4px; background: none; color: var(--accent); font: inherit; font-weight: 400; cursor: pointer; }
+.slink:hover { background: var(--hover); }
+.srow { display: flex; align-items: center; border-radius: 6px; }
+.srow.at, .srow:hover { background: var(--hover); }
+.sgo { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; height: 34px; padding: 0 10px; border: 0; background: none; color: var(--fg); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.stext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sfrom { flex: none; margin-left: auto; color: var(--muted); font-size: 12px; }
+.skind { flex: none; width: 14px; height: 14px; background: var(--muted); -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='5'/%3E%3Cpath d='M10.6 10.6 15 15'/%3E%3C/svg%3E"); }
+.srow.recent .skind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 4.6V8l2.4 1.6'/%3E%3C/svg%3E"); }
+.srow.channel .skind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='5.6' r='2.9'/%3E%3Cpath d='M2.6 14.6c.8-2.9 2.8-4.3 5.4-4.3s4.6 1.4 5.4 4.3'/%3E%3C/svg%3E"); }
+.sx { display: inline-flex; flex: none; width: 26px; height: 26px; margin-right: 4px; padding: 5px; box-sizing: border-box; border: 0; border-radius: 50%; background: none; color: var(--muted); opacity: 0; cursor: pointer; }
+.srow.at .sx, .srow:hover .sx, .sx:focus-visible { opacity: 1; }
+.sx:hover, .sx:focus-visible { background: var(--raised); color: var(--fg); outline: none; }
+.sx svg { width: 100%; height: 100%; }
+.sstart > .sstate { padding: 16px 10px; text-align: left; }

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as L from '../src/wm/layout.ts';
 import { watchPreset } from '../src/wm/presets.ts';
-import { mainPane, routeLayout, routeTab, searchTab, tabQuery } from '../src/wm/routes.ts';
+import {
+  mainPane,
+  routeLayout,
+  routeTab,
+  searchStartLayout,
+  searchTab,
+  tabQuery,
+} from '../src/wm/routes.ts';
 
 const shape = (n: L.LayoutNode): unknown =>
   n.type === 'pane' ? `${n.tabs.join('|')}>${n.active}` : { [n.dir]: n.children.map(shape) };
@@ -23,7 +30,7 @@ describe('route tabs', () => {
     const watch = go(search, 'watch');
     const again = go(go(watch, 'search', 'jazz'), 'home');
     expect(shape(L.panes(again)[0]!)).toBe(
-      `home|player|${searchTab('lofi')}|${searchTab('jazz')}>home`,
+      `home|search|player|${searchTab('lofi')}|${searchTab('jazz')}>home`,
     );
     expect(L.paneOfView(watch, 'player')?.active).toBe('player');
     expect(JSON.stringify(again).match(/"sizes":\[[^\]]*\]/g)).toEqual(sizes);
@@ -72,5 +79,34 @@ describe('route tabs', () => {
     // A layout with the player alone has nowhere beside it: the main pane.
     const alone = play(L.pane(['player']), 'search', 'lofi');
     expect(L.views(alone)).toEqual(['player', searchTab('lofi')]);
+  });
+  it('Search comes forward where it is, else joins the main pane right after Home', () => {
+    const start = watchPreset(1600);
+    const moved = L.moveView(start, 'search', L.paneOfView(start, 'stats')!.id, 'center');
+    const front = searchStartLayout(L.activate(moved, 'stats'));
+    expect(L.paneOfView(front, 'search')?.active).toBe('search');
+    expect(L.panes(front).map((p) => p.id)).toEqual(L.panes(moved).map((p) => p.id));
+    // A layout saved before Search existed: it joins Home's pane after Home, in front.
+    const old = L.split('row', [L.pane(['home', 'player', 'page']), L.pane(['stats'])]);
+    expect(shape(searchStartLayout(old))).toEqual({
+      row: ['home|search|player|page>search', 'stats>stats'],
+    });
+    const bare = L.split('row', [L.pane(['history']), L.pane(['stats', 'log'])], [0.3, 0.7]);
+    expect(shape(searchStartLayout(bare))).toEqual({
+      row: ['history>history', 'stats|log|search>search'],
+    });
+  });
+  it('while a video plays, Search never covers it: it moves beside the player and stays', () => {
+    const start = go(watchPreset(1600), 'watch');
+    const side = searchStartLayout(start, true);
+    expect(L.paneOfView(side, 'player')?.active).toBe('player');
+    expect(L.paneOfView(side, 'player')?.tabs).not.toContain('search');
+    expect(L.paneOfView(side, 'search')?.active).toBe('search');
+    // Searching from there opens the results beside it, in the same pane.
+    const results = routeLayout(side, { kind: 'search', query: 'lofi' }, true);
+    expect(L.paneOfView(results, searchTab('lofi'))?.id).toBe(L.paneOfView(side, 'search')?.id);
+    // Already beside the player, it only comes forward.
+    const again = searchStartLayout(L.activate(results, 'recommended'), true);
+    expect(L.paneOfView(again, 'search')?.id).toBe(L.paneOfView(side, 'search')?.id);
   });
 });

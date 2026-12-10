@@ -6,7 +6,7 @@
 import { h } from '../shared/h.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { dropViewState } from '../shared/view-state.ts';
-import { searchYouTube } from '../youtube/masthead.ts';
+import { goSearch } from '../youtube/goto.ts';
 import { mountContinue } from './continue.ts';
 import { recoSpec } from './reco-spec.ts';
 import { mountRecommended } from './recommended.ts';
@@ -22,7 +22,7 @@ function firstRun(env: ViewEnv): HTMLElement {
     onkeydown: (e) => {
       const ev = e as KeyboardEvent;
       const text = field.value.trim();
-      if (ev.key === 'Enter' && !ev.isComposing && text) ev.preventDefault(), searchYouTube(text);
+      if (ev.key === 'Enter' && !ev.isComposing && text) ev.preventDefault(), goSearch(text);
     },
   });
   return h(

@@ -1,7 +1,7 @@
 // The controller's keys and tile menu, as lava89 has them: the Alt+Shift keys (wm-keys.ts), Back and Forward of the
 // current tile's tab (tab-history.ts), tab search (tab-search.ts) over the current tile, and the tile menu.
 import { kindOf, type ViewDef } from '../views/registry.ts';
-import { searchYouTube } from '../youtube/masthead.ts';
+import { goSearch } from '../youtube/goto.ts';
 import type { Choice } from './launcher.ts';
 import * as L from './layout.ts';
 import { openMenu } from './menus.ts';
@@ -41,7 +41,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       native: !v.mount,
       open: open.has(v.id),
     });
-    return d.views.filter((v) => v.id !== 'search').map(choice); // a search tab opens by searching
+    return d.views.map(choice);
   };
   const bySlot = (el: Element): L.ViewId | undefined => {
     const slot = el.closest('[ytenrich-slot]');
@@ -66,7 +66,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
         d.focus(tab);
       },
       open: (kind) => d.open(p, kind),
-      search: (text) => void searchYouTube(text),
+      search: (text) => void goSearch(text),
     });
   const keys = mountWmKeys({
     root: d.root,

@@ -13,8 +13,8 @@ export function familyOf(kind: PageKind, site = SITE): WmFamily {
   return kind === 'shorts' ? 'shorts' : 'watch';
 }
 
-/** The main tile: Home and the video; search tabs and Page join it as the address asks for them. */
-const MAIN = ['home', 'player'];
+/** The main tile: Home, Search and the video; search tabs and Page join it as the address asks for them. */
+const MAIN = ['home', 'search', 'player'];
 /** Below this width the default is two rows: the main tile over one pane with every other tab. */
 export const NARROW = 760;
 

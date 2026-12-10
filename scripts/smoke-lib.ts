@@ -33,7 +33,7 @@ const desktopUa = (exe: string): string => {
 };
 
 export async function launch(settings: Record<string, unknown> = {}, opts: LaunchOpts = {}) {
-  const ext = resolve('dist');
+  const ext = resolve(process.env.YTE_DIST ?? 'dist'); // YTE_DIST: another build (a release's, for before/after)
   // Use full Chromium so Playwright loads the unpacked extension in headless mode.
   const bundled = chromium.executablePath();
   const exe = process.env.YTE_CHROME ?? (existsSync(bundled) ? bundled : cached());
@@ -148,3 +148,15 @@ export const cardsShown = (page: Page, tab: string): Promise<number> =>
     )
     .then((h) => h.jsonValue() as Promise<number>)
     .catch(() => 0);
+
+/** Searches as a person does: the masthead's Search button (YouTube's box hides behind it), then the Search tab's
+ * field and Enter; YouTube's own box where the Search tab is off (tiling or Settings → Search: Search tab). */
+export async function searchFor(page: Page, text: string): Promise<void> {
+  const own = page.locator('ytenrich-find:not([hidden]) button');
+  if (await own.count()) await own.click();
+  const field = (await own.count())
+    ? page.locator('.sstart input.squery')
+    : page.locator('ytd-masthead input[name=search_query]');
+  await field.fill(text);
+  await field.press('Enter');
+}

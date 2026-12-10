@@ -2,7 +2,7 @@
 // their own addresses over what other tabs showed in between, by Alt+←/→ and the mouse's side buttons; the toolbar's
 // Back keeps the browser's order; own views leave the keys to the browser.
 import assert from 'node:assert/strict';
-import { launch, tabCenter, tabs } from './smoke-lib.ts';
+import { launch, searchFor, tabCenter, tabs } from './smoke-lib.ts';
 
 const { ctx, page, errors } = await launch();
 const path = (): string => {
@@ -33,11 +33,7 @@ try {
   await settle(6000);
   await page.goto('https://www.youtube.com/@Google', { waitUntil: 'domcontentloaded' });
   await settle(6000);
-  await page.fill(
-    'ytd-masthead input.ytSearchboxComponentInput, ytd-masthead input#search',
-    'lofi',
-  );
-  await page.keyboard.press('Enter');
+  await searchFor(page, 'lofi');
   await page.waitForURL((u) => u.pathname === '/results');
   await settle();
   await page.locator('ytenrich-search .rcard:not(.tall):visible').first().click();

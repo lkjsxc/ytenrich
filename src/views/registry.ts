@@ -102,8 +102,8 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'search',
     title: 'Search',
-    hint: 'One tab per search: YouTube’s results for you, kept until you close the tab',
-    families: W,
+    hint: 'Where a search starts: your recent searches, your channels and YouTube’s suggestions as you type. Each search opens its results in a tab of its own, kept until you close it',
+    families: YT,
     mount: mountSearchTab,
   },
   {

@@ -14,8 +14,13 @@ const click = (selector: string): boolean => {
 /** Home: the masthead's logo link. */
 export const goHome = (): boolean => click(HOME_LINK);
 
-/** A search's results, typed into YouTube's own box. */
-export const goSearch = (query: string): boolean => searchYouTube(query);
+/** A search's results, typed into YouTube's own box (hidden or not); without the box (not rendered yet), a page load
+ * of the results. */
+export const goSearch = (query: string): boolean => {
+  if (searchYouTube(query)) return true;
+  location.assign(`/results?search_query=${encodeURIComponent(query)}`);
+  return true;
+};
 
 /** The kept video back on its watch page (the miniplayer's own expand), else `href` through the router. */
 export const goWatch = (href: string | undefined): boolean =>

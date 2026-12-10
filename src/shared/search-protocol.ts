@@ -25,5 +25,11 @@ export const RESULTS_PREFIX = 'results:';
 
 export async function clearSearchResults(): Promise<void> {
   const all = await chrome.storage.local.get(null);
-  await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith(RESULTS_PREFIX)));
+  await chrome.storage.local.remove([
+    ...Object.keys(all).filter((k) => k.startsWith(RESULTS_PREFIX)),
+    SEARCHES_KEY,
+  ]);
 }
+
+/** The searches made on this device, newest first (`views/search-recent.ts`); Clear statistics removes them. */
+export const SEARCHES_KEY = 'searches';

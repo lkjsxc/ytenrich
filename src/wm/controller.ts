@@ -16,12 +16,13 @@ import type { Projector } from './projector.ts';
 import { type Rendered, renderLayout } from './render.ts';
 import { startResize } from './resize.ts';
 import { createRouteNav, slotEntries } from './route-nav.ts';
-import { tabQuery } from './routes.ts';
+import { searchStartLayout, tabQuery } from './routes.ts';
 import type { Space } from './spaces.ts';
 import { revealActive } from './strip.ts';
 import { startTabDrag } from './tab-drag.ts';
 
-export type Wm = { readonly family: WmFamily; refresh(): void; dispose(): void };
+/** `search`: the Search tab in front, its field focused (the masthead's Search button, `/`). */
+export type Wm = { readonly family: WmFamily; refresh(): void; search(): void; dispose(): void };
 
 /** The shared projector lets the next workspace take over native elements without releasing them for a frame. */
 export function createWmController(
@@ -51,6 +52,7 @@ export function createWmController(
   let pageAt: string | undefined; // the tab holding the page in the last render
   let disposed = false;
 
+  const video = (): boolean => rt.page.get().kind === 'watch' || Boolean(rt.playback.kept.get()); // on screen
   const set = (next: L.LayoutNode | null, save = true): void => {
     const closing =
       family === 'watch' &&
@@ -87,7 +89,7 @@ export function createWmController(
       startTabDrag(e, tab, ctx.title(view), {
         panes: rendered?.panes ?? new Map(),
         layer: host.layer,
-        onClick: () => (set(L.activate(root, view)), nav?.go(view)),
+        onClick: () => (set(L.activate(root, view)), nav?.go(view), own.focus(view)),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
@@ -183,13 +185,11 @@ export function createWmController(
       playing();
       projector.refresh();
     },
+    search: () => (set(searchStartLayout(root, video())), own.focus('search')),
     dispose() {
       disposed = true;
-      offStore();
-      offNative();
+      for (const off of [offStore, offNative, offLook, offPage]) off();
       optional.dispose();
-      offLook();
-      offPage();
       nav?.dispose();
       keys.dispose();
       own.dispose();

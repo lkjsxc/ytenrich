@@ -4,12 +4,14 @@ import { spacesKey } from '../../shared/layout-store.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import type { WmFamily } from '../../shared/types.ts';
 import { createWmController, type Wm } from '../../wm/controller.ts';
+import { createFindButton } from '../../wm/find-button.ts';
 import { familyOf } from '../../wm/presets.ts';
 import { createProjector } from '../../wm/projector.ts';
 import { parseActive } from '../../wm/spaces.ts';
 import { createSpacesBar } from '../../wm/spaces-bar.ts';
 import { createWmStore } from '../../wm/store.ts';
 import { placeInMasthead } from '../../youtube/masthead.ts';
+import { SITE } from '../../youtube/site.ts';
 import { isFullscreen, liveSlots } from '../../youtube/slots.ts';
 import type { Feature } from '../features.ts';
 
@@ -33,6 +35,8 @@ export const wm: Feature = {
       update();
     };
     const bar = createSpacesBar(pick);
+    // youtube.com only: YouTube Music keeps its own box.
+    const find = SITE === 'youtube' ? createFindButton(() => ctl?.search()) : undefined;
 
     function update(): void {
       if (!ready) return;
@@ -48,6 +52,8 @@ export const wm: Feature = {
       if (!family) projector.release();
       placeInMasthead(bar.el);
       bar.show(n);
+      if (find && !find.el.isConnected && bar.el.isConnected) bar.el.after(find.el);
+      find?.show(Boolean(family && rt.settings.get().ownSearch));
     }
     const onKey = (e: KeyboardEvent): void => {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
@@ -66,6 +72,7 @@ export const wm: Feature = {
     d.add(
       rt.scanner.onTick(() => {
         placeInMasthead(bar.el); // the masthead and player container can render after navigation completion
+        if (find && !find.el.isConnected && bar.el.isConnected) bar.el.after(find.el);
         projector.reconcile();
       }),
     );
@@ -79,6 +86,7 @@ export const wm: Feature = {
       projector.dispose();
       store.dispose();
       bar.dispose();
+      find?.dispose();
     });
     return d.dispose;
   },

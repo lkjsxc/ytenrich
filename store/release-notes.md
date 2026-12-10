@@ -1,6 +1,11 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.29
+
+- Search is now ytenrich's own Search tab, in place of YouTube's search box: the Search button at the top (where the box was) or the / key opens it with the field ready. It lists your recent searches, and as you type the matching recent ones, the channels you watch and YouTube's suggestions (Chrome and Edge). Enter opens the results in their own tab as before. While a video plays, Search opens beside it instead of covering it.
+- Settings → Search: Search tab brings YouTube's own search box back.
+
 ## 0.2.28
 
 - Home's Videos are larger, YouTube-sized cards when Home has the room, and an empty Continue takes one line, so the list starts higher.

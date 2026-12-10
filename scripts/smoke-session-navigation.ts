@@ -1,6 +1,7 @@
 // Completion markers separate a native SPA route change from its reused, not-yet-updated Page element.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
+import { searchFor } from './smoke-lib.ts';
 
 export const installNavigationProof = (page: Page) =>
   page.addInitScript(() =>
@@ -19,9 +20,7 @@ export const finishNavigation = (page: Page) =>
 
 export async function nativeSearch(page: Page, query: string): Promise<void> {
   await startNavigation(page);
-  const field = page.locator('ytd-masthead input[name=search_query]');
-  await field.fill(query);
-  await field.press('Enter');
+  await searchFor(page, query);
   await page.waitForURL(
     (url) => url.pathname === '/results' && url.searchParams.get('search_query') === query,
   );

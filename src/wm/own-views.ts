@@ -74,7 +74,12 @@ export function createOwnViews(
       }
       for (const tab of titles.keys()) if (!open.has(tab)) titles.delete(tab);
     },
-    focus: (tab) => mounts.get(tab)?.launcher?.focus(),
+    // A New tab page's filter, or the field an own view marks (`data-autofocus`, Search's).
+    focus(tab) {
+      const m = mounts.get(tab);
+      if (m?.launcher) m.launcher.focus();
+      else m?.el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    },
     dispose() {
       for (const m of mounts.values()) m.dispose();
       mounts.clear();

@@ -2,7 +2,8 @@
 // channel, by YouTube's own links. Every step keeps the tiles where they are (pane ids and rects), and every search
 // keeps its tab until it is closed; the tab that shows the address comes forward and holds YouTube's page.
 import assert from 'node:assert/strict';
-import { cardsShown, launch, rect, tabCenter, tabs, tiles } from './smoke-lib.ts';
+import { cardsShown, launch, rect, searchFor, tabCenter, tabs, tiles } from './smoke-lib.ts';
+import { checkSearchStart } from './smoke-search-start.ts';
 
 const { ctx, page, sw, errors, welcome: openWelcome, installed } = await launch();
 const LOFI = 'search~q:lofi%20hip%20hop';
@@ -12,8 +13,7 @@ const geometry = async (): Promise<string> =>
   (await tiles(page)).map((t) => `${t.id}@${t.rect}`).join(' ');
 const front = async (): Promise<string[]> => (await tiles(page)).map((t) => t.active ?? '');
 const search = async (text: string): Promise<void> => {
-  await page.fill('ytd-masthead input.ytSearchboxComponentInput, ytd-masthead input#search', text);
-  await page.keyboard.press('Enter');
+  await searchFor(page, text);
   await page.waitForURL((url) => url.pathname === '/results');
   await page.waitForTimeout(6000);
 };
@@ -48,6 +48,8 @@ try {
   assert(home.front.includes('home'), 'Home comes forward on the home page');
   assert(home.tabs.split('|').includes('player'), 'Home shares its workspace with the player');
   await page.screenshot({ path: 'tmp/smoke-browse-home.png' });
+
+  await checkSearchStart(page, (await front()).length);
 
   await search('lofi hip hop');
   const results = {

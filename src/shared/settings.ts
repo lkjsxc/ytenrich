@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   wmEnabled: true,
   sessionPlayback: true, // youtube.com keeps the current video while its page tile changes
   endedRecommendations: true,
+  ownSearch: true, // youtube.com: ytenrich's Search tab instead of YouTube's search box at the top
   searchForYou: true, // search results in your order and Recommended's cards; off = YouTube's page as is
   hideMode: 'off' as HideMode,
   hideThreshold: 5,
@@ -115,6 +116,12 @@ const SCHEMA: readonly SettingField[] = [
     'endedRecommendations',
     'Recommended: At the end of a video',
     'Show recommended videos when a video finishes. Playlists continue as usual.',
+    BOOL,
+  ),
+  field(
+    'ownSearch',
+    'Search: Search tab',
+    'Search from ytenrich’s Search tab (the Search button at the top, or /), with your recent searches and suggestions as you type. Off brings back YouTube’s own search box.',
     BOOL,
   ),
   field(

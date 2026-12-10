@@ -160,3 +160,18 @@ ytd-search[ytenrich-for-you] ytd-section-list-renderer > #contents > :not(ytd-co
 /* For you puts the query in its own field, as lava89's search tab does; YouTube's chips and Filters come back
    with its ▶ (or while a filter is in use). */
 ytd-search[ytenrich-for-you]:not([ytenrich-filters]) ytd-search-header-renderer { display: none !important; }
+/* Settings → Search: Search tab (wm/find-button.ts): YouTube's search box gives its place to the Search button, which
+   brings ytenrich's Search tab forward. The box stays in the page, unseen: a search still goes through it (goto.ts). */
+html[ytenrich-wm][ytenrich-own-search] ytd-masthead #center { display: none !important; }
+html[ytenrich-wm][ytenrich-own-search] ytd-masthead #end { margin-left: auto; }
+ytenrich-find { display: flex; flex: 0 1 360px; min-width: 40px; align-items: center; container-type: inline-size; }
+ytenrich-find[hidden] { display: none; }
+ytenrich-find button { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 36px; padding: 0 12px 0 14px; border: 1px solid rgba(0, 0, 0, 0.16); border-radius: 18px; background: transparent; color: #606060; font: 400 15px Roboto, Arial, sans-serif; cursor: pointer; }
+html[dark] ytenrich-find button { border-color: rgba(255, 255, 255, 0.2); color: #aaa; }
+ytenrich-find button:hover { background: rgba(128, 128, 128, 0.12); }
+ytenrich-find button:focus-visible { outline: 2px solid #065fd4; outline-offset: 1px; }
+ytenrich-find .glyph { flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='5'/%3E%3Cpath d='M10.6 10.6 15 15'/%3E%3C/svg%3E"); }
+ytenrich-find .label { flex: 1 1 auto; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+/* The key that does the same, as a quiet keycap at the end. */
+ytenrich-find button::after { content: "/"; flex: none; min-width: 8px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; line-height: 16px; text-align: center; opacity: 0.55; }
+@container (max-width: 120px) { ytenrich-find .label, ytenrich-find button::after { display: none; } ytenrich-find button { justify-content: center; padding: 0; } }

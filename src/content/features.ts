@@ -9,6 +9,7 @@ import { musicStats } from './features/music-stats.ts';
 import { quickDismiss } from './features/quick-dismiss.ts';
 import { resume } from './features/resume.ts';
 import { search } from './features/search.ts';
+import { searches } from './features/searches.ts';
 import { shorts } from './features/shorts.ts';
 import { stats } from './features/stats.ts';
 import { wm } from './features/wm.ts';
@@ -19,6 +20,7 @@ export type Feature = { readonly id: string; start(rt: Runtime): Disposer };
 const YOUTUBE: readonly Feature[] = [
   shorts,
   search,
+  searches,
   hideOverexposed,
   stats,
   collect,
