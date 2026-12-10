@@ -7,6 +7,8 @@ import { NAV_EVENT } from './route.ts';
 const RESULTS = 'ytd-page-manager > ytd-search:not([hidden])';
 const LIST = 'ytd-section-list-renderer';
 const CONTENTS = ':scope > #contents';
+/** The filter chips and Filters, above the results column (measured live 2026-12-11: `#container > #header`). */
+const HEADER = 'ytd-search-header-renderer';
 const CHANNEL_CARDS = 'yt-official-card-view-model, ytd-channel-renderer';
 const CHANNEL_LINK = 'a[href^="/@"], a[href^="/channel/"]';
 const CHANNEL_NAME = 'ytd-channel-name #text, yt-dynamic-text-view-model';
@@ -88,8 +90,14 @@ export function onSearchNavigation(start: () => void, finish: () => void): () =>
 }
 
 /** Where ytenrich's results go: in the results column, after the filter chips and before YouTube's own list, so
- * YouTube's loader (the last item of that list) sits right below them and the next page loads as they end. */
-export function searchSlot(root: Element): { parent: Element; before: Element } | null {
+ * YouTube's loader (the last item of that list) sits right below them and the next page loads as they end. `top`
+ * (YouTube's order, only the search tab's field to show): above the chips, so the query reads first, as in For you. */
+export function searchSlot(
+  root: Element,
+  top = false,
+): { parent: Element; before: Element } | null {
+  const chips = top ? root.querySelector(HEADER) : null;
+  if (chips?.parentElement) return { parent: chips.parentElement, before: chips };
   const list = root.querySelector(LIST);
   const before = list?.querySelector(CONTENTS);
   return list && before ? { parent: list, before } : null;

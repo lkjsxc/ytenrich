@@ -1,7 +1,9 @@
 /* Search, For you (views/search-cards.ts): inside YouTube's results page, and in a search tab's kept results
    (views/search-tab.ts), after ui.css in the same shadow root. Home's parts (views/home.ts) share the file. */
 .inpage { padding: 12px 0 16px; }
-.sbar { display: flex; align-items: center; gap: 12px; padding: 0 0 12px; }
+.sbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 0 12px; }
+/* YouTube's order: only the field and the switch, right above YouTube's chips (content/search-render.ts). */
+:host([top]) .inpage { padding-bottom: 0; }
 .sbar .seg-ctl { flex: none; margin-left: auto; }
 /* lava89's search tab head: this tab's query in a 32px field with a search glyph, then Filters with the
    Recommended tabs' sliders (raised while they show). */
@@ -62,7 +64,8 @@
 .sx svg { width: 100%; height: 100%; }
 .sstart .ssug > .sstate { padding: 16px 10px; text-align: left; }
 /* A search tab's field: typing opens the same list under it, over the results, as YouTube's box drops its own. */
-.sfield { position: relative; display: flex; flex: 0 1 520px; min-width: 120px; }
+/* It grows to 520px, but wraps the controls after it onto their own line only below 240px. */
+.sfield { position: relative; display: flex; flex: 1 1 240px; max-width: 520px; min-width: 120px; }
 .sfield[hidden] { display: none; }
 .sfield > .sbox { flex: 1 1 auto; min-width: 0; }
 .sdrop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 10; max-height: min(420px, 70vh); overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }

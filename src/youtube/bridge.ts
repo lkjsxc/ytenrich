@@ -69,6 +69,54 @@ function openWatch(address: string): boolean {
   }
 }
 
+/** A channel's page by its id ('UC…'), as a video tile's channel link opens it: in place, so a kept video plays on.
+ * Measured live 2026-12-11: the router needs the id (a handle alone makes it load the page anew). */
+function openChannel(address: string): boolean {
+  if (address.length > 512) return false;
+  let url: URL;
+  try {
+    url = new URL(address, location.origin);
+  } catch {
+    return false;
+  }
+  const id = /^\/channel\/(UC[\w-]{22})$/.exec(url.pathname)?.[1];
+  const app = document.querySelector<App>('ytd-app');
+  if (url.origin !== 'https://www.youtube.com' || !id || typeof app?.onYtNavigate !== 'function')
+    return false;
+  const path = `/channel/${id}`;
+  const endpoint = {
+    commandMetadata: {
+      webCommandMetadata: {
+        url: path,
+        webPageType: 'WEB_PAGE_TYPE_CHANNEL',
+        rootVe: 3611,
+        apiUrl: '/youtubei/v1/browse',
+      },
+    },
+    browseEndpoint: { browseId: id },
+  };
+  let accepted = false;
+  const accept = (): void => {
+    accepted = true;
+  };
+  document.addEventListener('yt-navigate-start', accept);
+  document.addEventListener('yt-navigate-cache', accept);
+  try {
+    app.onYtNavigate({ detail: { endpoint } });
+    return accepted || location.pathname === path;
+  } catch {
+    return false;
+  } finally {
+    document.removeEventListener('yt-navigate-start', accept);
+    document.removeEventListener('yt-navigate-cache', accept);
+  }
+}
+document.addEventListener('ytenrich-navigate-channel', (event) => {
+  const link = event.target;
+  if (link instanceof HTMLAnchorElement && link.getAttribute('ytenrich-navigation') === 'request')
+    if (openChannel(link.href)) link.setAttribute('ytenrich-navigation', 'accepted');
+});
+
 document.addEventListener('ytenrich-navigate-watch', (event) => {
   const link = event.target;
   if (

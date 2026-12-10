@@ -2,7 +2,7 @@
 // the router, the kept video and Back keep working. Each answers whether YouTube took it.
 
 import { searchYouTube } from './masthead.ts';
-import { navigateWatch } from './open.ts';
+import { navigateChannel, navigateWatch } from './open.ts';
 import { HOME_LINK } from './selectors.ts';
 
 const click = (selector: string): boolean => {
@@ -26,3 +26,12 @@ export const goSearch = (query: string): boolean => {
 export const goWatch = (href: string | undefined): boolean =>
   click('ytd-miniplayer .ytp-miniplayer-expand-watch-page-button') ||
   Boolean(href && navigateWatch(href));
+
+/** A channel's page by its id: a link to it on the page if there is one, else through the router, else a page load. */
+export const goChannel = (id: string): boolean => {
+  const path = `/channel/${id}`;
+  if (click(`a[href="${CSS.escape(path)}"]`) || navigateChannel(`https://www.youtube.com${path}`))
+    return true;
+  location.assign(path);
+  return true;
+};

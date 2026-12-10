@@ -20,6 +20,8 @@ export type Impression = {
   readonly views?: string;
   /** Address of the channel's avatar image, when the tile shows one. */
   readonly icon?: string;
+  /** The channel's id ('UC…'), when the tile links it. */
+  readonly channelId?: string;
   /** Mixes: the video the list opens with. */
   readonly video?: string;
 };
@@ -82,8 +84,13 @@ export type ChannelStat = {
   lastSeen: number;
   /** Avatar image address ('' when no tile showed one yet). */
   icon: string;
+  /** YouTube's id of the channel ('UC…'; absent until a tile linked it), so it opens as its page. The name stays the key:
+   * two channels sharing a name share a row, and the latest id seen wins. */
+  id?: string;
 };
-export type ChannelDelta = Partial<Omit<ChannelStat, 'name' | 'lastSeen' | 'icon' | 'origin'>>;
+export type ChannelDelta = Partial<
+  Omit<ChannelStat, 'name' | 'lastSeen' | 'icon' | 'origin' | 'id'>
+>;
 /** Stats stores a backup carries, each paged by its primary key. */
 export type BaseStore = 'videos' | 'days' | 'channels' | 'opens';
 export type StoreName = BaseStore | `music-${BaseStore}`;

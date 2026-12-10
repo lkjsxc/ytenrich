@@ -5,7 +5,7 @@ import { h } from '../shared/h.ts';
 import { patchSettings } from '../shared/settings.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { tabQuery } from '../wm/routes.ts';
-import { goSearch } from '../youtube/goto.ts';
+import { goChannel, goSearch } from '../youtube/goto.ts';
 import type { ViewEnv } from './registry.ts';
 import { createSearchView } from './search-cards.ts';
 import { onResults, resultsOf } from './search-snapshot.ts';
@@ -22,6 +22,7 @@ export function mountSearchTab(el: HTMLElement, env: ViewEnv): Disposer {
     {
       setMode: (on) => void patchSettings({ searchForYou: on }),
       search: (text) => void goSearch(text),
+      channel: (id) => void goChannel(id),
       filters: () => undefined,
     },
     true,

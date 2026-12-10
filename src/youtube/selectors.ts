@@ -20,6 +20,9 @@ export const META_TEXT = '.ytContentMetadataViewModelMetadataText';
 export const AGE_TEXT = `${META_TEXT}, #metadata-line span`;
 /** The channel avatar inside a tile: the only image a tile loads from YouTube's avatar host. */
 export const AVATAR = 'img[src^="https://yt3."]';
+/** A video tile links its channel by id (measured live 2026-12-11: lockups link `/channel/UC…`; a channel card may
+ * link the handle instead, which the router cannot open in place). */
+export const CHANNEL_ID_LINK = 'a[href^="/channel/UC"]';
 export const NOT_RECO =
   '#movie_player, ytd-playlist-panel-renderer, ad-button-view-model, ytd-miniplayer, ytenrich-search';
 

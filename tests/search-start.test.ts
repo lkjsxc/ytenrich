@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RECENT_MAX, withSearch } from '../src/shared/search-recent.ts';
 import { suggestions } from '../src/views/search-suggest.ts';
+import { channelIdIn } from '../src/youtube/extract.ts';
 import { parseSuggestions } from '../src/youtube/suggest.ts';
 
 describe('Search tab', () => {
@@ -12,6 +13,14 @@ describe('Search tab', () => {
     expect(parseSuggestions('f({"a":1})')).toEqual([]);
     expect(parseSuggestions('f(["x",[[1],["ok"]]])')).toEqual(['ok']);
   });
+  it('reads a channel id from a tile’s channel link (as measured live 2026-12-11)', () => {
+    const id = 'UCSJ4gkVC6NrvII8umztf0Ow';
+    expect(channelIdIn(`/channel/${id}`)).toBe(id);
+    expect(channelIdIn(`/channel/${id}/videos`)).toBe(id);
+    expect(channelIdIn('/@LofiGirl')).toBe('');
+    expect(channelIdIn('/channel/UCshort')).toBe('');
+    expect(channelIdIn(`/watch?v=x&c=/channel/${id}`)).toBe('');
+  });
   it('keeps recent searches newest first, each once, bounded', () => {
     expect(withSearch(['jazz', 'Lofi'], ' lofi  girl ')).toEqual(['lofi girl', 'jazz', 'Lofi']);
     expect(withSearch(['jazz', 'Lofi'], 'LOFI')).toEqual(['LOFI', 'jazz']);
@@ -22,19 +31,33 @@ describe('Search tab', () => {
   });
   it('lists recent searches when empty; while typing, record first, then YouTube, each text once', () => {
     const recent = ['lofi girl', 'jazz piano', 'study lofi beats', 'cats'];
-    expect(suggestions('  ', recent, ['Lofi Girl'], ['x']).map((s) => s.from)).toEqual([
+    expect(suggestions('  ', recent, [{ name: 'Lofi Girl' }], ['x']).map((s) => s.from)).toEqual([
       'recent',
       'recent',
       'recent',
       'recent',
     ]);
-    expect(suggestions('lofi', recent, ['Lofi Girl', 'Chillhop'], ['lofi', 'lofi girl'])).toEqual([
+    expect(
+      suggestions(
+        'lofi',
+        recent,
+        [{ name: 'Lofi Girl' }, { name: 'Chillhop', id: 'UC0123456789abcdefghij-_' }],
+        ['lofi', 'lofi girl'],
+      ),
+    ).toEqual([
       { text: 'lofi girl', from: 'recent' },
       { text: 'study lofi beats', from: 'recent' },
       { text: 'lofi', from: 'youtube' },
     ]);
-    expect(suggestions('chill', [], ['Lofi Girl', 'Chillhop'], ['chill music'])).toEqual([
-      { text: 'Chillhop', from: 'channel' },
+    expect(
+      suggestions(
+        'chill',
+        [],
+        [{ name: 'Lofi Girl' }, { name: 'Chillhop', id: 'UC0123456789abcdefghij-_' }],
+        ['chill music'],
+      ),
+    ).toEqual([
+      { text: 'Chillhop', from: 'channel', channel: 'UC0123456789abcdefghij-_' },
       { text: 'chill music', from: 'youtube' },
     ]);
   });

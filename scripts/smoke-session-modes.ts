@@ -5,7 +5,8 @@ import { pane } from '../src/wm/layout.ts';
 import { rect } from './smoke-lib.ts';
 import { launchSession } from './smoke-session-launch.ts';
 import { assertStopped } from './smoke-session-lib.ts';
-import { chooseLive, playerState } from './smoke-session-live.ts';
+import { playerState } from './smoke-session-live.ts';
+import { chooseWorkingLive, LIVE_QUERY } from './smoke-session-live-pick.ts';
 import {
   disableThroughSettings,
   fullscreenRoundTrip,
@@ -100,10 +101,10 @@ try {
   facts.push(await proof.check('playlist header at two widths'));
 
   stage = 'live result';
-  await nativeSearch(page, liveId ?? 'lofi hip hop radio');
+  await nativeSearch(page, liveId ?? LIVE_QUERY);
   facts.push(await proof.check('live search'));
   stage = 'live stream startup';
-  const startup = await chooseLive(page, liveId);
+  const startup = await chooseWorkingLive(page, liveId);
   await proof.dispose();
   proof = await createModeProof(page, startup);
   facts.push({ label: 'verified live stream', ...startup.facts });

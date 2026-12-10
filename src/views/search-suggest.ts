@@ -1,9 +1,15 @@
-// What the Search tab lists under its field (`search-start.ts`). Empty: the recent searches. Typed: the recent
-// searches that match, the channels you open whose names match, then YouTube's suggestions, each text once.
-// Pure, tested.
+// What a search field lists under it (`search-list.ts`). Empty: the recent searches. Typed: the recent searches that
+// match, the channels you open whose names match (with their id, a row that opens the channel's page, kept even
+// beside a search of the same words), then YouTube's suggestions, each text once. Pure, tested.
 
 export type SuggestionFrom = 'recent' | 'channel' | 'youtube';
-export type Suggestion = { readonly text: string; readonly from: SuggestionFrom };
+/** `channel`: the id of a channel row's channel, when the record has it. */
+export type Suggestion = {
+  readonly text: string;
+  readonly from: SuggestionFrom;
+  readonly channel?: string;
+};
+export type ChannelName = { readonly name: string; readonly id?: string };
 
 const RECENT_TYPED = 4; // recent searches among the suggestions
 const CHANNELS_TYPED = 3;
@@ -26,22 +32,25 @@ const matching = (list: readonly string[], typed: string, max: number): string[]
 export function suggestions(
   typed: string,
   recent: readonly string[],
-  /** Channel names, the most opened first. */
-  channels: readonly string[],
+  /** Channels you open, the most opened first. */
+  channels: readonly ChannelName[],
   youtube: readonly string[],
 ): Suggestion[] {
   const q = fold(typed);
   if (!q) return recent.map((text) => ({ text, from: 'recent' }));
   const seen = new Set<string>(); // bound: the rows returned
   const out: Suggestion[] = [];
-  const add = (text: string, from: SuggestionFrom): void => {
-    const key = fold(text);
+  // A channel row that opens the channel is not the search of its name, so it keeps its row beside that search.
+  const add = (text: string, from: SuggestionFrom, channel?: string): void => {
+    const key = channel ? `channel:${channel}` : fold(text);
     if (seen.has(key)) return;
     seen.add(key);
-    out.push({ text, from });
+    out.push(channel ? { text, from, channel } : { text, from });
   };
   for (const t of matching(recent, q, RECENT_TYPED)) add(t, 'recent');
-  for (const t of matching(channels, q, CHANNELS_TYPED)) add(t, 'channel');
+  const ids = new Map(channels.map((c) => [c.name, c.id])); // bound: `channels`
+  const names = channels.map((c) => c.name);
+  for (const t of matching(names, q, CHANNELS_TYPED)) add(t, 'channel', ids.get(t));
   for (const t of youtube) add(t, 'youtube');
   return out;
 }

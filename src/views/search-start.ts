@@ -4,14 +4,15 @@
 // YouTube's results open as a search tab of their own (`wm/routes.ts`) and this tab stays for the next search.
 import { h } from '../shared/h.ts';
 import type { Disposer } from '../shared/signal.ts';
-import { goSearch } from '../youtube/goto.ts';
+import { goChannel, goSearch } from '../youtube/goto.ts';
 import type { ViewEnv } from './registry.ts';
 import { createSuggestList } from './search-list.ts';
 
 export function mountSearchStart(el: HTMLElement, env: ViewEnv): Disposer {
-  const go = (q: string): void => {
+  const go = (q: string, channel?: string): void => {
     if (!env.scanner) return; // the options page has no YouTube to search
-    goSearch(q);
+    if (channel) goChannel(channel);
+    else goSearch(q);
     field.select(); // the next search replaces it
   };
   const field = h('input', {

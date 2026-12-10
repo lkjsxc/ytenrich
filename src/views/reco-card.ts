@@ -2,6 +2,7 @@
 import { h } from '../shared/h.ts';
 import { dismissIcon } from '../shared/icons.ts';
 import type { ChannelStat, VideoStat } from '../shared/types.ts';
+import { goChannel } from '../youtube/goto.ts';
 import { kindBadge, openVideo, thumbUrl, videoUrl } from './open.ts';
 import type { ViewEnv } from './registry.ts';
 import { shownLine, since } from './stats/format.ts';
@@ -23,9 +24,18 @@ const byline = (v: VideoStat, bare: boolean): string =>
     .filter(Boolean)
     .join(' · ');
 
-/** Channel names are all the record has, so a channel opens as a channel search for its name. */
-const channelUrl = (name: string): string =>
-  `https://www.youtube.com/results?search_query=${encodeURIComponent(name)}&sp=EgIQAg%253D%253D`;
+/** A channel's page once a tile showed its id, else a channel search for its name. */
+const channelUrl = (name: string, id?: string): string =>
+  id
+    ? `https://www.youtube.com/channel/${id}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(name)}&sp=EgIQAg%253D%253D`;
+/** A plain click on a channel with an id opens it in place (a kept video plays on); other clicks are the browser's. */
+const openChannel = (e: Event, id: string | undefined, env: ViewEnv): void => {
+  const m = e as MouseEvent;
+  if (!id || !env.scanner || m.button || m.ctrlKey || m.metaKey || m.shiftKey || m.altKey) return;
+  e.preventDefault();
+  goChannel(id);
+};
 
 export function videoCard(v: VideoStat, env: ViewEnv, bare: boolean): HTMLElement {
   const dismiss = (e: Event): void => {
@@ -69,7 +79,15 @@ export function channelHead(name: string, c: ChannelStat | undefined, env: ViewE
     'h3',
     { class: 'rchan' },
     images(env) && c?.icon ? h('img', { ...IMG, src: c.icon }) : null,
-    h('a', { href: channelUrl(name), title: 'Find this channel on YouTube' }, name),
+    h(
+      'a',
+      {
+        href: channelUrl(name, c?.id),
+        title: c?.id ? 'Open this channel' : 'Find this channel on YouTube',
+        onclick: (e) => openChannel(e, c?.id, env),
+      },
+      name,
+    ),
     env.settings.get().recoMeta && c
       ? h('span', { class: 'muted' }, `opened ${c.opened} · shown ${c.seen}×`)
       : null,

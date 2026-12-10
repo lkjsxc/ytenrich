@@ -3,7 +3,7 @@
 import { toggleAttr } from '../../shared/dom.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import type { Impression } from '../../shared/types.ts';
-import { ageOf, avatarOf, channelOf, viewsOf } from '../../youtube/extract.ts';
+import { ageOf, avatarOf, channelIdOf, channelOf, viewsOf } from '../../youtube/extract.ts';
 import type { Feature } from '../features.ts';
 
 const FLUSH_MS = 2000;
@@ -43,6 +43,7 @@ export const collect: Feature = {
         age: ageOf(el),
         views: viewsOf(el),
         icon: avatarOf(el),
+        channelId: channelIdOf(el),
       }));
       buffer = [];
       if (!items.length || mode() === 'shown') return;

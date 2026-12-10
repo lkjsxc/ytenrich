@@ -14,7 +14,7 @@ ytenrich is a browser extension for `www.youtube.com` and `music.youtube.com`. O
 - on YouTube Music, each track start (including a replay after ending) that plays for at least 10 seconds: video ID, start time, title, artist, thumbnail address and duration, with day, hour and artist totals. Skipped tracks under 10 seconds leave no record. Music plays stay separate from YouTube history and never influence recommendations or channel liking;
 - when you used ytenrich's **Not interested** button on a video;
 - daily totals: recommendations shown (also by page kind, by hour of day, and how many were new, repeats or Shorts), videos opened, videos dismissed, and recommendations hidden by ytenrich;
-- per-channel totals, keyed by channel name: recommendations shown, distinct videos, opens and dismissals, and the address of the channel's avatar image when a recommendation showed one.
+- per-channel totals, keyed by channel name: recommendations shown, distinct videos, opens and dismissals, the address of the channel's avatar image when a recommendation showed one, and YouTube's public id for the channel (`UC…`) when a search result linked it, so ytenrich can open the channel's page.
 
 ytenrich uses this record only to show your statistics, to build and order the Recommended view and to order YouTube's search results for you (from the channels and title words of what you open, pass over or dismiss; a search query is read from the page address while the results are on screen), and, if you turn that on, to hide or dim recommendations that keep reappearing without being opened. It does not record comments or your YouTube account details.
 

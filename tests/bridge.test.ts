@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import '../src/youtube/bridge.ts';
-import { navigateWatch } from '../src/youtube/open.ts';
+import { navigateChannel, navigateWatch } from '../src/youtube/open.ts';
 
 type App = HTMLElement & { onYtNavigate?: (event: unknown) => void };
 let app: App;
@@ -63,6 +63,38 @@ it('declines safely when the native router disappears or throws', () => {
   };
   expect(navigateWatch('https://www.youtube.com/watch?v=abcdef12345')).toBe(false);
   expect(document.querySelector('[ytenrich-navigation]')).toBeNull();
+});
+
+const CHANNEL = 'UCSJ4gkVC6NrvII8umztf0Ow';
+it('opens a channel by its id through the page router, as measured live (2026-12-11)', () => {
+  expect(navigateChannel(`https://www.youtube.com/channel/${CHANNEL}`)).toBe(true);
+  expect(router).toHaveBeenCalledWith({
+    detail: {
+      endpoint: {
+        commandMetadata: {
+          webCommandMetadata: {
+            url: `/channel/${CHANNEL}`,
+            webPageType: 'WEB_PAGE_TYPE_CHANNEL',
+            rootVe: 3611,
+            apiUrl: '/youtubei/v1/browse',
+          },
+        },
+        browseEndpoint: { browseId: CHANNEL },
+      },
+    },
+  });
+  expect(document.querySelector('[ytenrich-navigation]')).toBeNull();
+});
+
+it.each([
+  '/@LofiGirl',
+  `https://example.com/channel/${CHANNEL}`,
+  `https://www.youtube.com/channel/${CHANNEL}/videos`,
+  '/channel/UCshort',
+  `/watch?v=abcdef12345`,
+])('opens no channel for %s', (url) => {
+  expect(navigateChannel(url)).toBe(false);
+  expect(router).not.toHaveBeenCalled();
 });
 
 function retainedPlayer(): HTMLElement {

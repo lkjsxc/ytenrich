@@ -1,10 +1,10 @@
+import { noteChannel, type Sightings, withSighting } from '../shared/channel-sighting.ts';
 import {
   addChannel,
   addDay,
   applyImpression,
   applyOffer,
   emptyStat,
-  isAvatarUrl,
   isPrunable,
   MAX_CHANNELS,
   MAX_VIDEOS,
@@ -81,18 +81,17 @@ export async function offer(items: readonly Impression[]): Promise<void> {
   const videos = tx.objectStore(VIDEOS);
   const channels = tx.objectStore(CHANNELS);
   const now = Date.now();
-  const icons = new Map<string, string>(); // bound: one per batch channel
+  const seen: Sightings = new Map(); // bound: one per batch channel
   for (const item of items) {
     const next = applyOffer(await done<VideoStat | undefined>(videos.get(item.id)), item, now);
     videos.put(next);
     track(next);
-    if (item.icon && item.channel && next.channel === item.channel && isAvatarUrl(item.icon))
-      icons.set(item.channel, item.icon);
+    noteChannel(seen, item, next.channel);
   }
-  for (const [name, icon] of icons) {
+  for (const [name, sight] of seen) {
     const prev = await done<ChannelStat | undefined>(channels.get(name));
-    if (prev?.icon !== icon)
-      channels.put({ ...addChannel(prev, name, now, {}), origin: 'youtube', icon });
+    const row = withSighting(prev, name, now, sight);
+    if (row) channels.put(row);
   }
   await complete(tx);
 }

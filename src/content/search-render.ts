@@ -9,7 +9,7 @@ import searchCss from '../ui/search.css';
 import css from '../ui/ui.css';
 import { createSearchView, type SearchCard } from '../views/search-cards.ts';
 import { keepResults } from '../views/search-snapshot.ts';
-import { goSearch } from '../youtube/goto.ts';
+import { goChannel, goSearch } from '../youtube/goto.ts';
 import {
   FILTERS,
   FOR_YOU,
@@ -47,6 +47,7 @@ export function createSearchRenderer(rt: Env): Render {
     {
       setMode: (on) => void patchSettings({ searchForYou: on }),
       search: (text) => void goSearch(text),
+      channel: (id) => void goChannel(id),
       filters: (open) => {
         filters = open;
         paint();
@@ -81,14 +82,15 @@ export function createSearchRenderer(rt: Env): Render {
   function paint(): void {
     const f = frame;
     if (!f) return;
-    const slot = searchSlot(f.root);
+    const on = rt.settings.get().searchForYou;
+    const slot = searchSlot(f.root, !on);
     if (!slot) {
       remove();
       return;
     }
     if (host.parentElement !== slot.parent || host.nextElementSibling !== slot.before)
       slot.parent.insertBefore(host, slot.before);
-    const on = rt.settings.get().searchForYou;
+    host.toggleAttribute('top', !on);
     toggleAttr(f.root, FOR_YOU, on);
     // A filter in use stays in sight, so what narrows the results is never hidden.
     const open = filters || filtered();

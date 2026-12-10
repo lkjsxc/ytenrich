@@ -20,12 +20,16 @@ async function setup() {
     },
   });
   const search = vi.fn();
+  const channel = vi.fn();
   const env = {
-    call: vi.fn(async () => [{ name: 'Lofi Records', opened: 3 }]),
+    call: vi.fn(async () => [
+      { name: 'Lofi Records', opened: 3 },
+      { name: 'Jazz Hop Cafe', opened: 1, id: 'UCSJ4gkVC6NrvII8umztf0Ow' },
+    ]),
     settings: createSignal<Settings>({ ...DEFAULT_SETTINGS, statsEnabled: true }),
     scanner: undefined,
   } as never;
-  const bar = createSearchBar({ setMode: vi.fn(), search, filters: vi.fn() }, env, true);
+  const bar = createSearchBar({ setMode: vi.fn(), search, channel, filters: vi.fn() }, env, true);
   document.body.append(bar.el);
   bar.update(true, 'cats', false, false);
   const field = bar.el.querySelector('input')!;
@@ -39,7 +43,7 @@ async function setup() {
   };
   field.focus();
   await tick();
-  return { bar, field, drop, key, type, search };
+  return { bar, field, drop, key, type, search, channel };
 }
 
 it('opens Search’s list under a search tab’s field only while typing', async () => {
@@ -50,7 +54,7 @@ it('opens Search’s list under a search tab’s field only while typing', async
   const rows = [...drop.querySelectorAll('.srow')].map((r) => [r.className, r.textContent]);
   expect(rows).toEqual([
     ['srow recent', 'lofi girl'],
-    ['srow channel', 'Lofi RecordsYour channel'],
+    ['srow channel', 'Lofi RecordsChannel'],
   ]);
   key('Escape');
   expect(drop.hidden).toBe(true);
@@ -74,9 +78,14 @@ it('searches the row the arrows chose, or the typed text', async () => {
   expect(search).toHaveBeenLastCalledWith('lo');
 });
 
-it('a row clicked searches it', async () => {
-  const { type, search, drop } = await setup();
+it('a row clicked searches it; a channel row whose id is known opens the channel', async () => {
+  const { type, search, channel, drop } = await setup();
   await type('ja');
-  drop.querySelector<HTMLButtonElement>('.srow .sgo')!.click();
+  const rows = [...drop.querySelectorAll<HTMLElement>('.srow')];
+  expect(rows.map((r) => r.textContent)).toEqual(['jazz piano', 'Jazz Hop CafeGo to channel']);
+  rows[0]!.querySelector('button')!.click();
   expect(search).toHaveBeenCalledWith('jazz piano');
+  rows[1]!.querySelector('button')!.click();
+  expect(channel).toHaveBeenCalledWith('UCSJ4gkVC6NrvII8umztf0Ow');
+  expect(search).toHaveBeenCalledTimes(1);
 });

@@ -11,6 +11,8 @@ import { createSuggestList, type SuggestList } from './search-list.ts';
 export type SearchBarActions = {
   setMode(on: boolean): void;
   search(text: string): void;
+  /** A channel's page, by its id. */
+  channel(id: string): void;
   filters(open: boolean): void;
 };
 export type SearchBar = {
@@ -43,9 +45,10 @@ export function createSearchBar(
   const show = (): void => {
     drop.hidden = !listed;
   };
-  const go = (text: string): void => {
+  const go = (text: string, channel?: string): void => {
     shut();
-    act.search(text);
+    if (channel) act.channel(channel);
+    else act.search(text);
   };
   const field = h('input', {
     type: 'search',

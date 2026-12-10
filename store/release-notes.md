@@ -1,6 +1,11 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.31
+
+- Channels you watch now show up among the search suggestions as "Go to channel" once a search has shown them, and open the channel's page right away, beside a playing video, instead of searching its name. Channel headings in the recommendation lists open the channel the same way.
+- In YouTube's order, a search tab's own search field now sits above YouTube's filter chips, and its row wraps instead of running off a narrow tile.
+
 ## 0.2.30
 
 - A slim top bar of ytenrich's replaces YouTube's: ☰ opens the guide as a tile, the logo goes Home, then the nine workspaces and Search, and at the right YouTube's own Create, notifications (with the unread count) and account menu, or Sign in. Each opens YouTube's real menu right under its button. The tiles get the room YouTube's taller bar took.

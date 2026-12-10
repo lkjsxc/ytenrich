@@ -4,6 +4,7 @@ import {
   AGE_TEXT,
   AVATAR,
   CHANNEL_CLASSIC,
+  CHANNEL_ID_LINK,
   CHANNEL_PAGE,
   CHANNEL_PAGE_NAME,
   CHANNEL_TAB_TILE,
@@ -111,6 +112,15 @@ export function shortsLinkOf(target: EventTarget | null): string | undefined {
 
 export function menuHostOf(root: Element): Element | null {
   return root.querySelector(MENU_HOST);
+}
+
+/** A channel id as YouTube writes it ('UC' and 22 more), else ''. Pure, tested. */
+export const channelIdIn = (href: string): string =>
+  /^\/channel\/(UC[\w-]{22})(?:[/?#]|$)/.exec(href)?.[1] ?? '';
+/** The id of the channel a tile links (read late, with the avatar); '' when it links none or only a handle. */
+export function channelIdOf(root: Element): string {
+  if (root.matches(LIST_TILE)) return ''; // several channels
+  return channelIdIn(root.querySelector(CHANNEL_ID_LINK)?.getAttribute('href') ?? '');
 }
 
 /** The channel avatar's address, once the tile has loaded it (it is lazy, so read this late). */

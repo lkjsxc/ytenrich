@@ -1,6 +1,5 @@
 // The selected stream may report its live ID throughout an ad pod. Start the proof on advancing content.
 import type { Page } from 'playwright';
-import { finishNavigation, startNavigation } from './smoke-session-navigation.ts';
 
 type Player = HTMLElement & {
   getVideoData?: () => { video_id?: string; isLive?: boolean };
@@ -135,59 +134,4 @@ export function waitForLiveContent(
       bind();
     },
   );
-}
-
-/** Open a LIVE-badged native search result: `pinned` if given, else the first one (live ids rotate). */
-export async function chooseLive(page: Page, pinned?: string) {
-  const live = page
-    .locator('[ytenrich-slot=page] :is(ytd-video-renderer, yt-lockup-view-model)')
-    .filter({
-      has: page
-        .locator('.badge-style-type-live-now, [overlay-style=LIVE], [aria-label="LIVE"]')
-        .or(
-          page
-            .locator('yt-badge-shape, yt-thumbnail-badge-view-model')
-            .filter({ hasText: /^\s*LIVE\s*$/i }),
-        ),
-    })
-    .locator(
-      pinned
-        ? `a:is([href="/watch?v=${pinned}"], [href^="/watch?v=${pinned}&"]):visible`
-        : 'a[href^="/watch?v="]:visible',
-    )
-    .first();
-  await live.waitFor({ timeout: 20_000 }).catch((cause: unknown) => {
-    throw new Error(
-      `No native LIVE-badged search result${pinned ? ` for ${pinned}` : ''}. Set YTE_LIVE_ID to an available live stream.`,
-      { cause },
-    );
-  });
-  const id =
-    new URL((await live.getAttribute('href')) ?? '', page.url()).searchParams.get('v') ?? '';
-  await startNavigation(page);
-  await live.click();
-  await page.waitForURL((url) => url.pathname === '/watch' && url.searchParams.get('v') === id);
-  await finishNavigation(page);
-  const watch = page.locator(`ytd-watch-flexy[video-id="${id}"]:not([hidden])`);
-  await watch.waitFor({ state: 'attached', timeout: 20_000 });
-  const timeoutMs = 180_000;
-  const abort = new AbortController();
-  // Real input if YouTube offers Skip. Otherwise the native pod can end naturally within the same budget.
-  const skip = watch
-    .locator('[ytenrich-slot=player] #movie_player.ad-showing .ytp-skip-ad-button:visible')
-    .first();
-  const clicked = skip.click({ signal: abort.signal, timeout: timeoutMs }).then(
-    () => true,
-    () => false,
-  );
-  const state = await watch
-    .evaluateHandle(waitForLiveContent, { id, timeoutMs })
-    .finally(() => abort.abort());
-  try {
-    const video = await state.evaluateHandle(({ video }) => video);
-    const facts = await state.evaluate(({ sawAd, elapsedMs }) => ({ sawAd, elapsedMs }));
-    return { id, video, facts: { id, ...facts, skipped: await clicked } };
-  } finally {
-    await state.dispose();
-  }
 }

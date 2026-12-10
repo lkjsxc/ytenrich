@@ -7,7 +7,7 @@ import { closeIcon } from '../shared/icons.ts';
 import { forgetSearch, forgetSearches, loadSearches, onSearches } from '../shared/search-recent.ts';
 import { youtubeSuggestions } from '../youtube/suggest.ts';
 import type { ViewEnv } from './registry.ts';
-import { type Suggestion, suggestions } from './search-suggest.ts';
+import { type ChannelName, type Suggestion, suggestions } from './search-suggest.ts';
 
 const WAIT_MS = 120; // typing pauses this long before YouTube is asked
 const CHANNELS = 200; // channels of the record matched against what is typed
@@ -30,11 +30,12 @@ export type SuggestList = {
 export function createSuggestList(
   field: HTMLInputElement,
   env: Env,
-  go: (text: string) => void,
+  /** Searches `text`, or with `channel` (a channel row whose id the record has) opens that channel's page. */
+  go: (text: string, channel?: string) => void,
   quiet: boolean,
 ): SuggestList {
   let recent: string[] = [];
-  let channels: string[] = [];
+  let channels: ChannelName[] = [];
   let youtube: string[] = [];
   let rows: Suggestion[] = [];
   let at = -1; // the row the arrows chose
@@ -57,10 +58,13 @@ export function createSuggestList(
       { class: `srow ${s.from}`, role: 'option', 'aria-selected': String(i === at) },
       h(
         'button',
-        { type: 'button', class: 'sgo', onclick: () => go(s.text) },
+        { type: 'button', class: 'sgo', onclick: () => go(s.text, s.channel) },
         h('span', { class: 'skind', 'aria-hidden': 'true' }),
         h('span', { class: 'stext' }, s.text),
-        s.from === 'channel' ? h('span', { class: 'sfrom' }, 'Your channel') : null,
+        // A channel row opens the channel's page once a tile has shown its id, else searches its name.
+        s.from === 'channel'
+          ? h('span', { class: 'sfrom' }, s.channel ? 'Go to channel' : 'Channel')
+          : null,
       ),
       s.from === 'recent'
         ? h(
@@ -131,7 +135,7 @@ export function createSuggestList(
     void env
       .call('channels', { sort: 'opened', limit: CHANNELS })
       .then((all) => {
-        channels = all.filter((c) => c.opened > 0).map((c) => c.name);
+        channels = all.filter((c) => c.opened > 0).map((c) => ({ name: c.name, id: c.id }));
         paint();
       })
       .catch(() => undefined);
@@ -144,8 +148,9 @@ export function createSuggestList(
       return true;
     }
     if (ev.key === 'Enter') {
-      const text = (rows[at]?.text ?? field.value).trim();
-      if (text) go(text);
+      const row = rows[at];
+      const text = (row?.text ?? field.value).trim();
+      if (text) go(text, row?.channel);
       return true;
     }
     return false;

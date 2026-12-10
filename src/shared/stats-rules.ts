@@ -161,6 +161,7 @@ export function addChannel(
     dismissed: c.dismissed + (delta.dismissed ?? 0),
     lastSeen: delta.seen ? now : c.lastSeen,
     icon: c.icon ?? '',
+    ...(c.id ? { id: c.id } : {}), // only once a tile showed it (Music's artists have none)
   };
 }
 

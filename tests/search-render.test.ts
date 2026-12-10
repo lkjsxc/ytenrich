@@ -18,7 +18,7 @@ afterEach(() => {
 
 /** A results page as YouTube builds it: chips, then the list whose last item is the loader. */
 function page(): Element {
-  document.body.innerHTML = `<ytd-page-manager><ytd-search><ytd-section-list-renderer>
+  document.body.innerHTML = `<ytd-page-manager><ytd-search><div id="header"><ytd-search-header-renderer>chips</ytd-search-header-renderer></div><ytd-section-list-renderer>
     <div id="header-container">chips</div>
     <div id="contents"><ytd-item-section-renderer>${fragment('search-video')}${fragment('search-shorts')}</ytd-item-section-renderer>
     <ytd-continuation-item-renderer></ytd-continuation-item-renderer></div>
@@ -98,6 +98,10 @@ it('switches to YouTube’s order in one click, keeps the switch, and removes ev
   expect(root.hasAttribute(FOR_YOU)).toBe(false);
   expect([...shadow().querySelectorAll<HTMLElement>('.rgrid')].every((g) => g.hidden)).toBe(true);
   expect(theirs.getAttribute('aria-pressed')).toBe('true');
+  // Only the field shows: it moves above YouTube's chips, so the query reads first.
+  expect(document.querySelector('ytenrich-search')?.nextElementSibling?.localName).toBe(
+    'ytd-search-header-renderer',
+  );
   expect(shadow().querySelector('.sbar')?.textContent).not.toContain('results');
   render!(null);
   expect(document.querySelector('ytenrich-search')).toBeNull();
