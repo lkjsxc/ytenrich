@@ -105,7 +105,7 @@ The files are the source of truth; do not copy their text into this file.
   - User activity: opens, Music starts/replays after 10 seconds, "Not interested" clicks, and recent search queries (the Search tab's list).
   - Certify all three: no sale, no use unrelated to the single purpose, no creditworthiness use.
 - **Disclosure:** stats are the extension's prominently described purpose (listing summary and description, welcome card), so they are on by default. Install opens YouTube, where the welcome card above the recommended lists states what is recorded and has **Turn stats off** until acknowledged; Settings has the same switch (`src/views/consent.ts`). Keep the first paragraph of `store/description.txt` about the record, since that is what makes default-on acceptable under the store's disclosure rule.
-- **Privacy practices answers to keep true:** images (thumbnails, avatars) are loaded from YouTube's image servers by default in the Chromium build, and the Search tab asks `www.youtube.com/complete/search` for YouTube's suggestions for typed text (as YouTube's own box does); nothing goes to the developer.
+- **Privacy practices answers to keep true:** images (thumbnails, avatars) are loaded from YouTube's image servers by default in the Chromium build, and the Search tab (and a search tab's own field) asks `www.youtube.com/complete/search` for YouTube's suggestions for typed text (as YouTube's own box does); nothing goes to the developer.
 
 ## Firefox (addons.mozilla.org)
 - `data_collection_permissions: { required: ['none'] }`. Mozilla's data collection means data transmitted outside the add-on or the local browser:

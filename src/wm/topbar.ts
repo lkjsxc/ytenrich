@@ -20,6 +20,8 @@ export type TopBar = {
 };
 
 const ATTR = 'ytenrich-topbar';
+/** YouTube's masthead (and its search box) is hidden behind ytenrich's bar now. */
+export const topBarShown = (): boolean => document.documentElement.hasAttribute(ATTR);
 
 const guideIcon = (): SVGElement =>
   svg(

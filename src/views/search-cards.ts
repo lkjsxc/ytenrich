@@ -73,7 +73,7 @@ const columns = (grid: HTMLElement): number =>
 
 /** `kept`: a search tab's last results, away from YouTube's page: both orders are cards, and no Filters. */
 export function createSearchView(env: Env, act: SearchBarActions, kept = false): SearchView {
-  const bar = createSearchBar(act, kept);
+  const bar = createSearchBar(act, env, kept);
   const chans = h('div', { class: 'schans' });
   const grid = h('div', { class: 'rgrid' });
   const shortsHead = h('h3', { class: 'rchan' }, 'Shorts');
@@ -114,7 +114,7 @@ export function createSearchView(env: Env, act: SearchBarActions, kept = false):
 
   const view: SearchView = {
     el,
-    dispose: () => sizes.disconnect(),
+    dispose: () => (sizes.disconnect(), bar.dispose()),
     update(on, cards, channels, query, filters) {
       last = [on, cards, channels, query, filters];
       bar.update(on, query, filters, !cards.length && !channels.length);

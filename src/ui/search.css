@@ -60,4 +60,11 @@
 .srow.at .sx, .srow:hover .sx, .sx:focus-visible { opacity: 1; }
 .sx:hover, .sx:focus-visible { background: var(--raised); color: var(--fg); outline: none; }
 .sx svg { width: 100%; height: 100%; }
-.sstart > .sstate { padding: 16px 10px; text-align: left; }
+.sstart .ssug > .sstate { padding: 16px 10px; text-align: left; }
+/* A search tab's field: typing opens the same list under it, over the results, as YouTube's box drops its own. */
+.sfield { position: relative; display: flex; flex: 0 1 520px; min-width: 120px; }
+.sfield[hidden] { display: none; }
+.sfield > .sbox { flex: 1 1 auto; min-width: 0; }
+.sdrop { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 10; max-height: min(420px, 70vh); overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); }
+.sdrop[hidden], .sdrop:has(> .ssug[data-empty]) { display: none; }
+.sdrop .shead { margin-top: 2px; }
