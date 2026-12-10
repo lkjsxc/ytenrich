@@ -13,6 +13,8 @@ export function parseLayout(value: unknown): LayoutNode | null {
       id: v.id,
       tabs: v.tabs,
       active: typeof v.active === 'string' ? v.active : '',
+      ...(v.max === true && { max: true }),
+      ...(v.fold === true && { fold: true }),
     };
   if (v.type !== 'split' || (v.dir !== 'row' && v.dir !== 'col') || !Array.isArray(v.children))
     return null;

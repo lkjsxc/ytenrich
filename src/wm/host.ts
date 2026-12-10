@@ -8,6 +8,7 @@ import historyCss from '../ui/history.css';
 import paletteCss from '../ui/palette.css';
 import routesCss from '../ui/routes.css';
 import searchCss from '../ui/search.css';
+import tilesCss from '../ui/tiles.css';
 import css from '../ui/ui.css';
 import { refreshStrips } from './strip.ts';
 
@@ -29,7 +30,7 @@ export function createHost(): Host {
   const root = h('div', { class: 'wm' });
   const layer = h('div', { class: 'layer' });
   shadow.append(
-    h('style', null, css + historyCss + paletteCss + searchCss + routesCss),
+    h('style', null, css + historyCss + paletteCss + searchCss + routesCss + tilesCss),
     root,
     layer,
   );

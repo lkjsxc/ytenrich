@@ -5,13 +5,14 @@ import type { ViewDef } from '../views/registry.ts';
 import { goHome, goSearch, goWatch } from '../youtube/goto.ts';
 import { searchQuery } from '../youtube/search.ts';
 import type * as L from './layout.ts';
+import { toFront } from './layout-tile.ts';
 import type { ProjEntry } from './projector.ts';
 import { HOME, type Route, routeLayout, routeTab, searchTab, tabQuery } from './routes.ts';
 import { lastAddress } from './tab-history.ts';
 
 export type RouteNav = {
   route(): Route;
-  /** `root` with the address's tab in front (`routes.ts`). */
+  /** `root` with the address's tab in front (`routes.ts`); a new address takes a maximize to its tab's tile. */
   layout(root: L.LayoutNode): L.LayoutNode;
   /** The tab YouTube's page element (`page` slot) goes to: a search tab or Page; none on Home and watch pages. */
   pageHost(): string | undefined;
@@ -22,6 +23,7 @@ export type RouteNav = {
 
 export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav {
   let lastWatch: string | undefined; // the video Player shows again once its page was left
+  let lastFront: string | undefined; // the tab of the last address laid out
   const note = (): void => {
     const p = rt.page.get();
     if (p.kind === 'watch') lastWatch = p.url;
@@ -31,7 +33,13 @@ export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav
   const route = (): Route => ({ kind: rt.page.get().kind, query: searchQuery() });
   return {
     route,
-    layout: (root) => routeLayout(root, route(), Boolean(rt.playback.kept.get())),
+    layout(root) {
+      const next = routeLayout(root, route(), Boolean(rt.playback.kept.get()));
+      const front = routeTab(route(), next);
+      if (front === lastFront) return next;
+      lastFront = front; // autoplay's next video keeps the same tab: the maximize stays
+      return toFront(next, front);
+    },
     pageHost() {
       const r = route();
       if (r.kind === 'search' && r.query) return searchTab(r.query);

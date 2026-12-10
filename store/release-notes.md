@@ -5,6 +5,7 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 - Channels you watch now show up among the search suggestions as "Go to channel" once a search has shown them, and open the channel's page right away, beside a playing video, instead of searching its name. Channel headings in the recommendation lists open the channel the same way.
 - In YouTube's order, a search tab's own search field now sits above YouTube's filter chips, and its row wraps instead of running off a narrow tile.
+- Tiles can now be maximized and collapsed, as in lava89: the corner button on a tile's bar (or Alt+Shift+F) gives it the whole workspace while the others wait behind it, and a video keeps playing; the same button, Alt+Shift+F or Escape brings the others back. The chevron folds a tile to its bar, and its siblings take the room until you press the bar again. A search you start while a tile is maximized shows maximized in its own tile.
 
 ## 0.2.30
 

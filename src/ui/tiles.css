@@ -1,0 +1,14 @@
+/* Maximize and collapse a tile (wm/layout-tile.ts, wm/render.ts). */
+.split > .handle.fixed { cursor: default; }
+/* Maximize and collapse (wm/render.ts), as lava89's tile bar: quiet icons, the one in force in the accent. Under 760px
+   they live in the tile menu only. */
+.tile-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; padding: 0; }
+.tile-btn svg { width: 15px; height: 15px; }
+.tile-btn.on { color: var(--accent); }
+@media (max-width: 760px) { .tile-btn { display: none; } }
+/* Collapsed: the tile is its bar. In a column a bar of tab titles; in a row an upright strip read downwards. */
+.pane.folded > .strip { cursor: pointer; }
+.split.row > .cell.folded .add { display: none; }
+.split.row > .cell.folded > .pane.folded > .strip { writing-mode: vertical-rl; flex: 1 1 auto; width: 30px; padding: 4px 0; overflow: hidden auto; border-bottom: 0; mask-image: none; }
+.split.row > .cell.folded .tab { width: 24px; height: auto; padding: 10px 0 2px; }
+.split.row > .cell.folded .tab.active { box-shadow: inset -2px 0 var(--accent); }

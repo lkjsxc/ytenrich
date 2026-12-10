@@ -1,9 +1,11 @@
 // The keys that move around the tiles, as lava89 has them: Alt+Shift+←/→ the tab beside, Alt+Shift+↑/↓ the next
 // tile, Alt+Shift+Enter sends the tab in front to the next tile, Alt+Shift+N a New tab, Alt+Shift+W closes the tab
-// in front, Alt+Shift+T reopens the last closed one, Alt+Shift+O searches the tabs. Only Alt+Shift chords: YouTube
+// in front, Alt+Shift+T reopens the last closed one, Alt+Shift+O searches the tabs, Alt+Shift+F maximizes the tile
+// or restores it (as Escape does, outside YouTube's player and fields). Only Alt+Shift chords: YouTube
 // gives most single keys a meaning on its own pages. The current tile is the one last pressed or focused, in
 // ytenrich's frame or in a projected YouTube element.
 import * as L from './layout.ts';
+import * as T from './layout-tile.ts';
 
 export type WmKeyOps = {
   root(): L.LayoutNode;
@@ -14,6 +16,9 @@ export type WmKeyOps = {
   close(view: L.ViewId): void;
   focus(view: L.ViewId): void;
   search(pane: L.PaneNode): void;
+  maximize(pane: L.PaneNode): void;
+  /** Restores a maximized tile; false when none is. */
+  restore(): boolean;
 };
 export type WmKeys = {
   /** The tile keys act on: the last pressed or focused one that still exists, else the first. */
@@ -38,6 +43,7 @@ const ACTIONS: Record<string, string> = {
   KeyW: 'close',
   KeyT: 'reopen',
   KeyO: 'search',
+  KeyF: 'max',
 };
 
 export function mountWmKeys(ops: WmKeyOps): WmKeys {
@@ -70,6 +76,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     close: (p) => p.active && ops.close(p.active),
     reopen: () => reopen(),
     search: (p) => ops.search(p),
+    max: (p) => ops.maximize(p),
   };
   function reopen(): void {
     const last = closed.pop();
@@ -95,9 +102,27 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     const next = step(all, all.indexOf(p), dir);
     if (!next) return;
     cur = next.id;
+    if (T.maximized(ops.root())) ops.set(T.toFront(ops.root(), next.active)); // the next tile, maximized
     ops.focus(next.active);
   }
 
+  // Escape restores a maximized tile when nothing else wants it: not in a field, not in fullscreen, not in a page
+  // element (YouTube's player and dialogs use Escape), and only after the page's own handlers (bubbling).
+  const onEscape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.fullscreenElement) return;
+    const t = e.composedPath()[0];
+    if (
+      t instanceof HTMLElement &&
+      (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+    )
+      return;
+    const ours = e
+      .composedPath()
+      .some((n) => n instanceof Element && n.localName === 'ytenrich-root');
+    if (t instanceof Element && t !== document.body && t !== document.documentElement && !ours)
+      return;
+    if (ops.restore()) e.preventDefault();
+  };
   const key = (e: KeyboardEvent): void => {
     if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
     const action = ACTIONS[e.code];
@@ -110,6 +135,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     run[action]!(p);
   };
   window.addEventListener('keydown', key, true);
+  window.addEventListener('keydown', onEscape);
   window.addEventListener('pointerdown', track, true);
   window.addEventListener('focusin', track, true);
   return {
@@ -123,6 +149,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     },
     dispose() {
       window.removeEventListener('keydown', key, true);
+      window.removeEventListener('keydown', onEscape);
       window.removeEventListener('pointerdown', track, true);
       window.removeEventListener('focusin', track, true);
     },

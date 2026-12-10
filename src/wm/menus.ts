@@ -23,7 +23,7 @@ export function openMenu(
     if (!e.composedPath().includes(menu)) close();
   };
   const key = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') e.stopPropagation(), e.preventDefault(), close(); // not also a maximized tile
   };
   const menu = h(
     'div',

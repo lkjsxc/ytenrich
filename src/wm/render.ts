@@ -1,6 +1,7 @@
 // Builds pane/split DOM for a layout. Rebuilt only on structural change; resize mutates flex-grow in place.
 import { h } from '../shared/h.ts';
-import type { LayoutNode, PaneNode, SplitNode, ViewId } from './layout.ts';
+import { foldIcon, maximizeIcon } from '../shared/icons.ts';
+import type { Dir, LayoutNode, PaneNode, SplitNode, ViewId } from './layout.ts';
 import { closeButton, forgetStrips, strip } from './strip.ts';
 
 export type RenderCtx = {
@@ -12,6 +13,8 @@ export type RenderCtx = {
   closeClicks(): number;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
   onAdd(pane: PaneNode): void;
+  /** Whether the pane may maximize and collapse (not a lone tile; collapse keeps an open sibling), and the toggles. */
+  tile(pane: PaneNode): { max: boolean; fold: boolean; toggleMax(): void; toggleFold(): void };
   onHandleDown(split: SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]): void;
 };
 export type Rendered = {
@@ -27,11 +30,44 @@ export function renderLayout(root: LayoutNode, ctx: RenderCtx): Rendered {
   return out;
 }
 
-function renderNode(node: LayoutNode, ctx: RenderCtx, out: Rendered): HTMLElement {
-  return node.type === 'pane' ? renderPane(node, ctx, out) : renderSplit(node, ctx, out);
+function renderNode(node: LayoutNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTMLElement {
+  return node.type === 'pane' ? renderPane(node, ctx, out, dir) : renderSplit(node, ctx, out);
 }
 
-function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered): HTMLElement {
+/** Maximize and collapse after New tab, as lava89's tile bar; the one in force is marked and undoes it. */
+function tileButtons(p: PaneNode, ctx: RenderCtx, dir: Dir | undefined): HTMLElement[] {
+  const can = ctx.tile(p);
+  const out: HTMLElement[] = [];
+  if (can.max && !p.fold)
+    out.push(
+      h(
+        'button',
+        {
+          class: p.max ? 'icon tile-btn on' : 'icon tile-btn',
+          title: p.max ? 'Restore tile  Alt+Shift+F' : 'Maximize tile  Alt+Shift+F',
+          onclick: can.toggleMax,
+        },
+        maximizeIcon(p.max === true),
+      ),
+    );
+  if ((can.fold || p.fold) && dir) {
+    const way = dir === 'row' ? (p.fold ? 'right' : 'left') : p.fold ? 'down' : 'up';
+    out.push(
+      h(
+        'button',
+        {
+          class: p.fold ? 'icon tile-btn on' : 'icon tile-btn',
+          title: p.fold ? 'Expand tile' : 'Collapse tile',
+          onclick: can.toggleFold,
+        },
+        foldIcon(way),
+      ),
+    );
+  }
+  return out;
+}
+
+function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTMLElement {
   const tab = (view: ViewId): HTMLElement => {
     const close = closeButton(ctx.closeClicks, () => ctx.onClose(view));
     const el: HTMLElement = h(
@@ -54,20 +90,21 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered): HTMLElement {
   );
   const add: HTMLElement = h(
     'button',
-    { class: 'icon', title: 'New tab', onclick: () => ctx.onAdd(p) },
+    { class: 'icon add', title: 'New tab', onclick: () => ctx.onAdd(p) },
     '+',
   );
-  const body = h('div', {
-    class: ctx.isNative(p.active) ? 'body native' : 'body own',
-    'data-view': p.active,
-  });
-  out.bodies.set(p.active, body);
-  const el = h(
-    'div',
-    { class: 'pane', 'data-pane': p.id },
-    strip([menu, add, p.tabs.map(tab)]),
-    body,
-  );
+  const bar = strip([menu, add, tileButtons(p, ctx, dir), p.tabs.map(tab)]);
+  // A collapsed tile has no body: its tab in front waits as a tab behind another does. A press on its bar opens it.
+  const body = p.fold
+    ? null
+    : h('div', {
+        class: ctx.isNative(p.active) ? 'body native' : 'body own',
+        'data-view': p.active,
+      });
+  if (body) out.bodies.set(p.active, body);
+  else bar.addEventListener('click', (e) => e.target === bar && ctx.tile(p).toggleFold());
+  const cls = `pane${p.fold ? ' folded' : ''}${p.max ? ' maxed' : ''}`;
+  const el = h('div', { class: cls, 'data-pane': p.id }, bar, body);
   out.panes.set(p.id, el);
   return el;
 }
@@ -76,15 +113,22 @@ function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
   const el = h('div', { class: `split ${s.dir}` });
   const cells: HTMLElement[] = [];
   s.children.forEach((child, i) => {
+    const folded = (n: LayoutNode | undefined): boolean => n?.type === 'pane' && n.fold === true;
     if (i > 0) {
-      const handle = h('div', { class: 'handle' });
-      handle.addEventListener('pointerdown', (e) => ctx.onHandleDown(s, i - 1, e, cells));
+      // Beside a collapsed tile the line stays but does not resize: the collapsed one keeps its share.
+      const fixed = folded(child) || folded(s.children[i - 1]);
+      const handle = h('div', { class: fixed ? 'handle fixed' : 'handle' });
+      if (!fixed)
+        handle.addEventListener('pointerdown', (e) => ctx.onHandleDown(s, i - 1, e, cells));
       el.append(handle);
     }
     const cell = h(
       'div',
-      { class: 'cell', style: `flex:${s.sizes[i] ?? 1} 1 0px` },
-      renderNode(child, ctx, out),
+      {
+        class: folded(child) ? 'cell folded' : 'cell',
+        style: folded(child) ? 'flex:0 0 auto' : `flex:${s.sizes[i] ?? 1} 1 0px`,
+      },
+      renderNode(child, ctx, out, s.dir),
     );
     cells.push(cell);
     el.append(cell);

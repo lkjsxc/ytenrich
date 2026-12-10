@@ -33,3 +33,25 @@ export const filterIcon = (): SVGElement =>
     svg('circle', { cx: 9, cy: 12, r: 2 }),
     svg('circle', { cx: 17, cy: 17, r: 2 }),
   );
+
+/** A tile's maximize (four corners out) and, while on, restore (four corners in), as lava89's tile bar. */
+export const maximizeIcon = (on: boolean): SVGElement =>
+  svg(
+    'svg',
+    { ...stroke, ...round },
+    svg('path', {
+      d: on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+    }),
+  );
+
+/** A tile's collapse: a chevron that points the way the tile folds (up in a column, left in a row) and turns back
+ * while it is collapsed. */
+export const foldIcon = (dir: 'up' | 'down' | 'left' | 'right'): SVGElement => {
+  const d = {
+    up: 'M6 15l6-6 6 6',
+    down: 'M6 9l6 6 6-6',
+    left: 'M15 6l-6 6 6 6',
+    right: 'M9 6l6 6-6 6',
+  };
+  return svg('svg', { ...stroke, ...round }, svg('path', { d: d[dir] }));
+};

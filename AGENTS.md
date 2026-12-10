@@ -36,7 +36,7 @@ AI-first repo: no human ergonomics, no backward compatibility, no migrations. Mo
   - `features.ts`: registry.
   - `features/*.ts`: one feature each (`stats` counts what was on screen; `collect` gathers every recommendation on the page for Recommended and lets hidden lists load more).
 - `src/wm/`:
-  - `layout.ts`: the pure tree. `layout-parse.ts`: validation of stored JSON.
+  - `layout.ts`: the pure tree. `layout-parse.ts`: validation of stored JSON. `layout-tile.ts`: maximize and collapse a tile (lava89).
   - `controller.ts`: state, render, persistence.
   - `projector.ts`: native slot positioning. `routes.ts`: the route tabs (pure); `route-nav.ts`: which tab holds YouTube's page and where a route tab's click goes.
   - `own-views.ts`: own-view tabs (any number per view). `launcher.ts`: the New tab page behind `+`.

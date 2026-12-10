@@ -7,6 +7,10 @@ export type PaneNode = {
   readonly id: string;
   readonly tabs: readonly ViewId[];
   readonly active: ViewId;
+  /** Fills the workspace alone (at most one pane; `layout-tile.ts`). */
+  readonly max?: boolean;
+  /** Shows only its bar; its siblings take its room (`layout-tile.ts`). */
+  readonly fold?: boolean;
 };
 export type SplitNode = {
   readonly type: 'split';

@@ -4,6 +4,7 @@ import { kindOf, type ViewDef } from '../views/registry.ts';
 import { goSearch } from '../youtube/goto.ts';
 import type { Choice } from './launcher.ts';
 import * as L from './layout.ts';
+import * as T from './layout-tile.ts';
 import { openMenu } from './menus.ts';
 import type { Rendered } from './render.ts';
 import { mountTabHistory } from './tab-history.ts';
@@ -29,6 +30,8 @@ export type ControllerKeys = WmKeys & {
   /** Every view a new tab could be, and whether it is open (New tab page and tab search). */
   choices(): Choice[];
   menu(pane: L.PaneNode, button: HTMLElement): void;
+  /** What the pane's bar offers (`render.ts`): maximize, collapse, and their toggles. */
+  tile(pane: L.PaneNode): { max: boolean; fold: boolean; toggleMax(): void; toggleFold(): void };
 };
 
 export function createControllerKeys(d: KeyDeps): ControllerKeys {
@@ -62,7 +65,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
         ),
       choices,
       show: (tab) => {
-        d.set(L.activate(d.root(), tab));
+        d.set(T.show(d.root(), tab));
         d.focus(tab);
       },
       open: (kind) => d.open(p, kind),
@@ -85,7 +88,18 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     },
     focus: d.focus,
     search,
+    maximize: (p) => tile(p).toggleMax(),
+    restore: () => (T.maximized(d.root()) ? (d.set(T.setMax(d.root(), undefined)), true) : false),
   });
+  function tile(p: L.PaneNode): ReturnType<ControllerKeys['tile']> {
+    const root = d.root();
+    return {
+      max: root.type === 'split' || p.max === true,
+      fold: T.canFold(root, p.id),
+      toggleMax: () => d.set(T.setMax(d.root(), p.max ? undefined : p.id)),
+      toggleFold: () => d.set(T.setFold(d.root(), p.id, !p.fold)),
+    };
+  }
   const offHistory = mountTabHistory(() => keys.current()?.active);
   return {
     ...keys,
@@ -94,10 +108,18 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       offHistory();
     },
     choices,
+    tile,
     menu(p, button) {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));
+      const can = tile(p);
       openMenu(d.layer, button, [
         { label: 'Search tabs  Alt+Shift+O', run: () => search(p) },
+        ...(can.max
+          ? [{ label: `${p.max ? 'Restore' : 'Maximize'} tile  Alt+Shift+F`, run: can.toggleMax }]
+          : []),
+        ...((can.fold && !p.max) || p.fold
+          ? [{ label: p.fold ? 'Expand tile' : 'Collapse tile', run: can.toggleFold }]
+          : []),
         { label: 'Split right', run: splitTo('right'), disabled: p.tabs.length < 2 },
         { label: 'Split down', run: splitTo('bottom'), disabled: p.tabs.length < 2 },
         { label: 'Reopen closed tab  Alt+Shift+T', run: () => keys.reopen() },

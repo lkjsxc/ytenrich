@@ -8,6 +8,7 @@ import { createHost } from './host.ts';
 import { NEW_TAB } from './launcher.ts';
 import * as L from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
+import * as T from './layout-tile.ts';
 import { nativeActions } from './native-actions.ts';
 import { createOptional, INTRODUCED_KEY } from './optional.ts';
 import { createOwnViews } from './own-views.ts';
@@ -58,7 +59,7 @@ export function createWmController(
       family === 'watch' &&
       L.paneOfView(root, 'player') &&
       (!next || !L.paneOfView(next, 'player'));
-    root = next ?? preset();
+    root = next && save ? T.follow(root, next) : (next ?? preset()); // a local edit moves the maximize
     if (save) at.save(root);
     if (closing) rt.playback.close();
     render();
@@ -81,7 +82,6 @@ export function createWmController(
   };
   const own = createOwnViews(rt, family, launcher, retitle);
   const title = (view: string): string => tabQuery(view) || own.title(view);
-
   const ctx = {
     title,
     isNative: (v: string) => Boolean(viewOf(v)?.slot) || v === nav?.pageHost(), // a live search
@@ -89,13 +89,14 @@ export function createWmController(
       startTabDrag(e, tab, ctx.title(view), {
         panes: rendered?.panes ?? new Map(),
         layer: host.layer,
-        onClick: () => (set(L.activate(root, view)), nav?.go(view), own.focus(view)),
+        onClick: () => (set(T.show(root, view)), nav?.go(view), own.focus(view)),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
     onClose: (view: string) => (keys.closing(view), set(L.removeView(root, view))),
     closeClicks: () => rt.settings.get().closeClicks,
     onPaneMenu: (p: L.PaneNode, button: HTMLElement) => keys.menu(p, button),
+    tile: (p: L.PaneNode) => keys.tile(p),
     onAdd(p: L.PaneNode) {
       const tab =
         p.tabs.find((t) => kindOf(t) === NEW_TAB) ?? own.fresh(NEW_TAB, new Set(L.views(root)));
@@ -106,7 +107,6 @@ export function createWmController(
       startResize(e, s.dir, index, cells, (sizes) => set(L.resize(root, s.id, sizes)));
     },
   };
-
   const keys = createControllerKeys({
     root: () => root,
     set,
@@ -137,7 +137,7 @@ export function createWmController(
     const shown = optional.visible(root);
     const player = Boolean(L.paneOfView(shown, 'player'));
     rt.playback.allow(family === 'watch' && player, player);
-    rendered = renderLayout(shown, ctx);
+    rendered = renderLayout(T.drawn(shown), ctx); // tiles behind a maximized one wait as tabs behind do
     host.root.replaceChildren(rendered.el);
     rendered.el.querySelectorAll<HTMLElement>('.strip').forEach(revealActive);
     playing();

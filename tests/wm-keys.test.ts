@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import * as L from '../src/wm/layout.ts';
+import * as T from '../src/wm/layout-tile.ts';
 import { tabHits } from '../src/wm/tab-search.ts';
 import { mountWmKeys, type WmKeys } from '../src/wm/wm-keys.ts';
 
@@ -25,6 +26,8 @@ function setup() {
     },
     focus: vi.fn(),
     search,
+    maximize: (p) => void (root = T.setMax(root, p.max ? undefined : p.id)),
+    restore: () => Boolean(T.maximized(root)) && ((root = T.setMax(root, undefined)), true),
   });
   return { root: () => root, search };
 }
@@ -76,4 +79,15 @@ it('finds open tabs first, then views, then a YouTube search for the text', () =
   expect(hits.map((x) => x.title)).toEqual(['History', 'Search YouTube for “hist”']);
   hits[1]!.go();
   expect(api.search).toHaveBeenCalledWith('hist');
+});
+
+it('maximizes the current tile with Alt+Shift+F and restores it with the same key or Escape', () => {
+  const s = setup();
+  press('KeyF');
+  expect(T.maximized(s.root())?.tabs).toEqual(['page', 'stats']);
+  press('KeyF');
+  expect(T.maximized(s.root())).toBeUndefined();
+  press('KeyF');
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  expect(T.maximized(s.root())).toBeUndefined();
 });
