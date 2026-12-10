@@ -1,4 +1,5 @@
-// Home ends browsing: the video stops and waits in Home's Continue tile, which resumes it where it was left.
+// Home while a video plays: the video plays on in its Player tile and Home opens beside it (owner, Post 181197). Closed
+// unfinished, the video waits in Home's Continue tile, which resumes it where it was left.
 import assert from 'node:assert/strict';
 import type { Page, Worker } from 'playwright';
 import { homeLogo } from './smoke-lib.ts';
@@ -24,8 +25,16 @@ export async function goHomeAndResume(
   await page.waitForTimeout(2000); // past resume.ts's settle time after the page change
   await homeLogo(page).click();
   await page.waitForURL((url) => url.pathname === '/');
-  await assertStopped(page);
   await page.locator('ytenrich-root .tab.active[data-view=home]').waitFor();
+  await page.locator('ytenrich-root .tab.active[data-view=player]').waitFor(); // beside Home, in front
+  await page.waitForFunction(
+    (t) => [...document.querySelectorAll('video')].some((v) => !v.paused && v.currentTime >= t),
+    RESUME_FROM,
+    { timeout: 15_000 },
+  );
+  await page.screenshot({ path: 'tmp/smoke-session-home-playing.png' });
+  await page.locator('ytenrich-root .tab[data-view=player] button.x').click();
+  await assertStopped(page, true);
   const card = page.locator(`ytenrich-root a.ccard[href*="v=${id}&t="]`).first();
   await card.waitFor();
   const href = await card.getAttribute('href');
@@ -73,5 +82,5 @@ export async function goHomeAndResume(
     .catch(() => assert.fail('A finished video leaves Continue'));
   await page.mouse.move(0, 0);
   await page.screenshot({ path: 'tmp/smoke-session-home-finished.png' });
-  return { label: 'go home', stopped: true, continued: href, finishedLeaves: true };
+  return { label: 'go home', playsOn: true, continued: href, finishedLeaves: true };
 }

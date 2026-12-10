@@ -1,5 +1,5 @@
 // Continue: the videos you left unfinished, the latest first and largest, each opening where you left it.
-// Going Home stops the video (`youtube/session.ts`); this tile is where it waits. Text first, like every list.
+// A video closed before its end (the Player tab's ×, or leaving it with Keep playing off) waits in this tile. Text first, like every list.
 import {
   clock,
   forget,

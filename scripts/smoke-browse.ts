@@ -137,9 +137,8 @@ try {
   for (const t of [LOFI, JAZZ]) assert(reloaded.split('|').includes(t), `${t} survives a reload`);
   // ...and their last results: the jazz tab shows its kept cards the moment it comes forward, before its search runs.
   const kept = cardsShown(page, JAZZ);
-  const jazz = await tabCenter(page, JAZZ);
-  assert(jazz, 'The jazz tab is on screen');
-  await page.mouse.click(jazz.x, jazz.y);
+  // Home shares that pane while a video plays, so the jazz tab may sit past the strip's edge: scrolled to, as a person would.
+  await page.locator(`ytenrich-root .tab[data-view="${JAZZ}"]`).click();
   const keptCards = await kept;
   assert(keptCards > 0, 'A search tab keeps its last results across a reload');
   await page.waitForURL((url) => url.searchParams.get('search_query') === 'jazz piano');

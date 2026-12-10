@@ -49,7 +49,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'sessionPlayback',
     'Layout: Keep playing while browsing',
-    'Keep the video in its tile while searching and visiting channels. Going Home always stops it; it waits there under Continue. YouTube Music always keeps playing.',
+    'Keep the video playing in its tile while you go Home, search and visit channels; they open beside it. Off stops it when you leave its page, and it waits under Continue on Home. YouTube Music always keeps playing.',
     BOOL,
   ),
   field(

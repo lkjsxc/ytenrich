@@ -109,4 +109,19 @@ describe('route tabs', () => {
     const again = searchStartLayout(L.activate(results, 'recommended'), true);
     expect(L.paneOfView(again, 'search')?.id).toBe(L.paneOfView(side, 'search')?.id);
   });
+  it('while a video plays, Home never covers it either: it moves beside the player, to the front of its strip', () => {
+    const start = go(watchPreset(1600), 'watch');
+    const home = routeLayout(start, { kind: 'home', query: '' }, true);
+    expect(L.paneOfView(home, 'player')?.active).toBe('player');
+    expect(L.paneOfView(home, 'player')?.tabs).not.toContain('home');
+    const side = L.paneOfView(home, 'home');
+    expect(side?.active).toBe('home');
+    expect(side?.tabs[0]).toBe('home');
+    // Nothing plays: Home comes forward where it is, as before.
+    expect(L.paneOfView(go(start, 'home'), 'home')?.tabs).toContain('player');
+    // Once beside the player it stays there, and Search started from Home opens with it.
+    const again = routeLayout(L.activate(home, 'recommended'), { kind: 'home', query: '' }, true);
+    expect(L.paneOfView(again, 'home')?.id).toBe(side?.id);
+    expect(L.paneOfView(searchStartLayout(again, true), 'search')?.id).toBe(side?.id);
+  });
 });

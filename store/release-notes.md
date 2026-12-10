@@ -5,6 +5,7 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 - A slim top bar of ytenrich's replaces YouTube's: ☰ opens the guide as a tile, the logo goes Home, then the nine workspaces and Search, and at the right YouTube's own Create, notifications (with the unread count) and account menu, or Sign in. Each opens YouTube's real menu right under its button. The tiles get the room YouTube's taller bar took.
 - Settings → Top bar and Search brings YouTube's own top bar and search box back.
+- Going Home while a video plays no longer stops it: Home opens beside the player and the video plays on, as with a search. Closing the Player tab stops it, and an unfinished video still waits under Continue on Home.
 
 ## 0.2.29
 

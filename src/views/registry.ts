@@ -95,7 +95,7 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'home',
     title: 'Home',
-    hint: 'Where to start: videos you left unfinished, then videos recommended for you (going Home stops a video)',
+    hint: 'Where to start: videos you left unfinished, then videos recommended for you',
     families: W,
     mount: mountHome,
   },
@@ -116,7 +116,7 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'continue',
     title: 'Continue',
-    hint: 'Videos you left unfinished, each opening where you left it (going Home stops a video here)',
+    hint: 'Videos you left unfinished, each opening where you left it',
     families: YT,
     mount: mountContinue,
   },

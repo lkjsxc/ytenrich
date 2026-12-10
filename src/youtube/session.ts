@@ -82,10 +82,10 @@ export function createPlayback(
             cancelAnimationFrame(frame);
             frame = 0;
           }
-          // Home is where browsing ends: the video stops there and waits in Home's Continue tile.
-          if (kind === 'shorts' || kind === 'home') {
+          // The Shorts player takes the screen: the video stops there. Home is a page like any other (owner, Post 181197:
+          // Home sits beside the player's tiles), so the video plays on beside it.
+          if (kind === 'shorts') {
             if (kept.get()) close();
-            else if (kind === 'home' && page.get().kind === 'watch') stopSessionPlayer();
             return;
           }
           if (kind === 'watch' || kept.get() || !enabled() || !room || document.fullscreenElement)

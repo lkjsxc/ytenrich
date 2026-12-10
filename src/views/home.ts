@@ -1,5 +1,5 @@
-// Home, the tab youtube.com's home page brings forward: where to start. Videos left unfinished first (going Home stops
-// a video, and it waits here), then recommended Videos (owner, 2026-12-09: Videos are Home's default, not a fixed
+// Home, the tab youtube.com's home page brings forward: where to start. Videos left unfinished first (a video closed
+// before its end waits here; going Home while one plays opens Home beside it, playing on), then recommended Videos (owner, 2026-12-09: Videos are Home's default, not a fixed
 // Shorts list). That list is an ordinary Recommended list: its sliders switch it to Shorts or Mix lists, and the
 // heading follows what it lists. The default layouts open Channels beside Home, not the same Videos again.
 

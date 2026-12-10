@@ -21,7 +21,7 @@ export type RouteNav = {
 };
 
 export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav {
-  let lastWatch: string | undefined; // the video Player shows again after Home stopped it
+  let lastWatch: string | undefined; // the video Player shows again once its page was left
   const note = (): void => {
     const p = rt.page.get();
     if (p.kind === 'watch') lastWatch = p.url;
