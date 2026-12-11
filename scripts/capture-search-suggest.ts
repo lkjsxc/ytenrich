@@ -55,9 +55,7 @@ try {
     await shot(`youtube-order-${width}`);
     const fieldInOrder = await field.isVisible();
     await page.locator('ytenrich-search button.chip', { hasText: 'For you' }).click();
-    console.log(
-      JSON.stringify({ width, rows, chosen, fieldInOrder, tabs: await tabs(page) }),
-    );
+    console.log(JSON.stringify({ width, rows, chosen, fieldInOrder, tabs: await tabs(page) }));
   }
   console.log(JSON.stringify({ errors }));
 } finally {
