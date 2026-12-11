@@ -3,6 +3,7 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 ## 0.2.31
 
+- Volume boost up to 1200%: the speaker in the top bar (or Settings → Playback: Volume boost, also on YouTube Music) makes a video louder than YouTube's own 100%, on top of the player's volume. Loud parts are limited instead of distorting. After a page loads, the boost starts at your first click or key press, as browsers hold page audio until then.
 - Channels you watch now show up among the search suggestions as "Go to channel" once a search has shown them, and open the channel's page right away, beside a playing video, instead of searching its name. Channel headings in the recommendation lists open the channel the same way.
 - In YouTube's order, a search tab's own search field now sits above YouTube's filter chips, and its row wraps instead of running off a narrow tile.
 - Tiles can now be maximized and collapsed, as in lava89: the corner button on a tile's bar (or Alt+Shift+F) gives it the whole workspace while the others wait behind it, and a video keeps playing; the same button, Alt+Shift+F or Escape brings the others back. The chevron folds a tile to its bar, and its siblings take the room until you press the bar again. A search you start while a tile is maximized shows maximized in its own tile.

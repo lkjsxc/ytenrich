@@ -1,5 +1,5 @@
 // ytenrich's own top bar on youtube.com, in place of YouTube's masthead (hidden while it shows, youtube.css), 38px like
-// lava89's: ☰ (the guide tile), the logo (Home), the workspace chips, Search, then YouTube's own controls mirrored at
+// lava89's: ☰ (the guide tile), the logo (Home), the workspace chips, Search, the volume boost, then YouTube's own controls mirrored at
 // the right end (Create, the bell with its count, the account; signed out ⋮ and one filled Sign in), each opening
 // YouTube's real menu under it (`youtube/masthead-actions.ts`). Settings → Top bar and Search turns it off.
 import { h, svg } from '../shared/h.ts';
@@ -59,7 +59,8 @@ const actionEl = (a: MastheadAction): HTMLElement => {
   return el;
 };
 
-export function createTopBar(home: () => boolean): TopBar {
+/** `extra` sits just left of YouTube's controls (the volume boost, `volume-button.ts`). */
+export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
   const logo = h('a', {
     class: 'logo',
     href: '/',
@@ -80,7 +81,7 @@ export function createTopBar(home: () => boolean): TopBar {
   const gap = h('span', { class: 'gap' });
   const end = h('span', { class: 'end' });
   const el = document.createElement('ytenrich-topbar');
-  el.append(guide, logo, gap, end);
+  el.append(guide, logo, gap, extra ?? '', end);
   let drawn = ''; // the actions' keys last drawn
   const sync = (): void => {
     if (!logo.firstChild) {

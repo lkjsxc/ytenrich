@@ -1,6 +1,7 @@
 // Tiling WM on every page: a layout family per page kind, nine workspaces per family (the chips in the masthead,
 // or Alt+Shift+1…9). Unmounts during fullscreen.
 import { spacesKey } from '../../shared/layout-store.ts';
+import { patchSettings } from '../../shared/settings.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import type { WmFamily } from '../../shared/types.ts';
 import { createWmController, type Wm } from '../../wm/controller.ts';
@@ -11,11 +12,13 @@ import { parseActive } from '../../wm/spaces.ts';
 import { createSpacesBar } from '../../wm/spaces-bar.ts';
 import { createWmStore } from '../../wm/store.ts';
 import { createTopBar } from '../../wm/topbar.ts';
+import { createVolumeButton } from '../../wm/volume-button.ts';
 import { goHome } from '../../youtube/goto.ts';
 import { placeInMasthead } from '../../youtube/masthead.ts';
 import { SITE } from '../../youtube/site.ts';
 import { isFullscreen, liveSlots } from '../../youtube/slots.ts';
 import type { Feature } from '../features.ts';
+import { writeGain } from './volume.ts';
 
 export const wm: Feature = {
   id: 'wm',
@@ -39,7 +42,11 @@ export const wm: Feature = {
     const bar = createSpacesBar(pick);
     // youtube.com only: YouTube Music keeps its own bar and box.
     const find = SITE === 'youtube' ? createFindButton(() => ctl?.search()) : undefined;
-    const top = SITE === 'youtube' ? createTopBar(goHome) : undefined;
+    const loud =
+      SITE === 'youtube'
+        ? createVolumeButton(writeGain, (p) => void patchSettings({ volumeBoost: p }))
+        : undefined;
+    const top = SITE === 'youtube' ? createTopBar(goHome, loud?.el) : undefined;
     let own = false; // ytenrich's top bar in place of YouTube's masthead
     /** The chips sit in ytenrich's bar, else in YouTube's masthead (`placeInMasthead` acts while they are out). */
     const place = (): void => {
@@ -64,6 +71,7 @@ export const wm: Feature = {
       place();
       bar.show(n);
       find?.show(own);
+      loud?.set(rt.settings.get().volumeBoost);
     }
     const onKey = (e: KeyboardEvent): void => {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
@@ -97,6 +105,7 @@ export const wm: Feature = {
       bar.dispose();
       find?.dispose();
       top?.dispose();
+      loud?.dispose();
     });
     return d.dispose;
   },

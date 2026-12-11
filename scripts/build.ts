@@ -50,6 +50,12 @@ const builds: esbuild.BuildOptions[] = [
   },
   {
     ...common,
+    entryPoints: ['src/youtube/gain.ts'],
+    outfile: `${out}/gain.js`,
+    format: 'iife',
+  },
+  {
+    ...common,
     entryPoints: ['src/content/index.ts'],
     outfile: `${out}/content.js`,
     format: 'iife',

@@ -17,6 +17,7 @@ const common = {
   options_ui: { page: 'options.html', open_in_tab: true },
   content_scripts: [
     { matches: [youtube], js: ['bridge.js'], world: 'MAIN', run_at: 'document_start' },
+    { matches: [youtube, music], js: ['gain.js'], world: 'MAIN', run_at: 'document_start' },
     {
       matches: [youtube],
       js: ['content.js'],
