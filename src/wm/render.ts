@@ -3,6 +3,7 @@ import { h } from '../shared/h.ts';
 import { foldIcon, maximizeIcon } from '../shared/icons.ts';
 import type { Dir, LayoutNode, PaneNode, SplitNode, ViewId } from './layout.ts';
 import { closeButton, forgetStrips, strip } from './strip.ts';
+import { tabTip } from './tab-number.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
@@ -75,7 +76,7 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTML
       {
         class: view === p.active ? 'tab active' : 'tab',
         'data-view': view,
-        title: ctx.title(view),
+        title: tabTip(p, view, ctx.title(view)),
       },
       h('span', null, ctx.title(view)),
       close,
@@ -134,4 +135,16 @@ function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
     el.append(cell);
   });
   return el;
+}
+
+/** A tab's new title, in its bar and its tooltip (with its chord). */
+export function retitleTab(
+  el: HTMLElement | undefined,
+  root: LayoutNode,
+  tab: ViewId,
+  title: string,
+): void {
+  const span = el?.querySelector(`.tab[data-view="${tab}"] > span`);
+  if (span) span.textContent = title;
+  span?.parentElement?.setAttribute('title', tabTip(root, tab, title));
 }

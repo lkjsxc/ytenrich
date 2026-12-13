@@ -14,7 +14,7 @@ import { createOptional, INTRODUCED_KEY } from './optional.ts';
 import { createOwnViews } from './own-views.ts';
 import { presetOf } from './presets.ts';
 import type { Projector } from './projector.ts';
-import { type Rendered, renderLayout } from './render.ts';
+import { type Rendered, renderLayout, retitleTab } from './render.ts';
 import { startResize } from './resize.ts';
 import { createRouteNav, slotEntries } from './route-nav.ts';
 import { searchStartLayout, tabQuery } from './routes.ts';
@@ -75,11 +75,7 @@ export function createWmController(
     },
     close: () => set(L.removeView(root, tab)),
   });
-  const retitle = (tab: string, title: string): void => {
-    const span = rendered?.el.querySelector(`.tab[data-view="${tab}"] > span`);
-    if (span) span.textContent = title;
-    span?.parentElement?.setAttribute('title', title);
-  };
+  const retitle = (tab: string, title: string): void => retitleTab(rendered?.el, root, tab, title);
   const own = createOwnViews(rt, family, launcher, retitle);
   const title = (view: string): string => tabQuery(view) || own.title(view);
   const ctx = {

@@ -1,6 +1,7 @@
 // Part of smoke: i3's direction keys on a live watch page. Alt+Shift+J/K go to the tile below and back up, the
 // current tile is marked (`.pane.cur`), Ctrl+Alt+Shift+J moves the tab in front into the tile below, and
-// Alt+Shift+] / = make that tile taller and wider (then [ and - give the room back).
+// Alt+Shift+] / = make that tile taller and wider (then [ and - give the room back), and Ctrl+Alt+Shift+1 / 9
+// bring its first and last tab forward (the first tab's tooltip names its chord).
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 
@@ -10,6 +11,7 @@ type Pane = {
   w: number;
   h: number;
   cur: boolean;
+  tip: string;
   tabs: string[];
   active: string;
 };
@@ -25,6 +27,7 @@ const panes = (page: Page): Promise<Pane[]> =>
       w: Math.round(p.getBoundingClientRect().width),
       h: Math.round(p.getBoundingClientRect().height),
       cur: p.classList.contains('cur'),
+      tip: p.querySelector<HTMLElement>('.tab')?.title ?? '',
       tabs: [...p.querySelectorAll<HTMLElement>('.tab')].map((t) => t.dataset.view ?? ''),
       active: p.querySelector<HTMLElement>('.tab.active')?.dataset.view ?? '',
     })),
@@ -55,11 +58,18 @@ export async function checkKeys(page: Page): Promise<void> {
   await page.waitForTimeout(400);
   const back = cur(await panes(page))[0];
   const was = cur(moved)[0];
+  await page.keyboard.press('Control+Alt+Shift+Digit1');
+  await page.waitForTimeout(300);
+  const first = cur(await panes(page))[0];
+  await page.keyboard.press('Control+Alt+Shift+Digit9');
+  await page.waitForTimeout(300);
+  const last = cur(await panes(page))[0];
   const facts = {
     start: cur(start).map((p) => p.top),
     down: cur(down).map((p) => p.top),
     up: cur(up).map((p) => p.top),
     moved: { front, curTabs: cur(moved)[0]?.tabs ?? [], panes: moved.length },
+    numbers: { tip: first?.tip, first: first?.active, last: last?.active },
     resize: { was: [was?.w, was?.h], grown: [grown?.w, grown?.h], back: [back?.w, back?.h] },
   };
   console.log(JSON.stringify({ keys: facts }));
@@ -75,4 +85,7 @@ export async function checkKeys(page: Page): Promise<void> {
     Math.abs(back!.h - was!.h) < 3 && Math.abs(back!.w - was!.w) < 3,
     '[ and - give the room back',
   );
+  assert.equal(first?.active, was?.tabs[0], 'Ctrl+Alt+Shift+1 brings the first tab forward');
+  assert.equal(last?.active, was?.tabs.at(-1), 'Ctrl+Alt+Shift+9 the last');
+  assert(first?.tip.endsWith('Ctrl+Alt+Shift+1'), 'the first tab’s tooltip names its chord');
 }
