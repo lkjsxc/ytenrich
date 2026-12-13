@@ -5,6 +5,7 @@
 import { h } from '../shared/h.ts';
 import type { Settings } from '../shared/settings.ts';
 import historyCss from '../ui/history.css';
+import keysCss from '../ui/keys.css';
 import paletteCss from '../ui/palette.css';
 import routesCss from '../ui/routes.css';
 import searchCss from '../ui/search.css';
@@ -30,7 +31,7 @@ export function createHost(): Host {
   const root = h('div', { class: 'wm' });
   const layer = h('div', { class: 'layer' });
   shadow.append(
-    h('style', null, css + historyCss + paletteCss + searchCss + routesCss + tilesCss),
+    h('style', null, css + historyCss + keysCss + paletteCss + searchCss + routesCss + tilesCss),
     root,
     layer,
   );

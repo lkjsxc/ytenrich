@@ -1,0 +1,13 @@
+/* The Keys tab (views/keys.ts): each chord as key caps, then what it does; a narrow tile puts the words under it. */
+.keys { max-width: 760px; }
+.keys > p { margin: 0 0 4px; }
+.keys h3 { margin: 18px 0 4px; font-size: 13px; font-weight: 600; }
+.krow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.krow > span:last-child { flex: 1 1 220px; }
+.kchord { display: inline-flex; flex: 0 0 272px; flex-wrap: wrap; align-items: center; gap: 3px; }
+kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--raised); color: var(--fg); font: 500 12px / 19px Roboto, Arial, sans-serif; text-align: center; }
+.kalt { padding: 0 1px; color: var(--muted); }
+/* A menu item's key sits at its right in the muted colour, as lava89's menus have it; a checkable item leads with ✓. */
+.menu button { display: flex; align-items: baseline; gap: 18px; }
+.menu .mkey { margin-left: auto; color: var(--muted); font-size: 12px; }
+.menu .mcheck { flex: none; width: 10px; margin-right: -10px; color: var(--accent); }

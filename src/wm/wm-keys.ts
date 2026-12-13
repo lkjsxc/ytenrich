@@ -40,7 +40,7 @@ export type WmKeys = {
 const CLOSED_MAX = 20; // the closed-tab stack keeps the latest 20
 
 type Closed = { view: L.ViewId; pane: string; index: number };
-const ACTIONS: Record<string, string> = {
+export const ACTIONS: Record<string, string> = {
   ArrowLeft: 'tabPrev',
   ArrowRight: 'tabNext',
   ArrowUp: 'tilePrev',

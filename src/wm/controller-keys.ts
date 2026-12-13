@@ -108,6 +108,16 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       toggleFold: () => d.set(T.setFold(d.root(), p.id, !p.fold)),
     };
   }
+  /** The Keys tab in front: the open one wherever it is, else a new one in `p`. */
+  function openKeys(p: L.PaneNode): void {
+    const open = L.views(d.root()).find((tab) => kindOf(tab) === 'keys');
+    if (!open) {
+      d.open(p, 'keys');
+      return;
+    }
+    d.set(T.show(d.root(), open));
+    d.focus(open);
+  }
   const offHistory = mountTabHistory(() => keys.current()?.active);
   const offNumbers = mountTabNumbers(keys.current, (tab) => {
     d.set(T.show(d.root(), tab));
@@ -127,16 +137,22 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));
       const can = tile(p);
       openMenu(d.layer, button, [
-        { label: 'Search tabs  Alt+Shift+O', run: () => search(p) },
+        { label: 'Search tabs', key: 'Alt+Shift+O', run: () => search(p) },
         ...(can.max
-          ? [{ label: `${p.max ? 'Restore' : 'Maximize'} tile  Alt+Shift+F`, run: can.toggleMax }]
+          ? [
+              {
+                label: `${p.max ? 'Restore' : 'Maximize'} tile`,
+                key: 'Alt+Shift+F',
+                run: can.toggleMax,
+              },
+            ]
           : []),
         ...((can.fold && !p.max) || p.fold
           ? [{ label: p.fold ? 'Expand tile' : 'Collapse tile', run: can.toggleFold }]
           : []),
         { label: 'Split right', run: splitTo('right'), disabled: p.tabs.length < 2 },
         { label: 'Split down', run: splitTo('bottom'), disabled: p.tabs.length < 2 },
-        { label: 'Reopen closed tab  Alt+Shift+T', run: () => keys.reopen() },
+        { label: 'Reopen closed tab', key: 'Alt+Shift+T', run: () => keys.reopen() },
         {
           label: 'Close pane',
           run: () => {
@@ -145,6 +161,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
           },
         },
         { label: 'Reset layout', run: d.reset },
+        { label: 'Keys', run: () => openKeys(p) },
       ]);
     },
   };

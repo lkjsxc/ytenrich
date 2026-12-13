@@ -5,6 +5,10 @@ export type MenuItem = {
   readonly label: string;
   readonly run: () => void;
   readonly disabled?: boolean;
+  /** Its key, shown at the right (keys.css). */
+  readonly key?: string;
+  /** A toggle: ✓ when on (every item of that menu then leaves room for the mark). */
+  readonly checked?: boolean;
 };
 
 export function openMenu(
@@ -25,6 +29,7 @@ export function openMenu(
   const key = (e: KeyboardEvent): void => {
     if (e.key === 'Escape') e.stopPropagation(), e.preventDefault(), close(); // not also a maximized tile
   };
+  const checks = items.some((it) => it.checked !== undefined);
   const menu = h(
     'div',
     { class: 'menu', style: `left:${a.left - origin.left}px;top:${a.bottom - origin.top + 2}px` },
@@ -33,7 +38,9 @@ export function openMenu(
           h(
             'button',
             { disabled: it.disabled === true, onclick: () => (close(), it.run()) },
-            it.label,
+            checks ? h('span', { class: 'mcheck' }, it.checked ? '✓' : '') : null,
+            h('span', null, it.label),
+            it.key ? h('span', { class: 'mkey' }, it.key) : null,
           ),
         )
       : h('div', { class: 'empty' }, 'Nothing to add'),

@@ -11,6 +11,7 @@ import {
 } from '../../shared/settings.ts';
 import { createSignal, type Disposer } from '../../shared/signal.ts';
 import historyCss from '../../ui/history.css';
+import keysCss from '../../ui/keys.css';
 import css from '../../ui/ui.css';
 import { VIEWS, type ViewEnv } from '../../views/registry.ts';
 import { versionLine } from '../../views/version.ts';
@@ -43,7 +44,7 @@ nav.append(
   ...tabs.map((t) => h('button', { 'data-id': t.id, onclick: () => show(t.id) }, t.title)),
   versionLine(true),
 );
-document.head.append(h('style', null, css + historyCss));
+document.head.append(h('style', null, css + historyCss + keysCss));
 const first = location.hash === '#welcome';
 const intro = first ? [welcome(settings)] : [];
 // The welcome page waits for stored settings so an earlier "yes" is not offered again.

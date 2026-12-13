@@ -4,6 +4,7 @@ import type { WmFamily } from '../shared/types.ts';
 import { mountContinue } from './continue.ts';
 import { mountHistory } from './history.ts';
 import { mountHome } from './home.ts';
+import { mountKeys } from './keys.ts';
 import { mountLog } from './log.ts';
 import { MUSIC_VIEWS } from './music.ts';
 import { recoSpec } from './reco-spec.ts';
@@ -156,6 +157,12 @@ export const VIEWS: readonly ViewDef[] = [
   },
   { id: 'history', title: 'History', hint: 'Videos you opened, by day', mount: mountHistory },
   { id: 'settings', title: 'Settings', hint: 'ytenrich options', mount: mountSettings },
+  {
+    id: 'keys',
+    title: 'Keys',
+    hint: 'Every key ytenrich adds: tabs, tiles, Back and Forward, workspaces',
+    mount: mountKeys,
+  },
   { id: 'log', title: 'Log', hint: 'ytenrich diagnostics', mount: mountLog },
 ];
 
