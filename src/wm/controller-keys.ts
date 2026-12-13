@@ -55,8 +55,12 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     const part = slot?.getAttribute('ytenrich-part') ?? undefined;
     return d.views.find((v) => v.slot === name && (!v.part || v.part === part))?.id;
   };
+  // Under the tab row, or under the … button of a column of tabs (whose bottom is the tile's).
   const anchor = (p: L.PaneNode): HTMLElement =>
-    d.rendered()?.panes.get(p.id)?.querySelector<HTMLElement>('.strip') ??
+    d
+      .rendered()
+      ?.panes.get(p.id)
+      ?.querySelector<HTMLElement>(p.vtabs ? '.strip > .icon' : '.strip') ??
     d.rendered()?.panes.get(p.id) ??
     d.layer;
   const search = (p: L.PaneNode): void =>
@@ -150,6 +154,11 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
         ...((can.fold && !p.max) || p.fold
           ? [{ label: p.fold ? 'Expand tile' : 'Collapse tile', run: can.toggleFold }]
           : []),
+        {
+          label: 'Vertical tabs',
+          checked: p.vtabs === true,
+          run: () => d.set(T.setVtabs(d.root(), p.id, !p.vtabs)),
+        },
         { label: 'Split right', run: splitTo('right'), disabled: p.tabs.length < 2 },
         { label: 'Split down', run: splitTo('bottom'), disabled: p.tabs.length < 2 },
         { label: 'Reopen closed tab', key: 'Alt+Shift+T', run: () => keys.reopen() },

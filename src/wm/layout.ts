@@ -11,6 +11,8 @@ export type PaneNode = {
   readonly max?: boolean;
   /** Shows only its bar; its siblings take its room (`layout-tile.ts`). */
   readonly fold?: boolean;
+  /** Its tabs in a column at its left, as lava89's vertical tabs (`layout-tile.ts`). */
+  readonly vtabs?: boolean;
 };
 export type SplitNode = {
   readonly type: 'split';

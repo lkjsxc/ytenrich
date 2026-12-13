@@ -16,3 +16,24 @@
    others it is the separator's grey, as i3 greys an unfocused window's title. */
 .pane:not(.cur) > .strip .tab.active { box-shadow: inset 0 -2px var(--sep); }
 .split.row > .cell.folded > .pane:not(.cur) .tab.active { box-shadow: inset -2px 0 var(--sep); }
+/* Vertical tabs (a tile's … menu, saved with the layout), as lava89's: the bar stands at the tile's left as a 168px
+   column, its buttons on the first line and one tab a line under them, the title cut by an ellipsis, × on hover or
+   focus, the tab in front marked by an edge at its left (grey in a tile that is not the current one). A tile under
+   520px narrows the column to a 44px rail where each tab is its mark (render.ts) and its title the tooltip. */
+.tmark { display: none; }
+.pane.vtabs { flex-direction: row; container: tile / inline-size; }
+.pane.vtabs > .strip { flex: 0 0 168px; flex-flow: row wrap; align-content: flex-start; box-sizing: border-box; width: 168px; padding: 3px 4px; overflow: hidden auto; border-bottom: 0; border-right: 1px solid var(--line); mask-image: none; }
+.pane.vtabs > .strip > .tab { flex: 0 0 100%; min-width: 0; height: 28px; }
+.pane.vtabs > .strip > :not(.tab) + .tab { margin-top: 4px; }
+.pane.vtabs > .strip > .tab.active { box-shadow: inset 2px 0 var(--accent); }
+.pane.vtabs:not(.cur) > .strip > .tab.active { box-shadow: inset 2px 0 var(--sep); }
+@media (hover: hover) { .pane.vtabs .tab:not(:hover, :focus-within) > .x:not(.arming) { visibility: hidden; } }
+@container tile (width < 520px) {
+  .pane.vtabs > .strip { flex-basis: 44px; justify-content: center; width: 44px; }
+  .pane.vtabs > .strip > .tile-btn { display: none; }
+  .pane.vtabs > .strip > .tab { justify-content: center; height: 30px; padding: 0; }
+  .pane.vtabs > .strip > .tab > :is(span, .x) { display: none; }
+  .pane.vtabs .tmark { display: block; font-style: normal; font-weight: 500; }
+  .pane.vtabs .tab[data-view="player"] > .tmark { font-size: 10px; }
+  .pane.vtabs .tab.playing > .tmark { color: var(--accent); }
+}

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import * as L from '../src/wm/layout.ts';
 import { parseLayout } from '../src/wm/layout-parse.ts';
 import * as T from '../src/wm/layout-tile.ts';
+import { insertAtColumn } from '../src/wm/tab-drag.ts';
 
 const three = (): L.LayoutNode =>
   L.split('row', [
@@ -66,4 +67,30 @@ it('opens a collapsed tile when a tab comes forward in it or one is dropped into
     paneOf(folded, 'stats').id,
   )!;
   expect(T.follow(folded, alone)).toEqual(expect.not.objectContaining({ fold: true }));
+});
+
+it('puts one tile’s tabs in a column, kept through moves, a collapse and a save', () => {
+  let root = three();
+  const id = paneOf(root, 'player').id;
+  root = T.setVtabs(root, id, true);
+  expect(
+    L.panes(root)
+      .filter((p) => p.vtabs)
+      .map((p) => p.id),
+  ).toEqual([id]);
+  root = L.moveView(root, 'stats', id, 'center');
+  root = T.setFold(T.setMax(root, id), id, true);
+  root = T.setFold(root, id, false);
+  expect(paneOf(root, 'stats').vtabs).toBe(true);
+  expect(paneOf(parseLayout(JSON.parse(JSON.stringify(root)))!, 'player').vtabs).toBe(true);
+  root = T.setVtabs(root, id, false);
+  expect(paneOf(root, 'player')).not.toHaveProperty('vtabs');
+});
+
+it('insertAtColumn picks the gap nearest the pointer down a column of tabs', () => {
+  const tab = (top: number) => ({ top, height: 28, bottom: top + 28 }) as DOMRect;
+  const tabs = [tab(30), tab(58), tab(86)];
+  expect(insertAtColumn(tabs, 35)).toEqual([0, 30]);
+  expect(insertAtColumn(tabs, 80)).toEqual([2, 86]);
+  expect(insertAtColumn(tabs, 200)).toEqual([3, 114]);
 });

@@ -1,6 +1,7 @@
-// Maximize and collapse a tile, as lava89 has them (pure). Maximized, a pane fills the workspace alone and the others
-// keep their tabs behind it; collapsed, a pane is its bar alone and its siblings take its room, keeping its share for
-// when it opens. Both are flags on the pane, so they are saved with the layout and kept through a reload.
+// Maximize and collapse a tile, and its tabs in a column, as lava89 has them (pure). Maximized, a pane fills the
+// workspace alone and the others keep their tabs behind it; collapsed, a pane is its bar alone and its siblings take
+// its room, keeping its share for when it opens. All are flags on the pane, so they are saved with the layout and
+// kept through a reload.
 import * as L from './layout.ts';
 
 export const maximized = (root: L.LayoutNode): L.PaneNode | undefined =>
@@ -46,6 +47,15 @@ export function setFold(root: L.LayoutNode, paneId: string, fold: boolean): L.La
     if (p.id !== paneId) return p;
     const { fold: _f, ...rest } = p;
     return fold ? { ...strip(p), fold: true } : rest;
+  });
+}
+
+/** `paneId`'s tabs in a column at its left (`on`), or back in a row; no other tile changes. */
+export function setVtabs(root: L.LayoutNode, paneId: string, on: boolean): L.LayoutNode {
+  return mapPanes(root, (p) => {
+    if (p.id !== paneId) return p;
+    const { vtabs: _v, ...rest } = p;
+    return on ? { ...rest, vtabs: true } : rest;
   });
 }
 

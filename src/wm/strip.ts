@@ -45,12 +45,25 @@ const EDGE_PX = 48; // the fade's width (ui.css)
 export function revealActive(strip: HTMLElement): void {
   const tab = strip.querySelector<HTMLElement>(':scope > .tab.active');
   const b = strip.getBoundingClientRect();
+  if (tab && strip.parentElement?.classList.contains('vtabs')) {
+    revealDown(strip, tab, b);
+    return;
+  }
   if (!tab || !b.width || strip.scrollWidth <= strip.clientWidth) return;
   const t = tab.getBoundingClientRect();
   const scale = b.width / strip.offsetWidth; // the strip's zoom: scrollLeft is in its own pixels
   const edge = Math.min(EDGE_PX * scale, (b.width - t.width) / 2);
   if (t.left < b.left + edge) strip.scrollLeft -= (b.left + edge - t.left) / scale;
   else if (t.right > b.right - edge) strip.scrollLeft += (t.right - b.right + edge) / scale;
+}
+
+/** The same in a column of tabs (a tile's vertical tabs), which scrolls top to bottom and has no fades. */
+function revealDown(strip: HTMLElement, tab: HTMLElement, b: DOMRect): void {
+  if (!b.height || strip.scrollHeight <= strip.clientHeight) return;
+  const t = tab.getBoundingClientRect();
+  const scale = b.height / strip.offsetHeight;
+  if (t.top < b.top) strip.scrollTop -= (b.top - t.top) / scale;
+  else if (t.bottom > b.bottom) strip.scrollTop += (t.bottom - b.bottom) / scale;
 }
 
 // One observer for the bars of the current layout: a new render drops the old bars (bound: panes on screen). A bar

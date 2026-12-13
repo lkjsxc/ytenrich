@@ -142,6 +142,7 @@ describe('layout', () => {
     expect(zoneAt(r, 390, 200)).toBe('right');
     expect(zoneAt(r, 200, 380)).toBe('bottom');
     expect(zoneAt(r, 200, 200)).toBe('center');
+    expect(zoneAt(r, 200, 10, 0)).toBe('top'); // a tile whose tabs stand in a column has no tab row on top
   });
   it('a pane added beside siblings takes an equal share; small siblings keep their size', () => {
     const [a, b] = [L.pane(['a']), L.pane(['b'])];

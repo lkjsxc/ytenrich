@@ -13,8 +13,9 @@ export type DragOpts = {
   onDrop(paneId: string, zone: Zone, index?: number): void;
 };
 
-export function zoneAt(r: DOMRect, x: number, y: number): Zone {
-  if (y - r.top < STRIP_PX) return 'center';
+/** `bar`: the height of the tab row along the top (none when the tabs stand in a column). */
+export function zoneAt(r: DOMRect, x: number, y: number, bar = STRIP_PX): Zone {
+  if (y - r.top < bar) return 'center';
   const fx = (x - r.left) / r.width;
   const fy = (y - r.top) / r.height;
   const edges: [Zone, number][] = [
@@ -45,6 +46,15 @@ export function insertAt(tabs: readonly DOMRect[], x: number): [number, number] 
   return [index, caret];
 }
 
+/** The same in a column of tabs: the index for pointer y, and the caret's y. */
+export function insertAtColumn(tabs: readonly DOMRect[], y: number): [number, number] {
+  const i = tabs.findIndex((r) => y < r.top + r.height / 2);
+  const index = i < 0 ? tabs.length : i;
+  const caret =
+    index < tabs.length ? (tabs[index]?.top ?? 0) : (tabs[tabs.length - 1]?.bottom ?? 0);
+  return [index, caret];
+}
+
 export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o: DragOpts): void {
   if (e.button !== 0) return;
   tab.setPointerCapture(e.pointerId);
@@ -52,6 +62,12 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
   const sy = e.clientY;
   const origin = o.layer.getBoundingClientRect();
   const rects = [...o.panes].map(([id, el]) => [id, el.getBoundingClientRect()] as const);
+  // A tile's vertical tabs: dropping on that column inserts between its tabs, and its body has no tab row on top.
+  const columns = new Map(
+    [...o.panes]
+      .filter(([, el]) => el.classList.contains('vtabs'))
+      .map(([id, el]) => [id, el.querySelector('.strip')?.getBoundingClientRect()] as const),
+  );
   const tabRects = new Map(
     [...o.panes].map(([id, el]) => [
       id,
@@ -82,14 +98,22 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
       return;
     }
     const [id, r] = hit;
-    if (ev.clientY - r.top < STRIP_PX) {
+    const column = columns.get(id);
+    if (column && ev.clientX < column.right) {
+      const [index, caret] = insertAtColumn(tabRects.get(id) ?? [], ev.clientY);
+      target = [id, 'center', index];
+      preview.className = 'drop caret';
+      preview.style.cssText = `left:${column.left - origin.left + 3}px;top:${caret - origin.top - 1}px;width:${column.width - 6}px;height:3px`;
+      return;
+    }
+    if (!columns.has(id) && ev.clientY - r.top < STRIP_PX) {
       const [index, caret] = insertAt(tabRects.get(id) ?? [], ev.clientX);
       target = [id, 'center', index];
       preview.className = 'drop caret';
       preview.style.cssText = `left:${caret - origin.left - 1}px;top:${r.top - origin.top + 3}px;height:${STRIP_PX - 6}px`;
       return;
     }
-    target = [id, zoneAt(r, ev.clientX, ev.clientY)];
+    target = [id, zoneAt(r, ev.clientX, ev.clientY, columns.has(id) ? 0 : STRIP_PX)];
     const [x, y, w, hh] = previewRect(r, target[1]);
     preview.className = 'drop';
     preview.style.cssText = `left:${x - origin.left}px;top:${y - origin.top}px;width:${w}px;height:${hh}px`;
