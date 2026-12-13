@@ -12,7 +12,10 @@ export const KEY_GROUPS: readonly KeyGroup[] = [
       { keys: 'Alt+Shift+← / →', what: 'The tab before or after in the current tile' },
       { keys: 'Ctrl+Alt+Shift+1…8', what: 'The current tile’s first to eighth tab' },
       { keys: 'Ctrl+Alt+Shift+9', what: 'Its last tab' },
-      { keys: 'Alt+Shift+N', what: 'A New tab in the current tile' },
+      {
+        keys: 'Alt+Shift+N',
+        what: 'A New tab in the current tile (or double-click a bar’s empty space)',
+      },
       { keys: 'Alt+Shift+W', what: 'Close the tab in front' },
       { keys: 'Alt+Shift+T', what: 'Reopen the last closed tab where it was' },
       { keys: 'Alt+Shift+O', what: 'Search the open tabs, every view a tab can be, then YouTube' },

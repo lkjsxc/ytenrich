@@ -110,6 +110,15 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTML
       });
   if (body) out.bodies.set(p.active, body);
   else bar.addEventListener('click', (e) => e.target === bar && ctx.tile(p).toggleFold());
+  // A double-click on the bar's empty space opens a New tab there, as lava89's. Both presses must land on this very
+  // bar: the click that opens a collapsed tile draws a new one, and its second press is not a New tab.
+  let downs = 0;
+  bar.addEventListener('pointerdown', (e) => {
+    downs = e.target === bar ? downs + 1 : 0;
+  });
+  bar.addEventListener('dblclick', (e) => {
+    if (e.target === bar && downs >= 2 && !p.fold) ctx.onAdd(p);
+  });
   // A collapsed tile is its bar whichever way its tabs run: the column waits until it opens.
   const cls = `pane${p.fold ? ' folded' : p.vtabs ? ' vtabs' : ''}${p.max ? ' maxed' : ''}`;
   const el = h('div', { class: cls, 'data-pane': p.id }, bar, body);

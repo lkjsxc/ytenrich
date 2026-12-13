@@ -1,7 +1,8 @@
 // Vertical tabs and the Keys tab, live: node scripts/capture-vtabs.ts <out-dir> [dark]. Signed out, 1440×900: the main
 // tile's … menu (each item's key at its right) turns on Vertical tabs; a search and a video join the column; a press
 // in another tile greys the column's mark; a tab dragged up the column moves there; narrowed under 520px the column
-// becomes a rail of marks; the menu's Keys opens the key list.
+// becomes a rail of marks; the menu's Keys opens the key list; a double-click on a bar's empty space, in a row of tabs
+// and below the rail's, opens a New tab there.
 import { mkdirSync } from 'node:fs';
 import { launch, searchFor, tabs } from './smoke-lib.ts';
 
@@ -74,6 +75,24 @@ try {
   await menu(other, 'Keys');
   facts.keys = await root.locator('.keys .krow').count();
   await shot('keys');
+  // Double-click the bar's empty space: right of a row's last child, below a column's.
+  const dblEmpty = async (pane: typeof main): Promise<number> => {
+    const bar = pane.locator('.strip');
+    const b = (await bar.boundingBox())!;
+    const end = (await bar.locator(':scope > *').last().boundingBox())!;
+    const down = (await pane.getAttribute('class'))?.includes('vtabs');
+    const x = down ? b.x + b.width / 2 : (end.x + end.width + b.x + b.width) / 2;
+    const y = down ? (end.y + end.height + b.y + b.height) / 2 : b.y + b.height / 2;
+    await page.mouse.dblclick(x, y);
+    await page.waitForTimeout(800);
+    return pane.locator('.strip > .tab[data-view^="new"]').count();
+  };
+  facts.dblRow = await dblEmpty(other);
+  facts.dblRowActive = await other.locator('.tab.active').getAttribute('data-view');
+  await shot('dblclick-row');
+  facts.dblColumn = await dblEmpty(column);
+  facts.dblColumnActive = await column.locator('.tab.active').getAttribute('data-view');
+  await shot('dblclick-column');
   facts.errors = errors;
   console.log(JSON.stringify(facts, null, 1));
 } finally {
