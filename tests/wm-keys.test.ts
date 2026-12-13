@@ -137,3 +137,18 @@ it('goes to the tile on a side with Alt+Shift+H/J/K/L, and moves the tab there w
   at('KeyW', true); // Ctrl only goes with the direction keys
   expect(L.views(root)).toContain('player');
 });
+
+it('resizes the current tile: Alt+Shift+= wider, - narrower (repeating), [ and ] only along a column split', () => {
+  const s = setup();
+  const sizes = () => (s.root() as L.SplitNode).sizes.map((x) => Math.round(x * 100));
+  press('Equal');
+  expect(sizes()).toEqual([55, 45]);
+  press('Minus', true);
+  press('Minus', true);
+  expect(sizes()).toEqual([45, 55]);
+  press('BracketRight'); // no column split holds it
+  expect(sizes()).toEqual([45, 55]);
+  press('KeyF'); // maximized, nothing resizes
+  press('Equal');
+  expect(sizes()).toEqual([45, 55]);
+});

@@ -3,11 +3,13 @@
 // in front, Alt+Shift+T reopens the last closed one, Alt+Shift+O searches the tabs, Alt+Shift+F maximizes the tile
 // or restores it (as Escape does, outside YouTube's player and fields). By direction, as i3 has them (layout-dir.ts):
 // Alt+Shift+H/J/K/L the tile to the left, below, above, to the right; with Ctrl the tab in front moves there, or
-// splits off on that side when no tile is. Only Alt+Shift chords: YouTube gives most single keys a meaning on its
+// splits off on that side when no tile is. Alt+Shift+- / = make the tile narrower or wider, Alt+Shift+[ / ] shorter
+// or taller (layout-grow.ts: along the nearest split that way). Only Alt+Shift chords: YouTube gives most single keys a meaning on its
 // own pages. The current tile is the one last pressed or focused, in ytenrich's frame or in a projected YouTube
 // element, or the one a key went to.
 import * as L from './layout.ts';
 import * as D from './layout-dir.ts';
+import * as G from './layout-grow.ts';
 import * as T from './layout-tile.ts';
 
 export type WmKeyOps = {
@@ -53,6 +55,10 @@ const ACTIONS: Record<string, string> = {
   KeyJ: 'down',
   KeyK: 'up',
   KeyL: 'right',
+  Minus: 'narrower',
+  Equal: 'wider',
+  BracketLeft: 'shorter',
+  BracketRight: 'taller',
 };
 const WAYS = new Set(['left', 'down', 'up', 'right']);
 
@@ -89,7 +95,14 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     reopen: () => reopen(),
     search: (p) => ops.search(p),
     max: (p) => ops.maximize(p),
+    narrower: (p) => size(p, 'row', -G.STEP),
+    wider: (p) => size(p, 'row', G.STEP),
+    shorter: (p) => size(p, 'col', -G.STEP),
+    taller: (p) => size(p, 'col', G.STEP),
   };
+  function size(p: L.PaneNode, dir: L.Dir, delta: number): void {
+    if (!T.maximized(ops.root())) ops.set(G.grow(ops.root(), p.id, dir, delta));
+  }
   function reopen(): void {
     const last = closed.pop();
     if (!last) return;
@@ -156,7 +169,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     const way = WAYS.has(action ?? '');
     if (!action || !p || (e.ctrlKey && !way)) return; // Ctrl only moves a tab by direction
     // Moving between tabs and tiles repeats while held; everything else (a tab moved too) acts once per press.
-    const held = action.startsWith('tab') || action.startsWith('tile') || (way && !e.ctrlKey);
+    const held = /^(tab|tile|narrower|wider|shorter|taller)/.test(action) || (way && !e.ctrlKey);
     if (e.repeat && !held) return;
     e.preventDefault();
     e.stopPropagation();
