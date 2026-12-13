@@ -2,6 +2,7 @@
 // Not a canonical gate (network/YouTube dependent). Usage: node scripts/smoke.ts [videoId]
 import * as L from '../src/wm/layout.ts';
 import { watchPreset } from '../src/wm/presets.ts';
+import { checkKeys } from './smoke-keys.ts';
 import { guideButton, launch } from './smoke-lib.ts';
 
 const video = process.argv[2] ?? 'dQw4w9WgXcQ';
@@ -135,6 +136,7 @@ await page.mouse.move(vidTab.x + 4, vidTab.y + 8, { steps: 8 });
 await page.mouse.up();
 await page.waitForTimeout(500);
 const reordered = await strip();
+await checkKeys(page); // the layout is reset next
 // Settings > Reset tiling layout restores the preset (3 panes) through storage.
 await page.locator('ytenrich-root .tab[data-view=settings]').click();
 await page.locator('ytenrich-root button:has-text("Reset tiling layout")').click();

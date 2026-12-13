@@ -1,0 +1,52 @@
+// Part of smoke: i3's direction keys on a live watch page. Alt+Shift+J/K go to the tile below and back up, the
+// current tile is marked (`.pane.cur`), and Ctrl+Alt+Shift+J moves the tab in front into the tile below.
+import assert from 'node:assert/strict';
+import type { Page } from 'playwright';
+
+type Pane = { id: string; top: number; cur: boolean; tabs: string[]; active: string };
+const panes = (page: Page): Promise<Pane[]> =>
+  page.evaluate(() =>
+    [
+      ...(document
+        .querySelector('ytenrich-root')
+        ?.shadowRoot?.querySelectorAll<HTMLElement>('.pane') ?? []),
+    ].map((p) => ({
+      id: p.dataset.pane ?? '',
+      top: Math.round(p.getBoundingClientRect().top),
+      cur: p.classList.contains('cur'),
+      tabs: [...p.querySelectorAll<HTMLElement>('.tab')].map((t) => t.dataset.view ?? ''),
+      active: p.querySelector<HTMLElement>('.tab.active')?.dataset.view ?? '',
+    })),
+  );
+
+export async function checkKeys(page: Page): Promise<void> {
+  const top = (await panes(page)).reduce((a, b) => (b.top < a.top ? b : a));
+  await page.mouse.click(Math.round(page.viewportSize()!.width / 2), top.top + 12); // the top tile's bar
+  await page.waitForTimeout(200);
+  const start = await panes(page);
+  await page.keyboard.press('Alt+Shift+KeyJ');
+  await page.waitForTimeout(300);
+  const down = await panes(page);
+  await page.screenshot({ path: 'tmp/smoke-keys.png' });
+  await page.keyboard.press('Alt+Shift+KeyK');
+  await page.waitForTimeout(300);
+  const up = await panes(page);
+  const front = start.find((p) => p.cur)?.active ?? '';
+  await page.keyboard.press('Control+Alt+Shift+KeyJ');
+  await page.waitForTimeout(500);
+  const moved = await panes(page);
+  const cur = (list: Pane[]) => list.filter((p) => p.cur);
+  const facts = {
+    start: cur(start).map((p) => p.top),
+    down: cur(down).map((p) => p.top),
+    up: cur(up).map((p) => p.top),
+    moved: { front, curTabs: cur(moved)[0]?.tabs ?? [], panes: moved.length },
+  };
+  console.log(JSON.stringify({ keys: facts }));
+  assert.equal(cur(start).length, 1, 'One tile is marked current');
+  assert.equal(cur(start)[0]?.id, top.id, 'A click marks its tile current');
+  assert(cur(down)[0]!.top > top.top, 'Alt+Shift+J goes to the tile below');
+  assert.equal(cur(up)[0]?.id, top.id, 'Alt+Shift+K comes back up');
+  assert(cur(moved)[0]?.tabs.includes(front), 'Ctrl+Alt+Shift+J moves the tab in front down');
+  assert(cur(moved)[0]!.top > top.top || moved.length < start.length, 'into the tile below');
+}

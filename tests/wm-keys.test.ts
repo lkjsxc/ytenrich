@@ -28,6 +28,7 @@ function setup() {
     search,
     maximize: (p) => void (root = T.setMax(root, p.max ? undefined : p.id)),
     restore: () => Boolean(T.maximized(root)) && ((root = T.setMax(root, undefined)), true),
+    moved: vi.fn(),
   });
   return { root: () => root, search };
 }
@@ -90,4 +91,49 @@ it('maximizes the current tile with Alt+Shift+F and restores it with the same ke
   press('KeyF');
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   expect(T.maximized(s.root())).toBeUndefined();
+});
+
+it('goes to the tile on a side with Alt+Shift+H/J/K/L, and moves the tab there with Ctrl, as i3 does', () => {
+  let root: L.LayoutNode = L.split('row', [
+    L.pane(['page', 'stats']),
+    L.split('col', [L.pane(['history']), L.pane(['player'])]),
+  ]);
+  const moved = vi.fn();
+  keys = mountWmKeys({
+    root: () => root,
+    set: (next) => void (root = next ?? root),
+    paneAt: () => undefined,
+    newTab: vi.fn(),
+    close: vi.fn(),
+    focus: vi.fn(),
+    search: vi.fn(),
+    maximize: vi.fn(),
+    restore: () => false,
+    moved,
+  });
+  const at = (code: string, ctrlKey = false) =>
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code, altKey: true, shiftKey: true, ctrlKey }),
+    );
+  at('KeyL');
+  expect(keys.current()?.tabs).toEqual(['history']); // two level with the middle: the first
+  at('KeyJ');
+  expect(keys.current()?.tabs).toEqual(['player']);
+  at('KeyJ'); // nothing below: stays
+  expect(keys.current()?.tabs).toEqual(['player']);
+  expect(moved).toHaveBeenCalledTimes(2);
+  at('KeyH', true); // the lone tab joins the tile on the left, in front
+  expect(L.paneOfView(root, 'player')).toMatchObject({
+    tabs: ['page', 'stats', 'player'],
+    active: 'player',
+  });
+  expect(keys.current()?.tabs).toContain('player');
+  at('KeyH', true); // nothing on the left: it splits off there
+  expect(root).toMatchObject({ type: 'split', dir: 'row' });
+  expect(L.panes(root)[0]?.tabs).toEqual(['player']);
+  expect(keys.current()?.tabs).toEqual(['player']);
+  at('KeyH', true); // a lone tab with nothing beside it stays
+  expect(L.panes(root)).toHaveLength(3);
+  at('KeyW', true); // Ctrl only goes with the direction keys
+  expect(L.views(root)).toContain('player');
 });

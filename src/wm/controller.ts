@@ -140,6 +140,7 @@ export function createWmController(
     rendered = renderLayout(T.drawn(shown), ctx); // tiles behind a maximized one wait as tabs behind do
     host.root.replaceChildren(rendered.el);
     rendered.el.querySelectorAll<HTMLElement>('.strip').forEach(revealActive);
+    keys.mark();
     playing();
     pageAt = nav ? nav.pageHost() : 'page';
     for (const [view, body] of rendered.bodies) {
@@ -160,8 +161,7 @@ export function createWmController(
     if (JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
   });
   const offNative = nativeActions(() => root, set, kinds);
-  const offLook = rt.settings.subscribe(host.look);
-  host.look(rt.settings.get());
+  const offLook = (host.look(rt.settings.get()), rt.settings.subscribe(host.look));
   render();
   projector.refresh();
   void chrome.storage.local.get(INTRODUCED_KEY).then((s) => {

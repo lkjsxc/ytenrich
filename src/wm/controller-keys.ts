@@ -30,6 +30,8 @@ export type ControllerKeys = WmKeys & {
   /** Every view a new tab could be, and whether it is open (New tab page and tab search). */
   choices(): Choice[];
   menu(pane: L.PaneNode, button: HTMLElement): void;
+  /** Marks the current tile (`.pane.cur`, the one the keys act on); after each render. */
+  mark(): void;
   /** What the pane's bar offers (`render.ts`): maximize, collapse, and their toggles. */
   tile(pane: L.PaneNode): { max: boolean; fold: boolean; toggleMax(): void; toggleFold(): void };
 };
@@ -90,7 +92,12 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     search,
     maximize: (p) => tile(p).toggleMax(),
     restore: () => (T.maximized(d.root()) ? (d.set(T.setMax(d.root(), undefined)), true) : false),
+    moved: () => mark(),
   });
+  function mark(): void {
+    const id = keys.current()?.id;
+    for (const [pane, el] of d.rendered()?.panes ?? []) el.classList.toggle('cur', pane === id);
+  }
   function tile(p: L.PaneNode): ReturnType<ControllerKeys['tile']> {
     const root = d.root();
     return {
@@ -108,6 +115,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       offHistory();
     },
     choices,
+    mark,
     tile,
     menu(p, button) {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));

@@ -1,10 +1,13 @@
 // The keys that move around the tiles, as lava89 has them: Alt+Shift+←/→ the tab beside, Alt+Shift+↑/↓ the next
 // tile, Alt+Shift+Enter sends the tab in front to the next tile, Alt+Shift+N a New tab, Alt+Shift+W closes the tab
 // in front, Alt+Shift+T reopens the last closed one, Alt+Shift+O searches the tabs, Alt+Shift+F maximizes the tile
-// or restores it (as Escape does, outside YouTube's player and fields). Only Alt+Shift chords: YouTube
-// gives most single keys a meaning on its own pages. The current tile is the one last pressed or focused, in
-// ytenrich's frame or in a projected YouTube element.
+// or restores it (as Escape does, outside YouTube's player and fields). By direction, as i3 has them (layout-dir.ts):
+// Alt+Shift+H/J/K/L the tile to the left, below, above, to the right; with Ctrl the tab in front moves there, or
+// splits off on that side when no tile is. Only Alt+Shift chords: YouTube gives most single keys a meaning on its
+// own pages. The current tile is the one last pressed or focused, in ytenrich's frame or in a projected YouTube
+// element, or the one a key went to.
 import * as L from './layout.ts';
+import * as D from './layout-dir.ts';
 import * as T from './layout-tile.ts';
 
 export type WmKeyOps = {
@@ -19,6 +22,8 @@ export type WmKeyOps = {
   maximize(pane: L.PaneNode): void;
   /** Restores a maximized tile; false when none is. */
   restore(): boolean;
+  /** The current tile changed (it is marked). */
+  moved(): void;
 };
 export type WmKeys = {
   /** The tile keys act on: the last pressed or focused one that still exists, else the first. */
@@ -44,7 +49,12 @@ const ACTIONS: Record<string, string> = {
   KeyT: 'reopen',
   KeyO: 'search',
   KeyF: 'max',
+  KeyH: 'left',
+  KeyJ: 'down',
+  KeyK: 'up',
+  KeyL: 'right',
 };
+const WAYS = new Set(['left', 'down', 'up', 'right']);
 
 export function mountWmKeys(ops: WmKeyOps): WmKeys {
   let cur: string | undefined;
@@ -53,10 +63,12 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     const all = L.panes(ops.root());
     return all.find((p) => p.id === cur) ?? all[0];
   };
-  const track = (e: Event): void => {
-    const id = ops.paneAt(e.composedPath()[0] ?? null);
-    if (id) cur = id;
+  const go = (id: string | undefined): void => {
+    if (!id || id === cur) return;
+    cur = id;
+    ops.moved();
   };
+  const track = (e: Event): void => go(ops.paneAt(e.composedPath()[0] ?? null));
   const step = <T>(list: readonly T[], at: number, dir: number): T | undefined =>
     list.length ? list[(at + dir + list.length) % list.length] : undefined;
 
@@ -70,7 +82,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
       const next = step(all, all.indexOf(p), 1);
       if (!next || next === p || !p.active) return;
       ops.set(L.moveView(ops.root(), p.active, next.id, 'center'));
-      cur = L.paneOfView(ops.root(), p.active)?.id;
+      go(L.paneOfView(ops.root(), p.active)?.id);
     },
     new: (p) => ops.newTab(p),
     close: (p) => p.active && ops.close(p.active),
@@ -90,7 +102,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     if (!into) return;
     const added = L.addView(root, into.id, last.view, 'center');
     ops.set(L.activate(L.moveView(added, last.view, into.id, 'center', last.index), last.view));
-    cur = L.paneOfView(ops.root(), last.view)?.id;
+    go(L.paneOfView(ops.root(), last.view)?.id);
     ops.focus(last.view);
   }
   function tab(p: L.PaneNode, dir: number): void {
@@ -99,11 +111,25 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
   }
   function tile(p: L.PaneNode, dir: number): void {
     const all = L.panes(ops.root());
-    const next = step(all, all.indexOf(p), dir);
+    to(step(all, all.indexOf(p), dir));
+  }
+  function to(next: L.PaneNode | undefined): void {
     if (!next) return;
-    cur = next.id;
+    go(next.id);
     if (T.maximized(ops.root())) ops.set(T.toFront(ops.root(), next.active)); // the next tile, maximized
     ops.focus(next.active);
+  }
+  /** Alt+Shift+H/J/K/L: the tile on that side; with Ctrl the tab in front goes there, else splits off that way. */
+  function toward(p: L.PaneNode, way: D.Way, move: boolean): void {
+    const next = D.neighbor(ops.root(), p.id, way);
+    if (!move) {
+      to(next);
+      return;
+    }
+    if (!p.active || (!next && p.tabs.length < 2)) return;
+    ops.set(L.moveView(ops.root(), p.active, next?.id ?? p.id, next ? 'center' : D.zoneOf(way)));
+    go(L.paneOfView(ops.root(), p.active)?.id);
+    ops.focus(p.active);
   }
 
   // Escape restores a maximized tile when nothing else wants it: not in a field, not in fullscreen, not in a page
@@ -124,15 +150,18 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     if (ops.restore()) e.preventDefault();
   };
   const key = (e: KeyboardEvent): void => {
-    if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    if (!e.altKey || !e.shiftKey || e.metaKey || e.defaultPrevented) return;
     const action = ACTIONS[e.code];
     const p = current();
-    if (!action || !p) return;
-    // Moving repeats while held; everything else acts once per press.
-    if (e.repeat && !action.startsWith('tab') && !action.startsWith('tile')) return;
+    const way = WAYS.has(action ?? '');
+    if (!action || !p || (e.ctrlKey && !way)) return; // Ctrl only moves a tab by direction
+    // Moving between tabs and tiles repeats while held; everything else (a tab moved too) acts once per press.
+    const held = action.startsWith('tab') || action.startsWith('tile') || (way && !e.ctrlKey);
+    if (e.repeat && !held) return;
     e.preventDefault();
     e.stopPropagation();
-    run[action]!(p);
+    if (way) toward(p, action as D.Way, e.ctrlKey);
+    else run[action]!(p);
   };
   window.addEventListener('keydown', key, true);
   window.addEventListener('keydown', onEscape);
