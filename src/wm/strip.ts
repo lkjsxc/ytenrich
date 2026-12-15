@@ -1,4 +1,4 @@
-// Tab bar behaviour: the guarded close button, sideways wheel scrolling and the "more tabs this way" fade.
+// A tile's row of tabs (the scrolling part of its bar, after the fixed head; render.ts): the guarded close button, sideways wheel scrolling and the "more tabs this way" fade.
 import { h } from '../shared/h.ts';
 
 const ARM_MS = 2500; // a started close is forgotten after this long without another click
@@ -45,7 +45,7 @@ const EDGE_PX = 48; // the fade's width (ui.css)
 export function revealActive(strip: HTMLElement): void {
   const tab = strip.querySelector<HTMLElement>(':scope > .tab.active');
   const b = strip.getBoundingClientRect();
-  if (tab && strip.parentElement?.classList.contains('vtabs')) {
+  if (tab && strip.closest('.vtabs')) {
     revealDown(strip, tab, b);
     return;
   }

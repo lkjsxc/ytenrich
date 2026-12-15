@@ -35,37 +35,22 @@ function renderNode(node: LayoutNode, ctx: RenderCtx, out: Rendered, dir?: Dir):
   return node.type === 'pane' ? renderPane(node, ctx, out, dir) : renderSplit(node, ctx, out);
 }
 
-/** Maximize and collapse after New tab, as lava89's tile bar; the one in force is marked and undoes it. */
-function tileButtons(p: PaneNode, ctx: RenderCtx, dir: Dir | undefined): HTMLElement[] {
+/** As lava89's tile bar: only while the tile is maximized or collapsed does one accent icon follow "…", undoing that
+ * state, so the way back is one press and the state shows. Maximize, Collapse and New tab live in the … menu. */
+function undoButton(p: PaneNode, ctx: RenderCtx, dir: Dir | undefined): HTMLElement | null {
   const can = ctx.tile(p);
-  const out: HTMLElement[] = [];
-  if (can.max && !p.fold)
-    out.push(
-      h(
-        'button',
-        {
-          class: p.max ? 'icon tile-btn on' : 'icon tile-btn',
-          title: p.max ? 'Restore tile  Alt+Shift+F' : 'Maximize tile  Alt+Shift+F',
-          onclick: can.toggleMax,
-        },
-        maximizeIcon(p.max === true),
-      ),
+  if (p.max)
+    return h(
+      'button',
+      { class: 'icon tile-btn on', title: 'Restore tile  Alt+Shift+F', onclick: can.toggleMax },
+      maximizeIcon(true),
     );
-  if ((can.fold || p.fold) && dir) {
-    const way = dir === 'row' ? (p.fold ? 'right' : 'left') : p.fold ? 'down' : 'up';
-    out.push(
-      h(
-        'button',
-        {
-          class: p.fold ? 'icon tile-btn on' : 'icon tile-btn',
-          title: p.fold ? 'Expand tile' : 'Collapse tile',
-          onclick: can.toggleFold,
-        },
-        foldIcon(way),
-      ),
-    );
-  }
-  return out;
+  if (!p.fold || !dir) return null;
+  return h(
+    'button',
+    { class: 'icon tile-btn on', title: 'Expand tile', onclick: can.toggleFold },
+    foldIcon(dir === 'row' ? 'right' : 'down'),
+  );
 }
 
 /** The one glyph a tab shows in the rail a narrow tile's column of tabs becomes (tiles.css): ▶ for the Player, else
@@ -95,12 +80,14 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTML
     { class: 'icon', title: 'Pane menu', onclick: () => ctx.onPaneMenu(p, menu) },
     '…',
   );
-  const add: HTMLElement = h(
-    'button',
-    { class: 'icon add', title: 'New tab', onclick: () => ctx.onAdd(p) },
-    '+',
+  // The head stays in place while the tabs beside it scroll (owner Post 288283: the buttons scrolled out of view).
+  const row = strip(p.tabs.map(tab));
+  const bar = h(
+    'div',
+    { class: 'bar' },
+    h('div', { class: 'head' }, menu, undoButton(p, ctx, dir)),
+    row,
   );
-  const bar = strip([menu, add, tileButtons(p, ctx, dir), p.tabs.map(tab)]);
   // A collapsed tile has no body: its tab in front waits as a tab behind another does. A press on its bar opens it.
   const body = p.fold
     ? null
@@ -109,15 +96,19 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTML
         'data-view': p.active,
       });
   if (body) out.bodies.set(p.active, body);
-  else bar.addEventListener('click', (e) => e.target === bar && ctx.tile(p).toggleFold());
-  // A double-click on the bar's empty space opens a New tab there, as lava89's. Both presses must land on this very
-  // bar: the click that opens a collapsed tile draws a new one, and its second press is not a New tab.
+  else
+    bar.addEventListener(
+      'click',
+      (e) => (e.target === bar || e.target === row) && ctx.tile(p).toggleFold(),
+    );
+  // A double-click on the empty space after the tabs opens a New tab there, as lava89's. Both presses must land on
+  // this very row: the click that opens a collapsed tile draws a new one, and its second press is not a New tab.
   let downs = 0;
-  bar.addEventListener('pointerdown', (e) => {
-    downs = e.target === bar ? downs + 1 : 0;
+  row.addEventListener('pointerdown', (e) => {
+    downs = e.target === row ? downs + 1 : 0;
   });
-  bar.addEventListener('dblclick', (e) => {
-    if (e.target === bar && downs >= 2 && !p.fold) ctx.onAdd(p);
+  row.addEventListener('dblclick', (e) => {
+    if (e.target === row && downs >= 2 && !p.fold) ctx.onAdd(p);
   });
   // A collapsed tile is its bar whichever way its tabs run: the column waits until it opens.
   const cls = `pane${p.fold ? ' folded' : p.vtabs ? ' vtabs' : ''}${p.max ? ' maxed' : ''}`;

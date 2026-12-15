@@ -1,5 +1,6 @@
 // Home while a video plays: the video plays on in its Player tile and Home opens beside it (owner, Post 181197). Closed
-// unfinished, the video waits in Home's Continue tile, which resumes it where it was left.
+// unfinished, the video waits in Continue (a New tab choice, opened here beside Details: Home has no Continue since
+// Post 288283), which resumes it where it was left.
 import assert from 'node:assert/strict';
 import type { Page, Worker } from 'playwright';
 import { homeLogo } from './smoke-lib.ts';
@@ -35,6 +36,14 @@ export async function goHomeAndResume(
   await page.screenshot({ path: 'tmp/smoke-session-home-playing.png' });
   await page.locator('ytenrich-root .tab[data-view=player] button.x').click();
   await assertStopped(page, true);
+  // Continue as a person opens it: New tab from the Details tile's … menu (a tile Home never comes forward in), then
+  // its card.
+  const details = page.locator('ytenrich-root .pane', {
+    has: page.locator('.tab[data-view=details]'),
+  });
+  await details.locator('.icon[title="Pane menu"]').click();
+  await page.locator('ytenrich-root .menu button', { hasText: 'New tab' }).click();
+  await page.locator('ytenrich-root .ncard', { hasText: 'Continue' }).first().click();
   const card = page.locator(`ytenrich-root a.ccard[href*="v=${id}&t="]`).first();
   await card.waitFor();
   const href = await card.getAttribute('href');
@@ -76,7 +85,10 @@ export async function goHomeAndResume(
   await page.waitForURL((url) => url.pathname === '/');
   // Continue may still hold other unfinished videos (the session smoke leaves the one it picked), so wait for the
   // list to render, then for this video's card to go; the empty-state footer only shows when nothing is left.
-  await page.locator('ytenrich-root .body[data-view=home] :is(.ccard, .cfoot p)').first().waitFor();
+  await page
+    .locator('ytenrich-root .body[data-view^=continue] :is(.ccard, .cfoot p)')
+    .first()
+    .waitFor();
   await card
     .waitFor({ state: 'detached', timeout: 10_000 })
     .catch(() => assert.fail('A finished video leaves Continue'));

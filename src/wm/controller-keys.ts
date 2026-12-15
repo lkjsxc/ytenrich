@@ -60,7 +60,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     d
       .rendered()
       ?.panes.get(p.id)
-      ?.querySelector<HTMLElement>(p.vtabs ? '.strip > .icon' : '.strip') ??
+      ?.querySelector<HTMLElement>(p.vtabs ? '.head > .icon' : '.bar') ??
     d.rendered()?.panes.get(p.id) ??
     d.layer;
   const search = (p: L.PaneNode): void =>
@@ -141,6 +141,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));
       const can = tile(p);
       openMenu(d.layer, button, [
+        { label: 'New tab', key: 'Alt+Shift+N', run: () => d.add(p) },
         { label: 'Search tabs', key: 'Alt+Shift+O', run: () => search(p) },
         ...(can.max
           ? [

@@ -4,7 +4,7 @@ import { h } from '../shared/h.ts';
 import type { Zone } from './layout.ts';
 
 const DRAG_PX = 6;
-const STRIP_PX = 30;
+const STRIP_PX = 30; // a bar's unzoomed height; the drag measures each bar as drawn (the tab scale zooms it)
 
 export type DragOpts = {
   panes: ReadonlyMap<string, HTMLElement>;
@@ -66,7 +66,15 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
   const columns = new Map(
     [...o.panes]
       .filter(([, el]) => el.classList.contains('vtabs'))
-      .map(([id, el]) => [id, el.querySelector('.strip')?.getBoundingClientRect()] as const),
+      .map(([id, el]) => [id, el.querySelector('.bar')?.getBoundingClientRect()] as const),
+  );
+  // The height of each row of tabs as drawn: a drop anywhere on it reorders (with a fixed 30px, the lower part of a
+  // bar zoomed by the tab scale counted as the tile's top edge and split it; owner Post 288283).
+  const bars = new Map(
+    [...o.panes].map(([id, el]) => {
+      const bar = el.querySelector('.bar')?.getBoundingClientRect();
+      return [id, bar ? bar.bottom - el.getBoundingClientRect().top : STRIP_PX] as const;
+    }),
   );
   const tabRects = new Map(
     [...o.panes].map(([id, el]) => [
@@ -106,14 +114,15 @@ export function startTabDrag(e: PointerEvent, tab: HTMLElement, label: string, o
       preview.style.cssText = `left:${column.left - origin.left + 3}px;top:${caret - origin.top - 1}px;width:${column.width - 6}px;height:3px`;
       return;
     }
-    if (!columns.has(id) && ev.clientY - r.top < STRIP_PX) {
+    const bar = bars.get(id) ?? STRIP_PX;
+    if (!columns.has(id) && ev.clientY - r.top < bar) {
       const [index, caret] = insertAt(tabRects.get(id) ?? [], ev.clientX);
       target = [id, 'center', index];
       preview.className = 'drop caret';
-      preview.style.cssText = `left:${caret - origin.left - 1}px;top:${r.top - origin.top + 3}px;height:${STRIP_PX - 6}px`;
+      preview.style.cssText = `left:${caret - origin.left - 1}px;top:${r.top - origin.top + 3}px;height:${bar - 6}px`;
       return;
     }
-    target = [id, zoneAt(r, ev.clientX, ev.clientY, columns.has(id) ? 0 : STRIP_PX)];
+    target = [id, zoneAt(r, ev.clientX, ev.clientY, columns.has(id) ? 0 : bar)];
     const [x, y, w, hh] = previewRect(r, target[1]);
     preview.className = 'drop';
     preview.style.cssText = `left:${x - origin.left}px;top:${y - origin.top}px;width:${w}px;height:${hh}px`;

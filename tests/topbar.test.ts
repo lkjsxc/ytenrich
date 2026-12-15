@@ -3,7 +3,7 @@ import { createTopBar } from '../src/wm/topbar.ts';
 import { isOpen, mastheadActions } from '../src/youtube/masthead-actions.ts';
 
 // Signed out as measured live (2026-12-10): ⋮ (a hrefless link wrapping the button) and the Sign in link. Signed in
-// as YouTube draws it: Create with its text, the bell with an unread count, the avatar.
+// as YouTube draws it: Create with its text (left out), the bell with an unread count, the avatar.
 const SIGNED_OUT = `<ytd-masthead><div id="end"><div id="buttons">
 <ytd-topbar-menu-button-renderer><div id="button"><a class="yt-simple-endpoint"><yt-icon-button><button id="button" aria-label="Settings"><svg><path d="M12 4a2"></path></svg></button></yt-icon-button></a></div><tp-yt-paper-tooltip>Settings</tp-yt-paper-tooltip></ytd-topbar-menu-button-renderer>
 <ytd-button-renderer><yt-button-shape><a href="https://accounts.google.com/ServiceLogin?service=youtube" aria-label="Sign in"><div class="ytSpecButtonShapeNextIcon"><svg><path d="M1"></path></svg></div><div class="ytSpecButtonShapeNextButtonTextContent">Sign in</div></a></yt-button-shape></ytd-button-renderer>
@@ -35,20 +35,29 @@ describe('top bar', () => {
     expect(signin).toMatchObject({ label: 'Sign in', text: 'Sign in' });
     expect(signin?.href).toContain('accounts.google.com');
   });
-  it('reads them signed in: Create with its text, the bell’s count, the avatar', () => {
+  it('reads them signed in: the bell’s count and the avatar, leaving Create out', () => {
     mount(SIGNED_IN);
-    expect(mastheadActions().map((a) => [a.label, a.text, a.badge, a.avatar])).toEqual([
-      ['Create', 'Create', '', ''],
-      ['Notifications', '', '3', ''],
-      ['Account menu', '', '', 'https://yt3.ggpht.com/me.jpg'],
+    expect(mastheadActions().map((a) => [a.label, a.text, a.badge, a.avatar, a.account])).toEqual([
+      ['Notifications', '', '3', '', false],
+      ['Account menu', '', '', 'https://yt3.ggpht.com/me.jpg', true],
     ]);
+  });
+  it('draws the account as a glyph while YouTube’s lazy avatar has no picture', () => {
+    mount(SIGNED_IN.replace(' src="https://yt3.ggpht.com/me.jpg"', ' src=""'));
+    expect(mastheadActions()[1]).toMatchObject({ account: true, avatar: '' });
+    const bar = createTopBar(() => true);
+    bar.show(true, document.createElement('i'), document.createElement('b'));
+    const account = bar.el.querySelector('.end > :last-child');
+    expect(account?.querySelector('svg.face')).not.toBeNull();
+    expect(account?.querySelector('img')).toBeNull();
+    bar.dispose();
   });
   it('presses YouTube’s control with its menu pinned under the bar’s button, until YouTube closes it', () => {
     mount(SIGNED_IN);
     const native = document.querySelector<HTMLElement>('#avatar-btn');
     const click = vi.fn();
     native?.addEventListener('click', click);
-    const account = mastheadActions()[2];
+    const account = mastheadActions()[1];
     account?.press(new DOMRect(1300, 3, 32, 32));
     expect(click).toHaveBeenCalledOnce();
     const html = document.documentElement;
@@ -77,7 +86,6 @@ describe('top bar', () => {
     const end = (): Element[] => [...bar.el.querySelectorAll('.end > *')];
     const first = end();
     expect(first.map((e) => e.getAttribute('aria-label'))).toEqual([
-      'Create',
       'Notifications (3)',
       'Account menu',
     ]);
@@ -86,7 +94,7 @@ describe('top bar', () => {
     const badge = document.querySelector('.yt-spec-icon-badge-shape__badge');
     if (badge) badge.textContent = '4';
     bar.sync();
-    expect(end()[1]?.getAttribute('aria-label')).toBe('Notifications (4)');
+    expect(end()[0]?.getAttribute('aria-label')).toBe('Notifications (4)');
     bar.show(false, chips, find);
     expect(bar.el.isConnected).toBe(false);
     expect(chips.isConnected).toBe(false); // free for the masthead again

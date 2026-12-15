@@ -1,8 +1,8 @@
 // Maximize and collapse a tile, live: node scripts/capture-tiles.ts <out-dir> [prefix] [profile-dir]. Signed out,
-// 1440×900 then 900×900, on a playing video: the Player tile's maximize fills the workspace (the video plays on),
-// Alt+Shift+F restores it; a tile beside the player collapses to its bar and a press on the bar opens it; Home
-// maximized, a search from Search takes the maximize to its tab. A build without these buttons records only the
-// layout (before captures).
+// 1440×900 then 900×900, on a playing video: the Player tile's maximize (its … menu) fills the workspace (the video
+// plays on), Alt+Shift+F restores it; a tile beside the player collapses to its bar, the accent icon after "…" opens
+// it, and so does a press on the bar; Home
+// maximized, a search from Search takes the maximize to its tab.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch, searchFor } from './smoke-lib.ts';
@@ -36,6 +36,13 @@ const root = page.locator('ytenrich-root');
 const paneWith = (view: string) =>
   root.locator('.pane', { has: page.locator(`.tab[data-view^="${view}"]`) });
 const facts: Record<string, unknown> = {};
+/** A tile's … menu item, as lava89's head has only "…" (and the accent undo while maximized or collapsed). */
+const fromMenu = async (pane: ReturnType<typeof paneWith>, item: string) => {
+  await pane.locator('.icon[title="Pane menu"]').click();
+  const menu = await root.locator('.menu button').allTextContents();
+  if (!menu.some((m) => m.includes(item))) throw new Error(`no ${item} in ${menu.join('/')}`);
+  await root.locator('.menu button', { hasText: item }).click();
+};
 try {
   await ctx.addCookies([{ name: 'PREF', value: 'hl=en&gl=US', domain: '.youtube.com', path: '/' }]);
   await page.goto('https://www.youtube.com/', { waitUntil: 'domcontentloaded' });
@@ -47,15 +54,14 @@ try {
   await page.locator('ytenrich-search a.rcard').first().click();
   await page.waitForURL(/\/watch\?/, { timeout: 30_000 });
   await page.waitForTimeout(8000);
-  const has = (await root.locator('.tile-btn').count()) > 0;
-  facts.buttons = has;
+  const has = true;
   for (const width of process.env.W ? [Number(process.env.W)] : [1440, 900]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(800);
     const f: Record<string, unknown> = { start: await layout(), play: await playing() };
     await shot(`start-${width}`);
     if (has) {
-      await paneWith('player').locator('.tile-btn[title^="Maximize"]').click();
+      await fromMenu(paneWith('player'), 'Maximize tile');
       await page.waitForTimeout(1500);
       f.max = { layout: await layout(), play: await playing() };
       await shot(`max-${width}`);
@@ -63,7 +69,13 @@ try {
       await page.waitForTimeout(1000);
       f.restored = await layout();
       const other = root.locator('.pane', { hasNot: page.locator('.tab[data-view="player"]') });
-      await other.first().locator('.tile-btn[title="Collapse tile"]').click();
+      await fromMenu(other.first(), 'Collapse tile');
+      await page.waitForTimeout(800);
+      await shot(`fold-${width}`);
+      await root.locator('.pane.folded .tile-btn.on').click(); // the accent undo after "…"
+      await page.waitForTimeout(800);
+      f.undoFold = await layout();
+      await fromMenu(other.first(), 'Collapse tile');
       await page.waitForTimeout(1500);
       f.fold = { layout: await layout(), play: await playing() };
       await shot(`fold-${width}`);
@@ -73,7 +85,7 @@ try {
       await root.locator('.tab[data-view^="home"]').click(); // Home beside the playing video, then maximized
       await page.waitForURL((u) => u.pathname === '/', { timeout: 30_000 });
       await page.waitForTimeout(3000);
-      await paneWith('home').locator('.tile-btn[title^="Maximize"]').click();
+      await fromMenu(paneWith('home'), 'Maximize tile');
       await page.waitForTimeout(1500);
       await shot(`home-max-${width}`);
       f.focus = await page.evaluate(() => {

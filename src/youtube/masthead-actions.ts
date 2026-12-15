@@ -14,6 +14,8 @@ export type MastheadAction = {
   readonly badge: string;
   /** The signed-in account's picture, else "". */
   readonly avatar: string;
+  /** The account's control (it holds YouTube's avatar image, loaded or not). */
+  readonly account: boolean;
   /** A plain link (Sign in): followed as is. */
   readonly href: string;
   /** YouTube's own icon, a copy. */
@@ -36,12 +38,18 @@ const read = (el: Element, i: number): MastheadAction | null => {
   const target = el.querySelector<HTMLElement>('button, a[href]');
   if (!target) return null;
   const text = el.querySelector('[class*="ButtonTextContent"]')?.textContent?.trim() ?? '';
+  const href = target instanceof HTMLAnchorElement ? target.href : '';
+  // Create (upload, go live): the one text button that is not a link (Sign in is). It opens YouTube Studio's world,
+  // not something to browse, and the owner found it unneeded (Post 288283), so the bar leaves it out.
+  if (text && !href) return null;
   const badge =
     [...el.querySelectorAll('[class*="badge" i]')]
       .map((b) => b.textContent?.trim() ?? '')
       .find((t) => /^\d+\+?$/.test(t)) ?? '';
-  const avatar = el.querySelector<HTMLImageElement>('img[src]')?.src ?? '';
-  const href = target instanceof HTMLAnchorElement ? target.href : '';
+  // The avatar is lazy (yt-img-shadow): inside the hidden masthead it never comes into view, so its img may have no
+  // src, or an empty one (which reads back as the page's own address). Only a real picture's address counts.
+  const img = el.querySelector<HTMLImageElement>('img');
+  const avatar = /^https:\/\//.test(img?.getAttribute('src') ?? '') ? (img?.src ?? '') : '';
   const label = target.getAttribute('aria-label') || text || 'Menu';
   const svg = el.querySelector('svg');
   const shape = [...(svg?.querySelectorAll('path') ?? [])].map((p) => p.getAttribute('d')).join('');
@@ -52,6 +60,7 @@ const read = (el: Element, i: number): MastheadAction | null => {
     text,
     badge,
     avatar,
+    account: img !== null,
     href,
     icon: () => (svg?.cloneNode(true) as SVGElement | undefined) ?? null,
     press(anchor) {

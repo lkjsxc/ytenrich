@@ -1,7 +1,8 @@
 // ytenrich's own top bar on youtube.com, in place of YouTube's masthead (hidden while it shows, youtube.css), 38px like
-// lava89's: ☰ (the guide tile), the logo (Home), the workspace chips, Search, the volume boost, then YouTube's own controls mirrored at
-// the right end (Create, the bell with its count, the account; signed out ⋮ and one filled Sign in), each opening
-// YouTube's real menu under it (`youtube/masthead-actions.ts`). Settings → Top bar and Search turns it off.
+// lava89's: ☰ (the guide tile), the logo (Home), the workspace chips, then at the right end the volume, New tab and
+// Search (`find-button.ts`), then YouTube's own controls mirrored (the bell with its count, the account; signed out ⋮
+// and one filled Sign in), each opening YouTube's real menu under it (`youtube/masthead-actions.ts`). Settings → Top
+// bar and Search turns it off.
 import { h, svg } from '../shared/h.ts';
 import {
   isOpen,
@@ -36,6 +37,19 @@ const guideIcon = (): SVGElement =>
     svg('path', { d: 'M4 6.5h16M4 12h16M4 17.5h16' }),
   );
 
+/** The account while YouTube's own picture has not loaded (it is lazy, and its masthead is hidden). */
+const accountIcon = (): SVGElement =>
+  svg(
+    'svg',
+    { class: 'face', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': 1.6 },
+    svg('circle', { cx: 12, cy: 12, r: 9.2 }),
+    svg('circle', { cx: 12, cy: 10, r: 3.2 }),
+    svg('path', {
+      d: 'M6.2 18.4c1.3-2.2 3.4-3.4 5.8-3.4s4.5 1.2 5.8 3.4',
+      'stroke-linecap': 'round',
+    }),
+  );
+
 const actionEl = (a: MastheadAction): HTMLElement => {
   if (a.href) return h('a', { class: 'signin', href: a.href, rel: 'nofollow' }, a.text || a.label);
   let wasOpen = false;
@@ -52,7 +66,7 @@ const actionEl = (a: MastheadAction): HTMLElement => {
         wasOpen = false;
       },
     },
-    a.avatar ? h('img', { src: a.avatar, alt: '' }) : a.icon(),
+    a.avatar ? h('img', { src: a.avatar, alt: '' }) : a.account ? accountIcon() : a.icon(),
     !a.avatar && a.text ? h('span', null, a.text) : null,
     a.badge ? h('b', { class: 'count' }, a.badge) : null,
   );

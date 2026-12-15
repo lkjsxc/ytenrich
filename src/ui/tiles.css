@@ -1,38 +1,42 @@
+/* A tile's bar (wm/render.ts): the head ("…", and the accent undo while maximized or collapsed) stays in place, and
+   the row of tabs after it scrolls. More tabs than fit: they fade out toward a side that hides more (wm/strip.ts). */
+.bar { display: flex; align-items: center; flex: 0 0 30px; min-width: 0; background: var(--bg); border-bottom: 1px solid var(--line); pointer-events: auto; }
+.bar > .head { display: flex; flex: none; align-items: center; gap: 2px; padding: 0 2px 0 4px; }
 /* Maximize and collapse a tile (wm/layout-tile.ts, wm/render.ts). */
 .split > .handle.fixed { cursor: default; }
-/* Maximize and collapse (wm/render.ts), as lava89's tile bar: quiet icons, the one in force in the accent. Under 760px
-   they live in the tile menu only. */
+/* Maximized or collapsed (wm/render.ts), as lava89's tile bar: one accent icon after "…" undoes it. */
 .tile-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; padding: 0; }
 .tile-btn svg { width: 15px; height: 15px; }
 .tile-btn.on { color: var(--accent); }
-@media (max-width: 760px) { .tile-btn { display: none; } }
 /* Collapsed: the tile is its bar. In a column a bar of tab titles; in a row an upright strip read downwards. */
-.pane.folded > .strip { cursor: pointer; }
-.split.row > .cell.folded .add { display: none; }
-.split.row > .cell.folded > .pane.folded > .strip { writing-mode: vertical-rl; flex: 1 1 auto; width: 30px; padding: 4px 0; overflow: hidden auto; border-bottom: 0; mask-image: none; }
+.pane.folded > .bar { cursor: pointer; }
+.split.row > .cell.folded > .pane.folded > .bar { writing-mode: vertical-rl; flex: 1 1 auto; width: 30px; padding: 4px 0; border-bottom: 0; }
+.split.row > .cell.folded > .pane.folded > .bar > .head { padding: 0 0 4px; }
+.split.row > .cell.folded > .pane.folded .strip { padding: 0; overflow: hidden auto; mask-image: none; }
 .split.row > .cell.folded .tab { width: 24px; height: auto; padding: 10px 0 2px; }
 .split.row > .cell.folded .tab.active { box-shadow: inset -2px 0 var(--accent); }
 /* The current tile (wm/wm-keys.ts, the one the keys act on; `.cur`) keeps the accent under its tab in front; in the
    others it is the separator's grey, as i3 greys an unfocused window's title. */
-.pane:not(.cur) > .strip .tab.active { box-shadow: inset 0 -2px var(--sep); }
+.pane:not(.cur) > .bar .tab.active { box-shadow: inset 0 -2px var(--sep); }
 .split.row > .cell.folded > .pane:not(.cur) .tab.active { box-shadow: inset -2px 0 var(--sep); }
 /* Vertical tabs (a tile's … menu, saved with the layout), as lava89's: the bar stands at the tile's left as a 168px
-   column, its buttons on the first line and one tab a line under them, the title cut by an ellipsis, × on hover or
+   column, its head on the first line and one tab a line under them, the title cut by an ellipsis, × on hover or
    focus, the tab in front marked by an edge at its left (grey in a tile that is not the current one). A tile under
    520px narrows the column to a 44px rail where each tab is its mark (render.ts) and its title the tooltip. */
 .tmark { display: none; }
 .pane.vtabs { flex-direction: row; container: tile / inline-size; }
-.pane.vtabs > .strip { flex: 0 0 168px; flex-flow: row wrap; align-content: flex-start; box-sizing: border-box; width: 168px; padding: 3px 4px; overflow: hidden auto; border-bottom: 0; border-right: 1px solid var(--line); mask-image: none; }
-.pane.vtabs > .strip > .tab { flex: 0 0 100%; min-width: 0; height: 28px; }
-.pane.vtabs > .strip > :not(.tab) + .tab { margin-top: 4px; }
-.pane.vtabs > .strip > .tab.active { box-shadow: inset 2px 0 var(--accent); }
-.pane.vtabs:not(.cur) > .strip > .tab.active { box-shadow: inset 2px 0 var(--sep); }
+.pane.vtabs > .bar { flex: 0 0 168px; flex-direction: column; align-items: stretch; box-sizing: border-box; width: 168px; padding: 3px 0; border-bottom: 0; border-right: 1px solid var(--line); }
+.pane.vtabs > .bar > .head { padding: 0 4px 4px; }
+.pane.vtabs .strip { flex-direction: column; align-items: stretch; padding: 0 4px; overflow: hidden auto; mask-image: none; }
+.pane.vtabs .strip > .tab { flex: 0 0 28px; min-width: 0; width: auto; }
+.pane.vtabs .strip > .tab.active { box-shadow: inset 2px 0 var(--accent); }
+.pane.vtabs:not(.cur) .strip > .tab.active { box-shadow: inset 2px 0 var(--sep); }
 @media (hover: hover) { .pane.vtabs .tab:not(:hover, :focus-within) > .x:not(.arming) { visibility: hidden; } }
 @container tile (width < 520px) {
-  .pane.vtabs > .strip { flex-basis: 44px; justify-content: center; width: 44px; }
-  .pane.vtabs > .strip > .tile-btn { display: none; }
-  .pane.vtabs > .strip > .tab { justify-content: center; height: 30px; padding: 0; }
-  .pane.vtabs > .strip > .tab > :is(span, .x) { display: none; }
+  .pane.vtabs > .bar { flex-basis: 44px; width: 44px; }
+  .pane.vtabs > .bar > .head { flex-direction: column; padding: 0 0 4px; }
+  .pane.vtabs .strip > .tab { flex-basis: 30px; justify-content: center; padding: 0; }
+  .pane.vtabs .strip > .tab > :is(span, .x) { display: none; }
   .pane.vtabs .tmark { display: block; font-style: normal; font-weight: 500; }
   .pane.vtabs .tab[data-view="player"] > .tmark { font-size: 10px; }
   .pane.vtabs .tab.playing > .tmark { color: var(--accent); }

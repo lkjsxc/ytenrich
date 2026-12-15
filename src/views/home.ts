@@ -1,13 +1,13 @@
-// Home, the tab youtube.com's home page brings forward: where to start. Videos left unfinished first (a video closed
-// before its end waits here; going Home while one plays opens Home beside it, playing on), then recommended Videos (owner, 2026-12-09: Videos are Home's default, not a fixed
-// Shorts list). That list is an ordinary Recommended list: its sliders switch it to Shorts or Mix lists, and the
-// heading follows what it lists. The default layouts open Channels beside Home, not the same Videos again.
+// Home, the tab youtube.com's home page brings forward: where to start, recommended Videos (owner, 2026-12-09: Videos
+// are Home's default, not a fixed Shorts list; going Home while a video plays opens Home beside it, playing on). That
+// list is an ordinary Recommended list: its sliders switch it to Shorts or Mix lists. As in lava89, the tab starts with
+// its content, the list's own filter row, with no heading over it. The big Continue that stood above it is gone
+// (owner Post 288283: not needed); Continue is a New tab choice of its own.
 
 import { h } from '../shared/h.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { dropViewState } from '../shared/view-state.ts';
 import { goSearch } from '../youtube/goto.ts';
-import { mountContinue } from './continue.ts';
 import { recoSpec } from './reco-spec.ts';
 import { mountRecommended } from './recommended.ts';
 import type { ViewEnv } from './registry.ts';
@@ -43,29 +43,16 @@ function firstRun(env: ViewEnv): HTMLElement {
 }
 
 export function mountHome(el: HTMLElement, env: ViewEnv): Disposer {
-  // The parts keep their own saved state and never rename the Home tab.
-  const part = (name: string, setTitle?: (title: string) => void): ViewEnv => ({
+  // The list keeps its own saved state and never renames the Home tab.
+  const part = (name: string): ViewEnv => ({
     ...env,
     instance: `${env.instance}/${name}`,
-    setTitle,
+    setTitle: undefined,
   });
   // 0.2.25's fixed Shorts part; its state is not read any more.
   dropViewState(`${env.instance}/shorts`);
-  const resume = h('section', { class: 'hpart' });
   const list = h('section', { class: 'hpart' });
-  const listHead = h('h3', { class: 'hhead' }, 'Videos');
   const start = firstRun(env); // one node: the list repaints often, and what is typed in it must stay
-  el.replaceChildren(h('h3', { class: 'hhead' }, 'Continue'), resume, listHead, list);
-  const off = [
-    mountContinue(resume, part('continue')),
-    mountRecommended(
-      list,
-      part('list', (title) => (listHead.textContent = title)),
-      recoSpec(),
-      { notes: false, start: () => start },
-    ),
-  ];
-  return () => {
-    for (const d of off) d();
-  };
+  el.replaceChildren(list);
+  return mountRecommended(list, part('list'), recoSpec(), { notes: false, start: () => start });
 }

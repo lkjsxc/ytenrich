@@ -7,7 +7,7 @@ ytenrich-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 2020; dis
 html[dark] ytenrich-topbar { border-bottom-color: rgba(255, 255, 255, 0.12); background: #0f0f0f; color: #f1f1f1; }
 ytenrich-topbar .gap { flex: 1 1 0; min-width: 8px; }
 ytenrich-topbar .end { flex: none; display: flex; align-items: center; gap: 4px; }
-ytenrich-topbar :is(.guide, .act) { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: inherit; font: 500 14px Roboto, Arial, sans-serif; cursor: pointer; }
+ytenrich-topbar :is(.guide, .act) { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: inherit; font: 500 14px Roboto, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
 ytenrich-topbar :is(.guide, .act):hover { background: rgba(128, 128, 128, 0.15); }
 ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline: 2px solid #065fd4; outline-offset: 1px; }
 ytenrich-topbar .guide svg { width: 20px; height: 20px; }
@@ -15,6 +15,7 @@ ytenrich-topbar .act svg { width: 22px; height: 22px; fill: currentColor; pointe
 ytenrich-topbar .act.wide { padding: 0 12px 0 8px; background: rgba(128, 128, 128, 0.12); }
 ytenrich-topbar .act.wide:hover { background: rgba(128, 128, 128, 0.24); }
 ytenrich-topbar .act.avatar img { width: 26px; height: 26px; border-radius: 50%; }
+ytenrich-topbar .act svg.face { width: 26px; height: 26px; fill: none; }
 ytenrich-topbar .count { position: absolute; top: 0; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #cc0000; color: #fff; font: 500 11px/16px Roboto, Arial, sans-serif; }
 ytenrich-topbar .signin { flex: none; display: inline-flex; align-items: center; height: 28px; margin-left: 4px; padding: 0 14px; border-radius: 14px; background: #065fd4; color: #fff; font-weight: 500; text-decoration: none; white-space: nowrap; }
 html[dark] ytenrich-topbar .signin { background: #3ea6ff; color: #0f0f0f; }
