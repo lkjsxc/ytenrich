@@ -1,6 +1,6 @@
 // Submit the packages produced by pnpm package to the existing ytenrich listings. Firefox also gets its listing text
 // from the repository (store-listing.ts); Chrome's and Edge's APIs take packages only.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { amoClient, json, request, waitFor } from './store-api.ts';
 import { listing, syncFirefoxListing } from './store-listing.ts';
 
@@ -72,6 +72,16 @@ async function chrome(version: string, zip: Uint8Array<ArrayBuffer>): Promise<vo
 }
 
 async function edge(version: string, zip: Uint8Array<ArrayBuffer>): Promise<void> {
+  // Edge takes one submission at a time; a new one while another is in review is refused, and what an upload does to
+  // that review is not documented. `store/edge-hold.txt` names the version still in review: this one waits for the
+  // next release (docs/store.md, Automated updates).
+  const held = existsSync('store/edge-hold.txt')
+    ? (readFileSync('store/edge-hold.txt', 'utf8').match(/\d+\.\d+\.\d+/)?.[0] ?? '')
+    : '';
+  if (held) {
+    console.log(`Edge ${version} not submitted: ${held} is still in review (store/edge-hold.txt).`);
+    return;
+  }
   const product = 'fa6ff89a-070c-4f61-983d-01a8ee7a171e';
   const submissions = `https://api.addons.microsoftedge.microsoft.com/v1/products/${product}/submissions`;
   const headers = {

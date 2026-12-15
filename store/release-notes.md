@@ -1,6 +1,14 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.32
+
+- Search is now one button: the magnifier at the top right (or the / key) opens a search panel under it, as in lava89, with your recent searches, open tabs and views, and while you type a search for the text, your channels and YouTube's suggestions. The bar-like search box and the Search tab are gone. The + beside it opens a New tab.
+- A new Notifications tab shows the bell's list in a tile, with the unread count on its tab (signed in to YouTube). A row opens what it points to.
+- The default layout now has the player large at the top left over Videos, Shorts, Mix lists and Stats, with Details, Comments, History, Notifications and Settings in one column on the right. Saved layouts keep their arrangement and get Notifications beside History.
+- Tile bars keep "…" in place while their tabs scroll, so no button scrolls out of sight; New tab, Maximize and Collapse are in the … menu. Dragging a tab to reorder now works anywhere on the bar, not only on its upper part.
+- Home starts with your Videos (Continue is a New tab choice), and the top bar leaves out Create.
+
 ## 0.2.31
 
 - Volume boost up to 1200%: the speaker in the top bar (or Settings → Playback: Volume boost, also on YouTube Music) makes a video louder than YouTube's own 100%, on top of the player's volume. Loud parts are limited instead of distorting. After a page loads, the boost starts at your first click or key press, as browsers hold page audio until then.
