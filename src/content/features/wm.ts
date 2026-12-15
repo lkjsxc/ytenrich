@@ -60,6 +60,14 @@ export const wm: Feature = {
     const top = SITE === 'youtube' ? createTopBar(goHome, loud?.el) : undefined;
     let own = false; // ytenrich's top bar in place of YouTube's masthead
     /** The chips sit in ytenrich's bar, else in YouTube's masthead (`placeInMasthead` acts while they are out). */
+    let placed = 0; // when a tick last placed the chips and read YouTube's controls
+    let later = 0;
+    /** From ticks (every frame while a long page scrolls): at most five times a second, the last one never lost. */
+    const placeSoon = (): void => {
+      const left = placed + 200 - performance.now();
+      if (left <= 0) (placed = performance.now()), place();
+      else later ||= window.setTimeout(() => ((later = 0), placeSoon()), left);
+    };
     const place = (): void => {
       if (own) top?.sync();
       else placeInMasthead(bar.el);
@@ -100,7 +108,7 @@ export const wm: Feature = {
     d.add(rt.playback.kept.subscribe(update));
     d.add(
       rt.scanner.onTick(() => {
-        place(); // the masthead and player container can render after navigation completion
+        placeSoon(); // the masthead and player container can render after navigation completion
         projector.reconcile();
       }),
     );
@@ -108,6 +116,7 @@ export const wm: Feature = {
     document.addEventListener('fullscreenchange', update);
     window.addEventListener('keydown', onKey, true);
     d.add(() => {
+      clearTimeout(later);
       document.removeEventListener('fullscreenchange', update);
       window.removeEventListener('keydown', onKey, true);
       ctl?.dispose();

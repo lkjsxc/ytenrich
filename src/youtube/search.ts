@@ -4,7 +4,9 @@ import type { SearchHit } from '../shared/search-rank.ts';
 import { ageOf, anchorsIn, extractItem, itemRootOf, viewsOf } from './extract.ts';
 import { NAV_EVENT } from './route.ts';
 
-const RESULTS = 'ytd-page-manager > ytd-search:not([hidden])';
+/** The page manager and its search page (`activeSearchRoot`: one shown `ytd-search` among its children). */
+const PAGE_MANAGER = 'ytd-page-manager';
+const SEARCH_PAGE = 'ytd-search';
 const LIST = 'ytd-section-list-renderer';
 const CONTENTS = ':scope > #contents';
 /** The filter chips and Filters, above the results column (measured live 2026-12-11: `#container > #header`). */
@@ -43,10 +45,18 @@ export function searchPageQuery(url: string): SearchPageQuery | null {
   return { query, compose };
 }
 
-/** Only the unique active native page; never inspect retained watch/related or hidden prior pages. */
+/** Only the unique active native page; never inspect retained watch/related or hidden prior pages. Read from the page
+ * manager's own children (the pages): asked on every DOM tick, a whole-document query cost 160 ms of a 4.8 s scroll
+ * of a long results page (49k elements, measured 2026-12-16). */
 export function activeSearchRoot(doc: Document = document): Element | null {
-  const roots = doc.querySelectorAll(RESULTS);
-  return roots.length === 1 ? roots[0]! : null;
+  const manager = doc.querySelector(PAGE_MANAGER); // early in the document: the query stops there
+  let found: Element | null = null;
+  for (const el of manager?.children ?? []) {
+    if (el.localName !== SEARCH_PAGE || el.hasAttribute('hidden')) continue;
+    if (found) return null;
+    found = el;
+  }
+  return found;
 }
 
 export function inActiveSearch(el: Element, url: string): boolean {

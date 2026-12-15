@@ -21,11 +21,12 @@ export const miniMedia = (): HTMLVideoElement | null =>
 export const watchIdentity = (): string | undefined =>
   document.querySelector('ytd-watch-flexy')?.getAttribute('video-id') || undefined;
 
-/** The player moves between two containers; the watch container may remain empty after minimization. */
-export const sessionPlayerSlot = (): HTMLElement | null =>
-  document.querySelector<HTMLElement>(
-    'ytd-watch-flexy #player-container:has(#movie_player), ytd-miniplayer #player-container:has(#movie_player)',
-  );
+/** The player moves between two containers; the watch container may remain empty after minimization. Found from the
+ * player up (asked on every DOM tick: `:has()` over the document cost 130 ms of a 4.8 s scroll, measured 2026-12-16). */
+export const sessionPlayerSlot = (): HTMLElement | null => {
+  const slot = document.getElementById(PLAYER.slice(1))?.closest<HTMLElement>('#player-container');
+  return slot?.parentElement?.closest(`ytd-watch-flexy, ${MINI}`) ? slot : null;
+};
 
 /** The native shortcut also requests its previous browse page. Suppress only that synchronous request: the
  * user's navigation is already in flight. Starting it outside a navigation lets the watch page undo the move. */

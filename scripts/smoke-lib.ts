@@ -32,6 +32,13 @@ const desktopUa = (exe: string): string => {
   return `--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 };
 
+/** The full Chromium the smokes run (headless shell cannot load extensions): Playwright's, the newest cached, or
+ * YTE_CHROME. */
+export const chromiumExe = (): string | undefined => {
+  const bundled = chromium.executablePath();
+  return process.env.YTE_CHROME ?? (existsSync(bundled) ? bundled : cached());
+};
+
 export async function launch(settings: Record<string, unknown> = {}, opts: LaunchOpts = {}) {
   const ext = resolve(process.env.YTE_DIST ?? 'dist'); // YTE_DIST: another build (a release's, for before/after)
   // Use full Chromium so Playwright loads the unpacked extension in headless mode.

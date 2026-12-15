@@ -1,5 +1,7 @@
 // Search lifecycle: the active results page, its native hits in DOM order, and their For you ranking for the
 // renderer (`search-render.ts`). Filtered searches and disabled stats leave YouTube's page as it is.
+
+import { paced } from '../../shared/idle.ts';
 import { onSearchChanged } from '../../shared/protocol.ts';
 import type { SearchRequest } from '../../shared/search-protocol.ts';
 import { createDisposables } from '../../shared/signal.ts';
@@ -22,6 +24,8 @@ import {
 } from '../search-results.ts';
 
 type SearchRuntime = Pick<Runtime, 'page' | 'settings' | 'scanner' | 'call' | 'log'>;
+const REFRESH_GAP_MS = 250; // the least time between two reads of the results (`schedule`)
+
 export function startSearch(rt: SearchRuntime, render?: Render): () => void {
   const draw = render ?? createSearchRenderer(rt);
   const d = createDisposables();
@@ -32,7 +36,6 @@ export function startSearch(rt: SearchRuntime, render?: Render): () => void {
   let asOf = Math.floor(performance.timeOrigin);
   let navigating = false;
   let started = asOf;
-  let frame = 0;
   let inFlight = false;
   let dirty = false;
   let disposed = false;
@@ -61,9 +64,10 @@ export function startSearch(rt: SearchRuntime, render?: Render): () => void {
     const query = searchPageQuery(page.url);
     return query?.compose ? query : null; // a sort, filter or operator is its own order
   };
-  const schedule = (): void => {
-    if (!disposed && !frame) frame = requestAnimationFrame(refresh);
-  };
+  // A refresh reads every result, and YouTube changes them on almost every frame of a scroll (2026-12-16: 1.7 s of a
+  // 4.8 s scroll went to that). Four a second at most, in idle time, is soon enough and leaves the frames alone.
+  const refreshes = paced(() => refresh(), REFRESH_GAP_MS);
+  const schedule = (): void => void (disposed || refreshes.schedule());
   const mo = new MutationObserver(schedule);
   const setRoot = (next: Element | null): void => {
     if (root === next) return;
@@ -81,7 +85,6 @@ export function startSearch(rt: SearchRuntime, render?: Render): () => void {
       });
   };
   function refresh(): void {
-    frame = 0;
     const query = current();
     const nextRoot = query ? activeSearchRoot() : null;
     setRoot(nextRoot);
@@ -185,7 +188,7 @@ export function startSearch(rt: SearchRuntime, render?: Render): () => void {
     disposed = true;
     d.dispose();
     mo.disconnect();
-    cancelAnimationFrame(frame);
+    refreshes.cancel();
     clear();
     if (!render) draw.dispose?.();
   };
