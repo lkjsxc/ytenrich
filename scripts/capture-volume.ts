@@ -14,7 +14,7 @@ const video = process.env.YTE_VIDEO ?? 'dQw4w9WgXcQ';
 mkdirSync(out, { recursive: true });
 
 const { ctx, page, sw, errors } = await launch(
-  { introDone: true, volumeBoost: 400 },
+  { introDone: true, volumeBoost: 400, volumeAuto: false },
   { desktopUa: true, width: 1440, height: 900, ...(profile ? { profile } : {}) },
 );
 const shot = (name: string) => page.screenshot({ path: `${out}/${prefix}-${name}.png` });

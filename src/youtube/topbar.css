@@ -43,6 +43,11 @@ ytenrich-volume .act .pct:empty { display: none; }
 ytenrich-volume .panel { position: absolute; top: 36px; right: 0; width: 260px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: #fff; color: #0f0f0f; box-shadow: 0 4px 32px rgba(0, 0, 0, 0.18); }
 html[dark] ytenrich-volume .panel { background: #282828; color: #f1f1f1; }
 ytenrich-volume .panel[hidden] { display: none; }
+ytenrich-volume .auto { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(128, 128, 128, 0.22); font-weight: 500; cursor: pointer; }
+ytenrich-volume .auto input { margin: 0; accent-color: #065fd4; }
+html[dark] ytenrich-volume .auto input { accent-color: #3ea6ff; }
+ytenrich-volume .auto .now { margin-left: auto; color: #606060; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+html[dark] ytenrich-volume .auto .now { color: #aaa; }
 ytenrich-volume .head { display: flex; align-items: baseline; justify-content: space-between; font-weight: 500; }
 ytenrich-volume .head b { font: 500 20px Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 ytenrich-volume input[type="range"] { width: 100%; margin: 10px 0 8px; accent-color: #065fd4; }

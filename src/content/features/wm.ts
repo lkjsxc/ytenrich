@@ -18,7 +18,7 @@ import { placeInMasthead } from '../../youtube/masthead.ts';
 import { SITE } from '../../youtube/site.ts';
 import { isFullscreen, liveSlots } from '../../youtube/slots.ts';
 import type { Feature } from '../features.ts';
-import { writeGain } from './volume.ts';
+import { writeAuto, writeGain } from './volume.ts';
 
 export const wm: Feature = {
   id: 'wm',
@@ -50,7 +50,12 @@ export const wm: Feature = {
         : undefined;
     const loud =
       SITE === 'youtube'
-        ? createVolumeButton(writeGain, (p) => void patchSettings({ volumeBoost: p }))
+        ? createVolumeButton(
+            writeGain,
+            (p) => void patchSettings({ volumeBoost: p }),
+            writeAuto,
+            (on) => void patchSettings({ volumeAuto: on }),
+          )
         : undefined;
     const top = SITE === 'youtube' ? createTopBar(goHome, loud?.el) : undefined;
     let own = false; // ytenrich's top bar in place of YouTube's masthead
@@ -77,7 +82,7 @@ export const wm: Feature = {
       place();
       bar.show(n);
       find?.show(own);
-      loud?.set(rt.settings.get().volumeBoost);
+      loud?.set(rt.settings.get().volumeBoost, rt.settings.get().volumeAuto);
     }
     const onKey = (e: KeyboardEvent): void => {
       if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;

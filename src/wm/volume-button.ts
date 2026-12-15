@@ -1,6 +1,7 @@
-// The volume boost in ytenrich's top bar (`topbar.ts`), left of YouTube's controls: a speaker that reads the boost
-// while there is one ("400%"), and opens a panel with a 100–1200% slider and quick picks. It is the same value as
-// Settings → Playback: Volume boost; the audio itself is `youtube/gain.ts`.
+// The volume in ytenrich's top bar (`topbar.ts`), left of YouTube's controls: a speaker that reads the boost while
+// there is one ("400%"), and opens a panel with Even out loudness (on by default: quiet videos raised toward the
+// rest), the sound now, and a 100–1200% boost slider with quick picks. They are Settings → Playback: Even out
+// loudness and Volume boost; the audio itself is `youtube/gain.ts`.
 import { h, svg } from '../shared/h.ts';
 import {
   BOOST_MAX,
@@ -8,13 +9,14 @@ import {
   BOOST_PRESETS,
   BOOST_STEP,
   clampBoost,
+  GAIN_LEVEL_ATTR,
   GAIN_STATE_ATTR,
 } from '../shared/volume.ts';
 
 export type VolumeButton = {
   readonly el: HTMLElement;
-  /** The saved boost changed (Settings, another tab). */
-  set(percent: number): void;
+  /** The saved boost or Even out loudness changed (Settings, another tab). */
+  set(percent: number, auto: boolean): void;
   dispose(): void;
 };
 
@@ -38,13 +40,28 @@ const NOTE = {
   waiting: 'Starts at your next click or key: the browser holds page audio until then.',
   off: 'On top of YouTube’s own volume.',
 };
+const AUTO_HINT =
+  'Quiet videos are raised toward the loudness of the rest, slowly and at most 4×. Loud videos stay as YouTube sends them.';
 
-/** `preview` while the slider moves (heard at once), `save` when it is let go or a pick is pressed. */
+/** `preview` while the slider moves (heard at once), `save` when it is let go or a pick is pressed; `saveAuto` (and
+ * `previewAuto`, at once) from the Even out loudness switch. */
 export function createVolumeButton(
   preview: (percent: number) => void,
   save: (percent: number) => void,
+  previewAuto: (on: boolean) => void,
+  saveAuto: (on: boolean) => void,
 ): VolumeButton {
   let value = BOOST_MIN;
+  const now = h('span', { class: 'now' });
+  const auto = h('input', {
+    type: 'checkbox',
+    checked: true,
+    onchange: () => {
+      previewAuto(auto.checked);
+      saveAuto(auto.checked);
+      state();
+    },
+  });
   const readout = h('b', { class: 'pct' });
   const label = h('span', { class: 'pct' });
   const note = h('p', { class: 'note' });
@@ -66,6 +83,13 @@ export function createVolumeButton(
   const panel = h(
     'div',
     { class: 'panel', role: 'dialog', 'aria-label': 'Volume boost', hidden: true },
+    h(
+      'label',
+      { class: 'auto', title: AUTO_HINT },
+      auto,
+      h('span', null, 'Even out loudness'),
+      now,
+    ),
     h('div', { class: 'head' }, h('span', null, 'Volume boost'), readout),
     range,
     h('div', { class: 'picks' }, picks),
@@ -91,7 +115,10 @@ export function createVolumeButton(
   const state = (): void => {
     const s = html.getAttribute(GAIN_STATE_ATTR);
     note.textContent = s === 'waiting' ? NOTE.waiting : s === 'on' ? NOTE.on : NOTE.off;
-    el.toggleAttribute('waiting', s === 'waiting');
+    // Only a boost the user set waits visibly; the leveller waits quietly (the sound is YouTube's own until then).
+    el.toggleAttribute('waiting', s === 'waiting' && value > BOOST_MIN);
+    const level = html.getAttribute(GAIN_LEVEL_ATTR);
+    now.textContent = level && auto.checked ? `now ${level}%` : '';
   };
   function show(percent: number): void {
     value = percent;
@@ -120,12 +147,16 @@ export function createVolumeButton(
     }
   }
   const watch = new MutationObserver(state);
-  watch.observe(html, { attributes: true, attributeFilter: [GAIN_STATE_ATTR] });
+  watch.observe(html, { attributes: true, attributeFilter: [GAIN_STATE_ATTR, GAIN_LEVEL_ATTR] });
   show(value);
   state();
   return {
     el,
-    set: (percent) => show(clampBoost(percent)),
+    set(percent, on) {
+      show(clampBoost(percent));
+      auto.checked = on;
+      state();
+    },
     dispose() {
       toggle(false);
       watch.disconnect();

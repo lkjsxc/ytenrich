@@ -44,6 +44,12 @@ const SCHEMA: readonly SettingField[] = [
     num(100, 1200),
   ),
   field(
+    'volumeAuto',
+    'Playback: Even out loudness',
+    'Quiet videos are raised toward the loudness of the rest, slowly and at most 4×, so you need not reach for the volume between videos. Loud videos are left as YouTube sends them. Starts at your first click or key on a page. The boost adds on top.',
+    BOOL,
+  ),
+  field(
     'tabWidth',
     'Layout: Tab width',
     'Width of a tab in px. 0 fits each tab to its title.',

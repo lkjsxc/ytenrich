@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   expandDetails: true, // watch pages open with the description expanded
   shortsAsVideos: true, // Shorts play in the watch player, tiled like any video
   volumeBoost: 100, // %, 100–1200: the player's sound past its own 100% (shared/volume.ts)
+  volumeAuto: true, // Even out loudness: quiet videos raised toward a common level, at most 4× (youtube/gain.ts)
   introDone: false, // the welcome card above the Recommended lists was acknowledged (not in the schema)
 };
 export type Settings = typeof DEFAULT_SETTINGS;
