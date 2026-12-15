@@ -46,7 +46,10 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, right = false)
     for (const [j, row] of [...list.children].entries())
       row.classList.toggle('on', j === i), row.setAttribute('aria-selected', String(j === i));
   };
-  const draw = (): void => {
+  /** `reveal`: typing and the arrows bring the selection into view; late results join the list where it was
+   * scrolled (lava89's tab search). */
+  const draw = (reveal = true): void => {
+    const top = list.scrollTop;
     hits = tabHits(api, field.value, source?.rows(field.value), source);
     at = Math.min(at, Math.max(0, hits.length - 1));
     const group = (i: number): boolean =>
@@ -75,7 +78,8 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, right = false)
           )
         : h('div', { class: 'empty' }, 'Nothing matches.'),
     );
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    if (reveal) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    else list.scrollTop = top;
   };
   const label = api.search ? 'Search YouTube, tabs and views' : 'Search tabs and views';
   const field = h('input', {
@@ -96,7 +100,7 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, right = false)
       if (ev.key === 'Enter') ev.preventDefault(), pick(hits[at]);
     },
   });
-  const source = api.suggest?.(() => draw());
+  const source = api.suggest?.(() => draw(false));
   const el = h('div', { class: 'tsearch' }, field, list);
   const closed = (): void => ((closeSearch = undefined), source?.dispose());
   const close = openPopover(layer, api.anchor(), el, closed, right);

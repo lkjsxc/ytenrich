@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS = {
   statsEnabled: true, // explained on the welcome page, which also turns it off (views/consent.ts)
   thumbnailsEnabled: true, // Chromium only; the Firefox build has no image code
   collect: 'more' as Collect,
-  tabWidth: 0, // px; 0 fits each tab to its title
+  tabWidth: 95, // px before the tab scale, as lava89's; 0 fits each tab to its title
   uiScale: 1, // 1.00 = normal size; ytenrich's own UI only
   tabScale: 1.2, // tab bars, on top of uiScale
   closeClicks: 3, // clicks on × that close a tab (1 = at once)

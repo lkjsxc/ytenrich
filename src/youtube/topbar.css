@@ -10,6 +10,7 @@ ytenrich-topbar .end { flex: none; display: flex; align-items: center; gap: 4px;
 ytenrich-topbar :is(.guide, .act) { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: inherit; font: 500 14px Roboto, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
 ytenrich-topbar :is(.guide, .act):hover { background: rgba(128, 128, 128, 0.15); }
 ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline: 2px solid #065fd4; outline-offset: 1px; }
+html[dark] ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline-color: #3ea6ff; }
 ytenrich-topbar .guide svg { width: 20px; height: 20px; }
 ytenrich-topbar .act svg { width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
 ytenrich-topbar .act.wide { padding: 0 12px 0 8px; background: rgba(128, 128, 128, 0.12); }
@@ -26,12 +27,20 @@ ytenrich-topbar .logo svg { flex: none; width: 80px; height: 17px; fill: current
 /* As in lava89, the chips give up room on a narrow window (they scroll sideways); the buttons at the right end keep it. */
 ytenrich-topbar ytenrich-spaces { flex-shrink: 1; height: 28px; margin: 0 6px 0 8px; }
 ytenrich-topbar ytenrich-spaces button { flex-basis: 28px; width: 28px; border-radius: 6px; font-size: 13px; }
+/* lava89's chips: no fill at rest (the number in a quiet tone), a wash under the pointer, filled when on. */
+ytenrich-topbar ytenrich-spaces button:not(.on) { background: none; color: #606060; opacity: 1; }
+html[dark] ytenrich-topbar ytenrich-spaces button:not(.on) { color: #aaa; }
+ytenrich-topbar ytenrich-spaces button:not(.on):hover { background: rgba(128, 128, 128, 0.15); color: inherit; }
 /* A menu opened from the bar shows under the button pressed, not where YouTube would put it (the window's centre). */
 html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown { top: var(--ytenrich-pop-top) !important; left: auto !important; right: var(--ytenrich-pop-right) !important; }
 /* New tab and Search (wm/find-button.ts) at the right end, icon buttons of the bar's one size, as lava89's. */
 ytenrich-find { flex: none; display: flex; align-items: center; gap: 2px; margin-right: 4px; }
 ytenrich-find[hidden] { display: none; }
 ytenrich-find .act svg { fill: none; }
+/* lava89's New tab and tab search: squares of the chips' size and rhythm (YouTube's own controls keep their round). */
+ytenrich-find { gap: 6px; margin: 0 6px; }
+ytenrich-find .act { width: 28px; min-width: 28px; height: 28px; border-radius: 6px; }
+ytenrich-find .act svg { width: 20px; height: 20px; }
 /* The volume boost (wm/volume-button.ts): the speaker, with the boost beside it while there is one, and its panel. */
 ytenrich-volume { position: relative; flex: none; display: flex; margin-right: 4px; }
 ytenrich-volume .act { padding: 0 5px; }

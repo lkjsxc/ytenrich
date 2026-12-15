@@ -7,6 +7,7 @@ import type { Choice } from './launcher.ts';
 import * as L from './layout.ts';
 import * as T from './layout-tile.ts';
 import { openMenu } from './menus.ts';
+import { paneMenu } from './pane-menu.ts';
 import type { Rendered } from './render.ts';
 import { mountTabHistory } from './tab-history.ts';
 import { mountTabNumbers } from './tab-number.ts';
@@ -156,40 +157,24 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     },
     menu(p, button) {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));
-      const can = tile(p);
-      openMenu(d.layer, button, [
-        { label: 'New tab', key: 'Alt+Shift+N', run: () => d.add(p) },
-        { label: 'Search tabs', key: 'Alt+Shift+O', run: () => search(p) },
-        ...(can.max
-          ? [
-              {
-                label: `${p.max ? 'Restore' : 'Maximize'} tile`,
-                key: 'Alt+Shift+F',
-                run: can.toggleMax,
-              },
-            ]
-          : []),
-        ...((can.fold && !p.max) || p.fold
-          ? [{ label: p.fold ? 'Expand tile' : 'Collapse tile', run: can.toggleFold }]
-          : []),
-        {
-          label: 'Vertical tabs',
-          checked: p.vtabs === true,
-          run: () => d.set(T.setVtabs(d.root(), p.id, !p.vtabs)),
-        },
-        { label: 'Split right', run: splitTo('right'), disabled: p.tabs.length < 2 },
-        { label: 'Split down', run: splitTo('bottom'), disabled: p.tabs.length < 2 },
-        { label: 'Reopen closed tab', key: 'Alt+Shift+T', run: () => keys.reopen() },
-        {
-          label: 'Close pane',
-          run: () => {
+      openMenu(
+        d.layer,
+        button,
+        paneMenu(p, tile(p), {
+          add: () => d.add(p),
+          search: () => search(p),
+          vtabs: () => d.set(T.setVtabs(d.root(), p.id, !p.vtabs)),
+          right: splitTo('right'),
+          down: splitTo('bottom'),
+          reopen: () => keys.reopen(),
+          close: () => {
             for (const tab of p.tabs) keys.closing(tab);
             d.set(L.closePane(d.root(), p.id));
           },
-        },
-        { label: 'Reset layout', run: d.reset },
-        { label: 'Keys', run: () => openKeys(p) },
-      ]);
+          reset: d.reset,
+          keys: () => openKeys(p),
+        }),
+      );
     },
   };
 }

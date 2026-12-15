@@ -1,4 +1,6 @@
-// New tab page: `+` opens it as a tab, and picking a card turns that tab into the chosen view.
+// New tab page: `+` opens it as a tab, and picking a card turns that tab into the chosen view. As lava89's: it starts
+// with its filter (no heading); empty, ytenrich's views then YouTube's parts of the page under one quiet label; typed,
+// one ranked list (a title that starts with the text, then one that holds it, then a hint).
 import { h, replaceChildren } from '../shared/h.ts';
 
 export const NEW_TAB = 'new';
@@ -21,9 +23,20 @@ export function mountLauncher(el: HTMLElement, api: LauncherApi): Launcher {
   const list = h('div');
   const shown = (): Choice[] => {
     const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
-    return api
+    const text = words.join(' ');
+    const rank = (c: Choice): number => {
+      const t = c.title.toLowerCase();
+      return t.startsWith(text) ? 0 : t.includes(text) ? 1 : 2;
+    };
+    const hits = api
       .choices()
       .filter((c) => words.every((w) => `${c.title} ${c.hint}`.toLowerCase().includes(w)));
+    return text
+      ? hits
+          .map((c, i) => ({ c, i }))
+          .sort((x, y) => rank(x.c) - rank(y.c) || x.i - y.i)
+          .map((x) => x.c)
+      : hits;
   };
   const card = (c: Choice, first: boolean): HTMLElement =>
     h(
@@ -36,34 +49,29 @@ export function mountLauncher(el: HTMLElement, api: LauncherApi): Launcher {
     );
   const update = (): void => {
     const all = shown();
-    const group = (title: string, items: Choice[]): (HTMLElement | null)[] =>
-      items.length
-        ? [
-            h('h3', null, title),
-            h(
-              'div',
-              { class: 'ngrid' },
-              items.map((c) => card(c, c === all[0] && filter.value !== '')),
-            ),
-          ]
-        : [];
+    const grid = (items: Choice[]): HTMLElement =>
+      h(
+        'div',
+        { class: 'ngrid' },
+        items.map((c) => card(c, c === all[0] && filter.value !== '')),
+      );
+    const own = all.filter((c) => !c.native);
+    const page = all.filter((c) => c.native);
     replaceChildren(
       list,
-      group(
-        'ytenrich',
-        all.filter((c) => !c.native),
-      ),
-      group(
-        'This YouTube page',
-        all.filter((c) => c.native),
-      ),
+      filter.value
+        ? grid(all)
+        : [
+            own.length ? grid(own) : null,
+            page.length ? [h('p', { class: 'ngroup' }, 'This YouTube page'), grid(page)] : null,
+          ],
       all.length ? null : h('p', { class: 'muted' }, 'No view matches.'),
     );
   };
   const filter = h('input', {
     type: 'search',
     class: 'wide',
-    placeholder: 'Type to filter, Enter opens the first match',
+    placeholder: 'What should this tab show?',
     oninput: update,
     onkeydown: (e) => {
       const key = (e as KeyboardEvent).key;
@@ -72,10 +80,8 @@ export function mountLauncher(el: HTMLElement, api: LauncherApi): Launcher {
       if (key === 'Escape') api.close();
     },
   });
-  el.replaceChildren(
-    h('div', { class: 'stats-head' }, h('h2', null, 'What should this tab show?'), filter),
-    list,
-  );
+  el.classList.add('launcher');
+  el.replaceChildren(filter, list);
   update();
   return { update, focus: () => filter.focus(), dispose: () => undefined };
 }

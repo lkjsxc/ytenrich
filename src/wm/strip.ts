@@ -39,6 +39,21 @@ function fade(strip: HTMLElement): void {
 }
 
 const EDGE_PX = 48; // the fade's width (ui.css)
+const MARKS_TILE_PX = 520; // a tile narrower than this…
+const MARKS_TAB_PX = 88; // …whose tabs would each get less than this room shows them as marks
+
+/** A narrow tile with cramped titles shows each tab as its mark (lava89's marks, owner Post 258380; tiles.css). It
+ * counts the room and the tabs, not drawn widths, so turning marks on never turns them off again. */
+function fit(strip: HTMLElement): void {
+  const pane = strip.closest<HTMLElement>('.pane');
+  if (!pane || pane.classList.contains('vtabs') || strip.closest('.folded')) return;
+  const tabs = strip.querySelectorAll(':scope > .tab').length;
+  const tile = pane.getBoundingClientRect().width;
+  pane.classList.toggle(
+    'marks',
+    tile > 0 && tile < MARKS_TILE_PX && tabs > 1 && strip.clientWidth / tabs < MARKS_TAB_PX,
+  );
+}
 
 /** Scrolls only the bar (scrollIntoView would also scroll the page, and does nothing before the bar has a size) so
  * its active tab shows clear of the fades. */
@@ -70,6 +85,7 @@ function revealDown(strip: HTMLElement, tab: HTMLElement, b: DOMRect): void {
 // that gets its size (a resize, a layout drawn before it was shown) shows its active tab again.
 const sizes = new ResizeObserver((entries) => {
   for (const e of entries) {
+    fit(e.target as HTMLElement); // marks change the tabs' widths: decide before revealing the one in front
     revealActive(e.target as HTMLElement);
     fade(e.target as HTMLElement);
   }
@@ -78,7 +94,9 @@ export const forgetStrips = (): void => sizes.disconnect();
 
 /** After the bars were moved in the document (which resets their scroll and fires no resize). */
 export const refreshStrips = (root: ParentNode): void =>
-  root.querySelectorAll<HTMLElement>('.strip').forEach((bar) => (revealActive(bar), fade(bar)));
+  root
+    .querySelectorAll<HTMLElement>('.strip')
+    .forEach((bar) => (fit(bar), revealActive(bar), fade(bar)));
 
 export function strip(children: (HTMLElement | HTMLElement[])[]): HTMLElement {
   const el = h('div', { class: 'strip' }, children);

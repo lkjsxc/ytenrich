@@ -9,6 +9,8 @@ export type MenuItem = {
   readonly key?: string;
   /** A toggle: ✓ when on (every item of that menu then leaves room for the mark). */
   readonly checked?: boolean;
+  /** A hairline before it: the first of a group (lava89's `.msep`). */
+  readonly sep?: boolean;
 };
 
 export function openMenu(
@@ -34,7 +36,8 @@ export function openMenu(
     'div',
     { class: 'menu', style: `left:${a.left - origin.left}px;top:${a.bottom - origin.top + 2}px` },
     items.length
-      ? items.map((it) =>
+      ? items.map((it) => [
+          it.sep ? h('hr', { class: 'msep' }) : null,
           h(
             'button',
             { disabled: it.disabled === true, onclick: () => (close(), it.run()) },
@@ -42,15 +45,20 @@ export function openMenu(
             h('span', null, it.label),
             it.key ? h('span', { class: 'mkey' }, it.key) : null,
           ),
-        )
+        ])
       : h('div', { class: 'empty' }, 'Nothing to add'),
   );
   layer.querySelector('.menu')?.remove();
   layer.append(menu);
   // The menu is zoomed by the UI scale, which also scales its own offsets: undo that.
   const zoom = Number(getComputedStyle(menu).zoom) || 1;
-  menu.style.left = `${(a.left - origin.left) / zoom}px`;
-  menu.style.top = `${(a.bottom - origin.top + 2) / zoom}px`;
+  // As lava89's: 4px inside the window, above the anchor when there is no room below it.
+  const m = menu.getBoundingClientRect();
+  const left = Math.max(4, Math.min(a.left, innerWidth - 4 - m.width));
+  const top =
+    a.bottom + 2 + m.height > innerHeight - 4 ? Math.max(4, a.top - 2 - m.height) : a.bottom + 2;
+  menu.style.left = `${(left - origin.left) / zoom}px`;
+  menu.style.top = `${(top - origin.top) / zoom}px`;
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('keydown', key, true);
 }

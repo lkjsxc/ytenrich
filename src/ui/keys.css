@@ -11,3 +11,11 @@ kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0
 .menu button { display: flex; align-items: baseline; gap: 18px; }
 .menu .mkey { margin-left: auto; color: var(--muted); font-size: 12px; }
 .menu .mcheck { flex: none; width: 10px; margin-right: -10px; color: var(--accent); }
+/* The New tab page (wm/launcher.ts), as lava89's: its filter first, then the cards. */
+.ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.view.launcher > input { display: block; width: 100%; max-width: 520px; margin: 0 0 12px; }
+.ngroup { margin: 16px 0 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.ncard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.ncard:hover, .ncard:focus-visible, .ncard.first { border-color: var(--accent); outline: none; }
+.ncard b { font-size: 14px; font-weight: 500; }
+.ncard .badge { margin: 4px 0 0; }
