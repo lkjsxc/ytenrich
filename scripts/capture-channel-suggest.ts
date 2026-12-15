@@ -1,7 +1,7 @@
 // Channel suggestions, live: node scripts/capture-channel-suggest.ts <out-dir> [prefix] [profile-dir]. Signed out,
 // 1440×900 then 900×900: a search for "lofi girl" (results link each channel by id, which is recorded), then a click
-// on a Lofi Girl result plays it (the channel is opened), then Search with "lofi g" lists the channel; its row opens the channel's
-// page in place while the video plays on.
+// on a Lofi Girl result plays it (the channel is opened), then the search panel with "lofi g" lists the channel; its row
+// opens the channel's page in place while the video plays on.
 // Then a search's YouTube order shows the search tab's field above YouTube's chips.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -21,9 +21,10 @@ const shot = (name: string) => page.screenshot({ path: `${out}/${prefix}-${name}
 const rows = () =>
   page.evaluate(() =>
     [
-      ...(document.querySelector('ytenrich-root')?.shadowRoot?.querySelectorAll('.sstart .srow') ??
-        []),
-    ].map((r) => `${r.className.slice(5)}:${r.textContent}`),
+      ...(document
+        .querySelector('ytenrich-root')
+        ?.shadowRoot?.querySelectorAll('.tsearch .titem') ?? []),
+    ].map((r) => `${r.className.slice(6)}:${r.textContent}`),
   );
 const playing = () =>
   page.evaluate(() => {
@@ -52,12 +53,12 @@ try {
     await shot(`typed-${width}`);
     const listed = await rows();
     const row = page
-      .locator('ytenrich-root .sstart .srow.channel', { hasText: 'Go to channel' })
+      .locator('ytenrich-root .tsearch .titem.channel', { hasText: 'Go to channel' })
       .first();
     const before = await playing();
     await page.evaluate(() => ((window as unknown as { mark: number }).mark = 1));
     const go = (await row.count()) > 0;
-    if (go) await row.locator('button.sgo').click();
+    if (go) await row.click();
     if (go) await page.waitForURL(/\/channel\/UC/, { timeout: 30_000 });
     await page.waitForTimeout(5000);
     const inPlace = await page.evaluate(() => (window as unknown as { mark?: number }).mark === 1);

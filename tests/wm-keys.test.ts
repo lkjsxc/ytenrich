@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import * as L from '../src/wm/layout.ts';
 import * as T from '../src/wm/layout-tile.ts';
-import { tabHits } from '../src/wm/tab-search.ts';
+import { tabHits } from '../src/wm/tab-hits.ts';
 import { mountWmKeys, type WmKeys } from '../src/wm/wm-keys.ts';
 
 let keys: WmKeys | undefined;
@@ -64,7 +64,7 @@ it('sends the tab in front to the next tile, and reopens a closed tab where it w
   expect(L.views(s.root()).filter((v) => v === 'page')).toHaveLength(1);
 });
 
-it('finds open tabs first, then views, then a YouTube search for the text', () => {
+it('search: empty, recent searches then open tabs then views; typed, a YouTube search first', () => {
   const api = {
     tabs: () => [{ tab: 'stats', title: 'Stats' }],
     choices: () => [
@@ -76,10 +76,39 @@ it('finds open tabs first, then views, then a YouTube search for the text', () =
     search: vi.fn(),
   };
   expect(tabHits(api, '').map((x) => x.title)).toEqual(['Stats', 'History']);
-  const hits = tabHits(api, 'hist');
-  expect(hits.map((x) => x.title)).toEqual(['History', 'Search YouTube for “hist”']);
-  hits[1]!.go();
+  const forget = vi.fn();
+  const recent = [{ text: 'lofi', from: 'recent' as const }];
+  const empty = tabHits(api, '', recent, { forget });
+  expect(empty.map((x) => [x.title, x.kind])).toEqual([
+    ['lofi', 'recent'],
+    ['Stats', 'tab'],
+    ['History', 'view'],
+  ]);
+  empty[0]!.forget?.();
+  expect(forget).toHaveBeenCalledWith('lofi');
+  const hits = tabHits(api, 'hist', [
+    { text: 'hist', from: 'youtube' }, // the typed text again: one row
+    { text: 'history of jazz', from: 'youtube' },
+    { text: 'Histeria', from: 'channel', channel: 'UC1' },
+  ]);
+  expect(hits.map((x) => [x.title, x.kind])).toEqual([
+    ['hist', 'search'],
+    ['history of jazz', 'youtube'],
+    ['Histeria', 'channel'],
+    ['History', 'view'],
+  ]);
+  hits[0]!.go();
   expect(api.search).toHaveBeenCalledWith('hist');
+  hits[2]!.go();
+  expect(api.search).toHaveBeenCalledWith('Histeria', 'UC1');
+  // A tab or view named exactly what was typed comes before the search.
+  expect(tabHits(api, 'stats').map((x) => x.kind)).toEqual(['tab', 'view', 'search']);
+  // The search tab of the typed words is not a row of its own: the search brings it forward.
+  const searched = { ...api, tabs: () => [{ tab: 'search~q:hist', title: 'hist' }] };
+  expect(tabHits(searched, 'hist').map((x) => x.kind)).toEqual(['search', 'view']);
+  // Where there is no YouTube to search (YouTube Music), only tabs and views.
+  const { search: _, ...music } = api;
+  expect(tabHits(music, 'hist').map((x) => x.title)).toEqual(['History']);
 });
 
 it('maximizes the current tile with Alt+Shift+F and restores it with the same key or Escape', () => {

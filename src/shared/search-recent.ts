@@ -1,4 +1,4 @@
-// The searches made on this device, newest first, for the Search tab (`views/search-start.ts`): kept only while the
+// The searches made on this device, newest first, for the search panel (`wm/tab-search.ts`) and a search tab's field: kept only while the
 // record is on (Settings → Stats: Enable stats), each removable there, all removed by Clear statistics.
 import { SEARCH_QUERY_LIMIT, SEARCHES_KEY } from './search-protocol.ts';
 

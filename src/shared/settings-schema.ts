@@ -100,7 +100,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'ownSearch',
     'Top bar and Search',
-    'A slim top bar of ytenrich’s in place of YouTube’s: the guide, Home, workspaces, Search (or /) with your recent searches and suggestions as you type, and YouTube’s own Create, notifications and account menus. Off brings back YouTube’s top bar and search box.',
+    'A slim top bar of ytenrich’s in place of YouTube’s: the guide, Home, workspaces, New tab, Search (or /) with your recent searches and suggestions as you type, and YouTube’s own notifications and account menus. Off brings back YouTube’s top bar and search box.',
     BOOL,
   ),
   field(

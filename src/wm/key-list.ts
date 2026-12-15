@@ -47,7 +47,10 @@ export const KEY_GROUPS: readonly KeyGroup[] = [
         keys: 'Alt+← / →',
         what: 'Back or Forward in the current tile’s tab, as the mouse’s side buttons',
       },
-      { keys: '/', what: 'Search YouTube: the Search tab with its field ready' },
+      {
+        keys: '/',
+        what: 'Search YouTube, tabs and views: the search panel under the top bar’s search button',
+      },
       { keys: 'Alt+Shift+1…9', what: 'Workspace 1 to 9' },
     ],
   },

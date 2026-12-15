@@ -1,7 +1,8 @@
 // The controller's keys and tile menu, as lava89 has them: the Alt+Shift keys (wm-keys.ts), Back and Forward of the
 // current tile's tab (tab-history.ts), numbered tabs (tab-number.ts), tab search (tab-search.ts) over the current tile, and the tile menu.
 import { kindOf, type ViewDef } from '../views/registry.ts';
-import { goSearch } from '../youtube/goto.ts';
+import type { SuggestSource } from '../views/search-source.ts';
+import { goChannel, goSearch } from '../youtube/goto.ts';
 import type { Choice } from './launcher.ts';
 import * as L from './layout.ts';
 import * as T from './layout-tile.ts';
@@ -26,11 +27,15 @@ export type KeyDeps = {
   close(view: L.ViewId): void;
   focus(view: L.ViewId): void;
   reset(): void;
+  /** On youtube.com: what the search panel offers as you type (and so it searches YouTube). */
+  suggest?(changed: () => void): SuggestSource;
 };
 export type ControllerKeys = WmKeys & {
   /** Every view a new tab could be, and whether it is open (New tab page and tab search). */
   choices(): Choice[];
   menu(pane: L.PaneNode, button: HTMLElement): void;
+  /** The search panel over the current tile, or hanging under `from` (the top bar's button). */
+  find(from?: HTMLElement): void;
   /** Marks the current tile (`.pane.cur`, the one the keys act on); after each render. */
   mark(): void;
   /** What the pane's bar offers (`render.ts`): maximize, collapse, and their toggles. */
@@ -47,7 +52,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       native: !v.mount,
       open: open.has(v.id),
     });
-    return d.views.map(choice);
+    return d.views.filter((v) => !v.byAddress).map(choice);
   };
   const bySlot = (el: Element): L.ViewId | undefined => {
     const slot = el.closest('[ytenrich-slot]');
@@ -63,21 +68,29 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       ?.querySelector<HTMLElement>(p.vtabs ? '.head > .icon' : '.bar') ??
     d.rendered()?.panes.get(p.id) ??
     d.layer;
-  const search = (p: L.PaneNode): void =>
-    openTabSearch(d.layer, {
-      anchor: () => anchor(p),
-      tabs: () =>
-        L.panes(d.root()).flatMap((x) =>
-          x.tabs.map((tab) => ({ tab, title: d.title(tab), elsewhere: x.id !== p.id })),
-        ),
-      choices,
-      show: (tab) => {
-        d.set(T.show(d.root(), tab));
-        d.focus(tab);
+  const search = (p: L.PaneNode, from?: HTMLElement): void =>
+    openTabSearch(
+      d.layer,
+      {
+        anchor: () => from ?? anchor(p),
+        tabs: () =>
+          L.panes(d.root()).flatMap((x) =>
+            x.tabs.map((tab) => ({ tab, title: d.title(tab), elsewhere: x.id !== p.id })),
+          ),
+        choices,
+        show: (tab) => {
+          d.set(T.show(d.root(), tab));
+          d.focus(tab);
+        },
+        open: (kind) => d.open(p, kind),
+        ...(d.suggest && {
+          search: (text: string, channel?: string) =>
+            void (channel ? goChannel(channel) : goSearch(text)),
+          suggest: d.suggest,
+        }),
       },
-      open: (kind) => d.open(p, kind),
-      search: (text) => void goSearch(text),
-    });
+      Boolean(from),
+    );
   const keys = mountWmKeys({
     root: d.root,
     set: d.set,
@@ -137,6 +150,10 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     choices,
     mark,
     tile,
+    find(from) {
+      const p = keys.current() ?? L.panes(d.root())[0];
+      if (p) search(p, from);
+    },
     menu(p, button) {
       const splitTo = (zone: L.Zone) => () => d.set(L.moveView(d.root(), p.active, p.id, zone));
       const can = tile(p);

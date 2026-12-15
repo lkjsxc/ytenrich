@@ -1,6 +1,6 @@
 // Search entry captures: node scripts/capture-search-start.ts <out-dir> [prefix] [profile-dir]. Live youtube.com,
-// signed out, 1440×900 then 900×900: Home with the masthead, the search started ("/" opens the Search tab, or
-// YouTube's own box in a build without it) with "lofi" typed, and the results it opens. A kept `profile-dir`
+// signed out, 1440×900 then 900×900: Home with the top bar, the search started ("/" opens the search panel under the
+// bar's search button, or YouTube's own box in a build without it) with "lofi" typed, and the results it opens. A kept `profile-dir`
 // (`YTE_DIST` built it with an older release) shows what a returning user gets.
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -35,7 +35,8 @@ try {
     await shot(`typed-${width}`);
     const rows = await page.evaluate(
       () =>
-        document.querySelector('ytenrich-root')?.shadowRoot?.querySelectorAll('.srow').length ?? 0,
+        document.querySelector('ytenrich-root')?.shadowRoot?.querySelectorAll('.tsearch .titem')
+          .length ?? 0,
     );
     await page.keyboard.press('Enter');
     await page.waitForURL(/\/results\?/, { timeout: 30_000 });

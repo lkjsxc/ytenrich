@@ -96,15 +96,16 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'home',
     title: 'Home',
-    hint: 'Where to start: videos you left unfinished, then videos recommended for you',
+    hint: 'Where to start: videos recommended for you',
     families: W,
     mount: mountHome,
   },
   {
     id: 'search',
     title: 'Search',
-    hint: 'Where a search starts: your recent searches, your channels and YouTube’s suggestions as you type. Each search opens its results in a tab of its own, kept until you close it',
+    hint: 'A search’s results, in a tab of its own kept until you close it (the top bar’s search or / starts one)',
     families: YT,
+    byAddress: true,
     mount: mountSearchTab,
   },
   {

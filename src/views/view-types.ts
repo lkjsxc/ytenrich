@@ -36,6 +36,9 @@ export type ViewDef = {
   readonly optional?: boolean;
   /** Layout families the view exists in (default: all). */
   readonly families?: readonly WmFamily[];
+  /** Made only by an address (a search tab per query): New tab and tab search do not offer it, and a bare tab of it
+   * (the Search tab before 0.2.32) is dropped from a saved layout. */
+  readonly byAddress?: boolean;
   /** Own view rendered by ytenrich into the pane body. */
   readonly mount?: (el: HTMLElement, env: ViewEnv) => Disposer;
 };

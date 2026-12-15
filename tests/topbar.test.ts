@@ -79,8 +79,8 @@ describe('top bar', () => {
       'button',
       'a',
       'ytenrich-spaces',
-      'ytenrich-find',
       'span',
+      'ytenrich-find',
       'span',
     ]);
     const end = (): Element[] => [...bar.el.querySelectorAll('.end > *')];

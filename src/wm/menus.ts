@@ -57,12 +57,14 @@ export function openMenu(
 
 let current: (() => void) | undefined;
 /** Shows the panel `el` under `anchor`, one at a time, as lava89's popovers: it closes on an outside press,
- * Escape, a wheel outside it or a window blur, and gives the keyboard back. Returns what closes it. */
+ * Escape, a wheel outside it or a window blur, and gives the keyboard back. Returns what closes it. `right`: its right
+ * edge under the anchor's (a button at the top bar's right end), else its left edge; kept 4px inside the window. */
 export function openPopover(
   layer: HTMLElement,
   anchor: HTMLElement,
   el: HTMLElement,
   closed?: () => void,
+  right = false,
 ): () => void {
   current?.();
   const inside = (e: Event): boolean => e.composedPath().includes(el);
@@ -84,7 +86,8 @@ export function openPopover(
   const a = anchor.getBoundingClientRect();
   layer.append(el);
   const zoom = Number(getComputedStyle(el).zoom) || 1; // the UI scale also scales the offsets: undo that
-  const left = Math.max(4, Math.min(a.left, innerWidth - 4 - el.getBoundingClientRect().width));
+  const w = el.getBoundingClientRect().width;
+  const left = Math.max(4, Math.min(right ? a.right - w : a.left, innerWidth - 4 - w));
   el.style.left = `${(left - origin.left) / zoom}px`;
   el.style.top = `${(a.bottom + 2 - origin.top) / zoom}px`;
   current = close;

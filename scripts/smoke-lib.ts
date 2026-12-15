@@ -149,13 +149,14 @@ export const cardsShown = (page: Page, tab: string): Promise<number> =>
     .then((h) => h.jsonValue() as Promise<number>)
     .catch(() => 0);
 
-/** Searches as a person does: the top bar's Search button (YouTube's masthead hides behind the bar), then the Search tab's
- * field and Enter; YouTube's own box where the bar is off (tiling or Settings → Top bar and Search). */
+/** Searches as a person does: the top bar's search button (YouTube's masthead hides behind the bar), then the search
+ * panel's field and Enter (its first row searches the text); YouTube's own box where the bar is off (tiling or Settings
+ * → Top bar and Search). */
 export async function searchFor(page: Page, text: string): Promise<void> {
-  const own = page.locator('ytenrich-find:not([hidden]) button');
+  const own = page.locator('ytenrich-find:not([hidden]) button[aria-label=Search]');
   if (await own.count()) await own.click();
   const field = (await own.count())
-    ? page.locator('.sstart input.squery')
+    ? page.locator('ytenrich-root .tsearch input')
     : page.locator('ytd-masthead input[name=search_query]');
   await field.fill(text);
   await field.press('Enter');

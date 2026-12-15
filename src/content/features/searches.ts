@@ -1,4 +1,4 @@
-// Remembers each search made on youtube.com (the results page's query) for the Search tab's Recent list, only while
+// Remembers each search made on youtube.com (the results page's query) for the search panel's recent searches, only while
 // the record is on (`shared/search-recent.ts`).
 import { rememberSearch } from '../../shared/search-recent.ts';
 import { searchQuery } from '../../youtube/search.ts';

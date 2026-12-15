@@ -3,7 +3,7 @@
 // there. The answer is a script call around JSON: `window.google.ac.h(["text", [["suggestion", 0, [...]], ...], {...}])`.
 
 const URL_BASE = 'https://www.youtube.com/complete/search';
-const MAX = 10; // YouTube's box shows up to 14; the Search tab lists its own record first
+const MAX = 10; // YouTube's box shows up to 14; the search panel lists its own record first
 
 /** The suggestions in a `/complete/search` answer (none when it is not one). Pure, tested. */
 export function parseSuggestions(body: string): string[] {

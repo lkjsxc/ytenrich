@@ -38,12 +38,8 @@
   .hpart .rcard:not(.tall) b { font-size: 14px; }
   .hpart .rcard:not(.tall) { font-size: 12.5px; }
 }
-/* Search (views/search-start.ts): the field first, as lava89's search tab opens, then one list: recent searches, or
-   while typing the matching recent ones, your channels and YouTube's suggestions. The row the arrows or the pointer
-   are on is tinted; a recent row offers × there. */
-.sstart { max-width: 720px; }
-.sstart .sbar { padding-bottom: 8px; }
-.sstart .sbox { flex: 1 1 auto; }
+/* A search tab's suggestions (views/search-list.ts): recent searches, or while typing the matching recent ones, your
+   channels and YouTube's suggestions. The row the arrows or the pointer are on is tinted; a recent row offers × there. */
 .slist { display: flex; flex-direction: column; }
 .shead { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 0 2px; padding: 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .slink { padding: 2px 4px; border: 0; border-radius: 4px; background: none; color: var(--accent); font: inherit; font-weight: 400; cursor: pointer; }
@@ -60,7 +56,6 @@
 .srow.at .sx, .srow:hover .sx, .sx:focus-visible { opacity: 1; }
 .sx:hover, .sx:focus-visible { background: var(--raised); color: var(--fg); outline: none; }
 .sx svg { width: 100%; height: 100%; }
-.sstart .ssug > .sstate { padding: 16px 10px; text-align: left; }
 /* A search tab's field: typing opens the same list under it, over the results, as YouTube's box drops its own. */
 /* It grows to 520px, but wraps the controls after it onto their own line only below 240px. */
 .sfield { position: relative; display: flex; flex: 1 1 240px; max-width: 520px; min-width: 120px; }

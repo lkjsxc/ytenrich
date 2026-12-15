@@ -84,7 +84,7 @@ export function createSearchBar(
   // Made on the first focus: most results pages are only looked at, and the list reads storage and the record.
   let list: SuggestList | undefined;
   const sug = (): SuggestList => {
-    if (!list) drop.append((list = createSuggestList(field, env, go, false)).el);
+    if (!list) drop.append((list = createSuggestList(field, env, go)).el);
     return list;
   };
   // A press in the list keeps the field focused, so the list stays until the row's click searches.

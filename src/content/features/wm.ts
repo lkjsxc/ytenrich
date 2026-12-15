@@ -41,7 +41,13 @@ export const wm: Feature = {
     };
     const bar = createSpacesBar(pick);
     // youtube.com only: YouTube Music keeps its own bar and box.
-    const find = SITE === 'youtube' ? createFindButton(() => ctl?.search()) : undefined;
+    const find =
+      SITE === 'youtube'
+        ? createFindButton(
+            (from) => ctl?.find(from),
+            () => ctl?.newTab(),
+          )
+        : undefined;
     const loud =
       SITE === 'youtube'
         ? createVolumeButton(writeGain, (p) => void patchSettings({ volumeBoost: p }))

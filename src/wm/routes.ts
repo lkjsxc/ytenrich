@@ -5,7 +5,7 @@ import type { PageKind } from '../shared/types.ts';
 import * as L from './layout.ts';
 
 export const HOME = 'home';
-export const SEARCH = 'search';
+const SEARCH = 'search';
 const QUERY = `${SEARCH}~q:`;
 
 /** One search tab per query: the words ride in the tab id, so the layout keeps them and no lookup is async. */
@@ -64,31 +64,11 @@ export function mainPane(root: L.LayoutNode): L.PaneNode {
   );
 }
 
-/** The Search tab in front (the masthead's Search button, `/`): where it is, else added after Home in the main pane,
- * as the default layouts have it. While a video is on screen (`video`: its watch page, or kept) it never covers it: from the player's pane it moves
- * beside it, where new searches open (`besidePlayer`), and stays there. */
-export function searchStartLayout(root: L.LayoutNode, video = false): L.LayoutNode {
-  const at = L.paneOfView(root, SEARCH);
-  const side = video && (!at || at.tabs.includes('player')) ? besidePlayer(root) : undefined;
-  if (side)
-    return at
-      ? L.moveView(root, SEARCH, side.id, 'center')
-      : L.addView(root, side.id, SEARCH, 'center');
-  if (at) return L.activate(root, SEARCH);
-  const main = mainPane(root);
-  const home = main.tabs.findIndex((t) => t.split('~')[0] === HOME);
-  const added = L.addView(root, main.id, SEARCH, 'center');
-  return home < 0 ? added : L.moveView(added, SEARCH, main.id, 'center', home + 1);
-}
-
 /** While a video plays, a new search or page opens beside it, as lava89 opens a preview in the next pane: a pane that
- * already holds one (or Search), else the largest pane without the player. Without such a pane it joins the main pane. */
+ * already holds one, else the largest pane without the player. Without such a pane it joins the main pane. */
 function besidePlayer(root: L.LayoutNode): L.PaneNode | undefined {
   const free = (p: L.PaneNode): boolean => !p.tabs.includes('player');
-  return (
-    largest(root, (p) => free(p) && p.tabs.some((t) => isRoute(t) || t === SEARCH)) ??
-    largest(root, free)
-  );
+  return largest(root, (p) => free(p) && p.tabs.some(isRoute)) ?? largest(root, free);
 }
 
 /** Brings the route's tab forward in its pane, adding it first when the layout lacks it: to the main pane, or beside

@@ -13,7 +13,8 @@ import {
 
 export type TopBar = {
   readonly el: HTMLElement;
-  /** On: in the page, with `chips` and `find` moved into it. Off: out of the page (YouTube's masthead is back). */
+  /** On: in the page, with `chips` (after the logo) and `find` (New tab and Search, at the right end) moved into it.
+   * Off: out of the page (YouTube's masthead is back). */
   show(on: boolean, chips: HTMLElement, find: HTMLElement): void;
   /** Catches up with YouTube's controls (they render late, and change with the account and the bell's count). */
   sync(): void;
@@ -73,7 +74,7 @@ const actionEl = (a: MastheadAction): HTMLElement => {
   return el;
 };
 
-/** `extra` sits just left of YouTube's controls (the volume boost, `volume-button.ts`). */
+/** `extra` sits first at the right end, before New tab and Search (the volume, `volume-button.ts`). */
 export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
   const logo = h('a', {
     class: 'logo',
@@ -118,7 +119,7 @@ export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
         return;
       }
       if (chips.parentElement !== el) gap.before(chips);
-      if (find.parentElement !== el) gap.before(find);
+      if (find.parentElement !== el) end.before(find);
       if (!el.isConnected) (document.body ?? html).append(el);
       html.setAttribute(ATTR, '');
       sync();

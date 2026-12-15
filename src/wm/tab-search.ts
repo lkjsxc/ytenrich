@@ -1,70 +1,34 @@
-// Tab search, as lava89 has it: Alt+Shift+O (or the tile menu) opens a small field over the current tile. It
-// filters the tabs open in this workspace and, under them, every view a new tab could be (the New tab page's
-// choices); with text typed, the last row searches YouTube for it. The arrows walk the list; Enter takes the
-// chosen row (the first at the start): an open tab comes to the front, a view opens in this tile.
+// Search, as lava89's tab search: one field in a small panel, from the top bar's search button (under it) or `/`, and
+// from Alt+Shift+O or the tile menu (over the current tile). On youtube.com it is also where a search starts (owner
+// Post 288283: lava89's search in place of the bar-like one): empty, it lists your recent searches, then the tabs open
+// in this workspace, then every view a new tab could be; typed, a search for the text comes first (a tab or view of
+// exactly that name before it), then the recent searches, your channels and YouTube's suggestions that match
+// (`views/search-source.ts`), then the tabs and views that match. The arrows walk the list; Enter takes the chosen row
+// (the first at the start): a search opens its search tab, an open tab comes to the front, a view opens in the tile.
 import { h, replaceChildren } from '../shared/h.ts';
-import type { Choice } from './launcher.ts';
 import { openPopover } from './menus.ts';
+import { type Hit, type TabFinder, tabHits } from './tab-hits.ts';
 
-export type TabFinder = {
-  /** The tile the field opens over. */
-  anchor(): HTMLElement;
-  /** Every open tab of the workspace with its title, in tile order. */
-  tabs(): readonly { tab: string; title: string; elsewhere?: boolean }[];
-  choices(): readonly Choice[];
-  show(tab: string): void;
-  /** A new tab of this view in the current tile, in front. */
-  open(kind: string): void;
-  /** YouTube's results for the text (absent where there is no search to drive). */
-  search?(text: string): void;
-};
-type Hit = { title: string; hint: string; open: boolean; go(): void };
+export type { TabFinder } from './tab-hits.ts';
 
-/** Every word typed occurs in the text searched. */
-export const matchesWords = (search: string, typed: string): boolean =>
-  typed
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((w) => search.toLowerCase().includes(w));
-
-/** Named exactly, then starting so, then anything else. */
-const titleRank = (title: string, typed: string): number => {
-  const a = title.toLowerCase();
-  const b = typed.trim().toLowerCase();
-  return b && a === b ? 2 : b && a.startsWith(b) ? 1 : 0;
-};
-
-/** What the typed text finds: open tabs first, then views, then a YouTube search. Exported for tests. */
-export function tabHits(api: Omit<TabFinder, 'anchor'>, typed: string): Hit[] {
-  const text = typed.trim();
-  const tabs = api
-    .tabs()
-    .filter(({ tab, title }) => matchesWords(`${title} ${tab}`, text))
-    .map(
-      ({ tab, title, elsewhere }): Hit => ({
-        title,
-        hint: elsewhere ? 'other tile' : '',
-        open: true,
-        go: () => api.show(tab),
-      }),
-    );
-  const kinds = api
-    .choices()
-    .filter((c) => (text ? true : !c.open) && matchesWords(`${c.title} ${c.hint}`, text))
-    .sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text))
-    .map((c): Hit => ({ title: c.title, hint: c.hint, open: false, go: () => api.open(c.kind) }));
-  const search = api.search;
-  const youtube: Hit[] =
-    text && search
-      ? [{ title: `Search YouTube for “${text}”`, hint: '', open: false, go: () => search(text) }]
-      : [];
-  return [...tabs, ...kinds, ...youtube];
-}
+const keep = (e: Event): void => e.preventDefault(); // a press in the panel leaves the field the keyboard
+const forgetButton = (hit: Hit): HTMLElement =>
+  h(
+    'button',
+    {
+      type: 'button',
+      class: 'tforget',
+      title: 'Remove from recent searches',
+      'aria-label': `Remove ${hit.title} from recent searches`,
+      onpointerdown: keep,
+      onclick: (e: Event) => (e.stopPropagation(), hit.forget?.()),
+    },
+    '×',
+  );
 
 let closeSearch: (() => void) | undefined;
-/** Opens the field over the current tile, or closes it when it is open (the same key twice). */
-export function openTabSearch(layer: HTMLElement, api: TabFinder): void {
+/** Opens the panel, or closes it when it is open (the same key twice). `right`: hang from the anchor's right edge. */
+export function openTabSearch(layer: HTMLElement, api: TabFinder, right = false): void {
   if (closeSearch) {
     closeSearch();
     return;
@@ -77,47 +41,50 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder): void {
     close();
     hit.go();
   };
+  const select = (i: number): void => {
+    at = i;
+    for (const [j, row] of [...list.children].entries())
+      row.classList.toggle('on', j === i), row.setAttribute('aria-selected', String(j === i));
+  };
   const draw = (): void => {
-    hits = tabHits(api, field.value);
+    hits = tabHits(api, field.value, source?.rows(field.value), source);
     at = Math.min(at, Math.max(0, hits.length - 1));
+    const group = (i: number): boolean =>
+      (hits[i]?.kind === 'tab' || hits[i]?.kind === 'view') !==
+      (hits[i - 1]?.kind === 'tab' || hits[i - 1]?.kind === 'view');
     replaceChildren(
       list,
       hits.length
         ? hits.map((hit, i) =>
             h(
-              'button',
+              'div',
               {
-                class: `titem${i === at ? ' on' : ''}${hit.open ? ' open' : ''}${
-                  !hit.open && hits[i - 1]?.open ? ' first' : ''
-                }`,
+                class: `titem ${hit.kind}${i === at ? ' on' : ''}${i && group(i) ? ' first' : ''}`,
                 role: 'option',
                 'aria-selected': i === at,
-                tabindex: -1,
+                onpointerdown: keep,
                 onclick: () => pick(hit),
                 // The pointer moves the one selection; there is no second, hover-only grey row.
-                onmousemove: () => {
-                  if (at === i) return;
-                  for (const [j, row] of [...list.children].entries()) {
-                    row.classList.toggle('on', j === i);
-                    row.setAttribute('aria-selected', String(j === i));
-                  }
-                  at = i;
-                },
+                onmousemove: () => at === i || select(i),
               },
+              h('i', { class: 'tkind', 'aria-hidden': 'true' }),
               h('span', { class: 'clip' }, hit.title),
               hit.hint ? h('span', { class: 'muted clip' }, hit.hint) : null,
+              hit.forget ? forgetButton(hit) : null,
             ),
           )
         : h('div', { class: 'empty' }, 'Nothing matches.'),
     );
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
+  const label = api.search ? 'Search YouTube, tabs and views' : 'Search tabs and views';
   const field = h('input', {
     type: 'search',
-    placeholder: 'Search tabs, views and YouTube',
-    'aria-label': 'Search tabs, views and YouTube',
+    placeholder: label,
+    'aria-label': label,
     oninput: () => {
       at = 0;
+      source?.typed(field.value);
       draw();
     },
     onkeydown: (e) => {
@@ -129,10 +96,10 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder): void {
       if (ev.key === 'Enter') ev.preventDefault(), pick(hits[at]);
     },
   });
+  const source = api.suggest?.(() => draw());
   const el = h('div', { class: 'tsearch' }, field, list);
-  const close = openPopover(layer, api.anchor(), el, () => {
-    closeSearch = undefined;
-  });
+  const closed = (): void => ((closeSearch = undefined), source?.dispose());
+  const close = openPopover(layer, api.anchor(), el, closed, right);
   closeSearch = close;
   draw();
   field.focus({ preventScroll: true });

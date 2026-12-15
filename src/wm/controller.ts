@@ -2,6 +2,8 @@
 import type { Runtime } from '../content/runtime.ts';
 import type { WmFamily } from '../shared/types.ts';
 import { kindOf, viewOf, viewsOf } from '../views/registry.ts';
+import { createSuggestSource } from '../views/search-source.ts';
+import { SITE } from '../youtube/site.ts';
 import { chromeInsets, resetPageScroll } from '../youtube/slots.ts';
 import { createControllerKeys } from './controller-keys.ts';
 import { createHost } from './host.ts';
@@ -11,19 +13,23 @@ import { parseLayout } from './layout-parse.ts';
 import * as T from './layout-tile.ts';
 import { nativeActions } from './native-actions.ts';
 import { createOptional, INTRODUCED_KEY } from './optional.ts';
-import { createOwnViews } from './own-views.ts';
+import { createOwnViews, knownTabs } from './own-views.ts';
 import { presetOf } from './presets.ts';
 import type { Projector } from './projector.ts';
 import { type Rendered, renderLayout, retitleTab } from './render.ts';
 import { startResize } from './resize.ts';
 import { createRouteNav, slotEntries } from './route-nav.ts';
-import { searchStartLayout, tabQuery } from './routes.ts';
+import { tabQuery } from './routes.ts';
 import type { Space } from './spaces.ts';
 import { revealActive } from './strip.ts';
 import { startTabDrag } from './tab-drag.ts';
 
-/** `search`: the Search tab in front, its field focused (the masthead's Search button, `/`). */
-export type Wm = { readonly family: WmFamily; refresh(): void; search(): void; dispose(): void };
+/** `find`: the search panel (the top bar's search button as `from`, or `/`); `newTab`: a New tab in the current tile
+ * (the top bar's +). */
+export type Wm = { readonly family: WmFamily; refresh(): void; find(from?: HTMLElement): void } & {
+  newTab(): void;
+  dispose(): void;
+};
 
 /** The shared projector lets the next workspace take over native elements without releasing them for a frame. */
 export function createWmController(
@@ -36,12 +42,7 @@ export function createWmController(
   const VIEWS = viewsOf(family);
   const host = createHost();
   const kinds = new Set(VIEWS.map((v) => v.id));
-  /** Tabs this family can show: its views (own ones in any number) and New tab pages. */
-  const known = {
-    has: (tab: string): boolean =>
-      kindOf(tab) === NEW_TAB ||
-      (kinds.has(kindOf(tab)) && (tab === kindOf(tab) || Boolean(viewOf(tab)?.mount))),
-  };
+  const known = knownTabs(kinds);
   const load = (value: unknown): L.LayoutNode | null => {
     const saved = value === undefined ? preset() : parseLayout(value);
     return saved && L.retainViews(saved, known);
@@ -53,7 +54,6 @@ export function createWmController(
   let pageAt: string | undefined; // the tab holding the page in the last render
   let disposed = false;
 
-  const video = (): boolean => rt.page.get().kind === 'watch' || Boolean(rt.playback.kept.get()); // on screen
   const set = (next: L.LayoutNode | null, save = true): void => {
     const closing =
       family === 'watch' &&
@@ -119,6 +119,9 @@ export function createWmController(
     close: (view) => set(L.removeView(root, view)),
     focus: (view) => own.focus(view),
     reset: () => set(routed(preset())),
+    ...(SITE === 'youtube' && {
+      suggest: (changed: () => void) => createSuggestSource(rt, changed),
+    }),
   });
 
   /** A video playing behind another tab of its pane says so on the Player tab. */
@@ -181,7 +184,8 @@ export function createWmController(
       playing();
       projector.refresh();
     },
-    search: () => (set(searchStartLayout(root, video())), own.focus('search')),
+    find: (from) => keys.find(from),
+    newTab: () => ctx.onAdd(keys.current() ?? L.panes(root)[0]!),
     dispose() {
       disposed = true;
       for (const off of [offStore, offNative, offLook, offPage]) off();

@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS = {
   wmEnabled: true,
   sessionPlayback: true, // youtube.com keeps the current video while its page tile changes
   endedRecommendations: true,
-  ownSearch: true, // youtube.com: ytenrich's top bar and Search tab instead of YouTube's masthead and search box
+  ownSearch: true, // youtube.com: ytenrich's top bar and search panel instead of YouTube's masthead and search box
   searchForYou: true, // search results in your order and Recommended's cards; off = YouTube's page as is
   hideMode: 'off' as HideMode,
   hideThreshold: 5,

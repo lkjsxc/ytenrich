@@ -16,6 +16,15 @@ export type OwnViews = {
   dispose(): void;
 };
 
+/** Tabs a family of views `kinds` can show: its views (own ones in any number; one made by an address only with it)
+ * and New tab pages. */
+export const knownTabs = (kinds: ReadonlySet<string>) => ({
+  has: (tab: string): boolean =>
+    kindOf(tab) === NEW_TAB ||
+    (kinds.has(kindOf(tab)) &&
+      (tab === kindOf(tab) ? !viewOf(tab)?.byAddress : Boolean(viewOf(tab)?.mount))),
+});
+
 export function createOwnViews(
   env: Omit<ViewEnv, 'instance' | 'setTitle'>,
   family: string,

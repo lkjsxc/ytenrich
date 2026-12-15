@@ -17,7 +17,6 @@ const watch = (): L.LayoutNode => {
     'channel-videos',
     'chapters',
     'home',
-    'search',
     'guide',
   ].reduce((n, v) => L.removeView(n, v) as L.LayoutNode, watchPreset(1600));
   const old = L.replaceView(base, 'recommended', 'videos');
@@ -176,10 +175,7 @@ describe('layout', () => {
     expect(shape(watchPreset(1600))).toEqual({
       row: [
         {
-          col: [
-            'home|search|player',
-            { row: ['details|chapters', 'comments|chat', 'history|guide'] },
-          ],
+          col: ['home|player', { row: ['details|chapters', 'comments|chat', 'history|guide'] }],
         },
         'playlist|recommended-channels|recommended|channel-videos|stats|settings|log',
       ],
@@ -187,7 +183,7 @@ describe('layout', () => {
     const narrow = watchPreset(700);
     expect(shape(narrow)).toEqual({
       col: [
-        'home|search|player',
+        'home|player',
         'playlist|recommended-channels|recommended|channel-videos|details|chapters|comments|chat|history|guide|stats|settings|log',
       ],
     });
