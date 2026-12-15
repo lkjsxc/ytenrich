@@ -15,6 +15,7 @@ const LATE: readonly (readonly [string, string, boolean?])[] = [
   ['lyrics', 'queue', true], // YouTube Music: until 0.2.12 Up next held the app's own Lyrics and Related tabs
   ['related', 'lyrics', true],
   ['recommended-channels', 'recommended'], // 0.2.27: Home lists the Videos, so Channels opens beside it
+  ['notifications', 'history', true], // 0.2.32: the bell's list in a tile (owner, Post 288283)
 ];
 
 /** `node` with the room of every pane that holds only `gone` views handed to the sibling before it (after it, for

@@ -36,12 +36,12 @@ export async function goHomeAndResume(
   await page.screenshot({ path: 'tmp/smoke-session-home-playing.png' });
   await page.locator('ytenrich-root .tab[data-view=player] button.x').click();
   await assertStopped(page, true);
-  // Continue as a person opens it: New tab from the Details tile's … menu (a tile Home never comes forward in), then
-  // its card.
-  const details = page.locator('ytenrich-root .pane', {
-    has: page.locator('.tab[data-view=details]'),
+  // Continue as a person opens it: New tab from the Videos tile's … menu (a tile Home never comes forward in: while
+  // the video played it moved beside the player, into the right column), then its card.
+  const lists = page.locator('ytenrich-root .pane', {
+    has: page.locator('.tab[data-view=recommended]'),
   });
-  await details.locator('.icon[title="Pane menu"]').click();
+  await lists.locator('.icon[title="Pane menu"]').click();
   await page.locator('ytenrich-root .menu button', { hasText: 'New tab' }).click();
   await page.locator('ytenrich-root .ncard', { hasText: 'Continue' }).first().click();
   const card = page.locator(`ytenrich-root a.ccard[href*="v=${id}&t="]`).first();

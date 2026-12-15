@@ -36,3 +36,6 @@
 .cx:hover, .cx:focus-visible { background: var(--raised); color: var(--fg); outline: none; }
 @media (hover: none) { .cx { opacity: 1; } }
 .cfoot p { margin: 0; padding: 28px 0; text-align: center; }
+/* Notifications (views/notifications.ts): Continue's rows; an unread one has the accent's dot before its text. */
+.nhead { display: flex; justify-content: flex-end; padding-bottom: 6px; }
+.ncard.unread .ctext b::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 2px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }

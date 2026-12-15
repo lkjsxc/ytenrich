@@ -9,19 +9,20 @@ import { insertAt, zoneAt } from '../src/wm/tab-drag.ts';
 const shape = (n: L.LayoutNode): unknown =>
   n.type === 'pane' ? n.tabs.join('|') : { [n.dir]: n.children.map(shape) };
 
-/** The watch preset as these tests were written: no Playlist tab, Videos for Recommended, History beside it. */
-const watch = (): L.LayoutNode => {
-  const base = [
-    'playlist',
-    'recommended-channels',
-    'channel-videos',
-    'chapters',
-    'home',
-    'guide',
-  ].reduce((n, v) => L.removeView(n, v) as L.LayoutNode, watchPreset(1600));
-  const old = L.replaceView(base, 'recommended', 'videos');
-  return L.moveView(old, 'history', L.paneOfView(old, 'videos')?.id ?? '', 'center', 2);
-};
+/** The watch layout these tests were written against: player over details | comments, a list column beside. */
+const watch = (): L.LayoutNode =>
+  L.split(
+    'row',
+    [
+      L.split(
+        'col',
+        [L.pane(['player']), L.split('row', [L.pane(['details']), L.pane(['comments', 'chat'])])],
+        [0.7, 0.3],
+      ),
+      L.pane(['videos', 'stats', 'history', 'settings', 'log']),
+    ],
+    [0.66, 0.34],
+  );
 
 describe('layout', () => {
   it('preset has player over details | comments, and recommendations', () => {
@@ -168,26 +169,27 @@ describe('layout', () => {
     expect(shape(next)).toEqual({ row: ['a|c', 'b'] });
     expect((next as L.SplitNode).children[0]).toMatchObject({ active: 'c' });
   });
-  it('the watch preset opens Channels beside Home (Home lists the Videos), behind the optional Playlist', () => {
-    const tabs = L.paneOfView(watchPreset(1600), 'recommended')?.tabs;
-    expect(tabs?.slice(0, 3)).toEqual(['playlist', 'recommended-channels', 'recommended']);
+  it('the watch preset is the owner’s workspace: main tile over the lists, one column on the right', () => {
     expect(L.paneOfView(watchPreset(1600), 'videos')).toBeUndefined();
     expect(shape(watchPreset(1600))).toEqual({
       row: [
         {
-          col: ['home|player', { row: ['details|chapters', 'comments|chat', 'history|guide'] }],
+          col: [
+            'home|player',
+            'recommended|recommended-shorts|recommended-mixes|stats|recommended-channels|channel-videos',
+          ],
         },
-        'playlist|recommended-channels|recommended|channel-videos|stats|settings|log',
+        'playlist|details|chapters|comments|chat|history|notifications|settings|guide|log',
       ],
     });
     const narrow = watchPreset(700);
     expect(shape(narrow)).toEqual({
       col: [
         'home|player',
-        'playlist|recommended-channels|recommended|channel-videos|details|chapters|comments|chat|history|guide|stats|settings|log',
+        'playlist|recommended|recommended-shorts|recommended-mixes|details|chapters|comments|chat|history|notifications|guide|stats|recommended-channels|channel-videos|settings|log',
       ],
     });
-    expect(L.paneOfView(narrow, 'recommended')?.active).toBe('recommended-channels');
+    expect(L.paneOfView(narrow, 'recommended')?.active).toBe('recommended');
     expect(viewsOf('watch').find((v) => v.id === 'playlist')?.optional).toBe(true);
   });
 });

@@ -18,19 +18,31 @@ const MAIN = ['home', 'player'];
 /** Below this width the default is two rows: the main tile over one pane with every other tab. */
 export const NARROW = 760;
 
-/** Default youtube.com workspace: the main tile over details | comments+chat | history (the guide behind it),
- * ytenrich's Channels on the right (Home already lists the Videos; YouTube's own list is Default · Videos, via `+`),
- * with the playlist in front of them while one is playing. */
+/** Default youtube.com workspace, after the owner's own workspace (Post 288283): the main tile large at the top left
+ * over ytenrich's lists (Videos, Shorts, Mix lists, Stats; Channels and This channel behind them), and one column on
+ * the right for the video and the rest: Details, Comments, History, Notifications, Settings, with the playlist in
+ * front while one is playing. Below `NARROW` the main tile is over one pane with every other tab. */
+const LISTS = [
+  'recommended',
+  'recommended-shorts',
+  'recommended-mixes',
+  'stats',
+  'recommended-channels',
+  'channel-videos',
+];
+const SIDE = [
+  'playlist',
+  'details',
+  'chapters',
+  'comments',
+  'chat',
+  'history',
+  'notifications',
+  'settings',
+  'guide',
+  'log',
+];
 export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
-  const rest = [
-    'playlist',
-    'recommended-channels',
-    'recommended',
-    'channel-videos',
-    'stats',
-    'settings',
-    'log',
-  ];
   if (width < NARROW)
     return split(
       'col',
@@ -38,38 +50,23 @@ export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
         pane(MAIN),
         pane(
           [
-            ...rest.slice(0, 4),
-            'details',
-            'chapters',
-            'comments',
-            'chat',
-            'history',
+            'playlist',
+            ...LISTS.slice(0, 3),
+            ...SIDE.slice(1, -3),
             'guide',
-            ...rest.slice(4),
+            ...LISTS.slice(3),
+            'settings',
+            'log',
           ],
-          'recommended-channels',
+          'recommended',
         ),
       ],
       [0.56, 0.44],
     );
   return split(
     'row',
-    [
-      split(
-        'col',
-        [
-          pane(MAIN),
-          split('row', [
-            pane(['details', 'chapters']),
-            pane(['comments', 'chat']),
-            pane(['history', 'guide']),
-          ]),
-        ],
-        [0.7, 0.3],
-      ),
-      pane(rest),
-    ],
-    [0.66, 0.34],
+    [split('col', [pane(MAIN), pane(LISTS)], [0.72, 0.28]), pane(SIDE)],
+    [0.69, 0.31],
   );
 }
 
@@ -77,7 +74,7 @@ export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
 export function shortsPreset(): LayoutNode {
   return split(
     'row',
-    [pane(['page']), pane(['recommended', 'stats', 'history', 'settings', 'log'])],
+    [pane(['page']), pane(['recommended', 'stats', 'history', 'notifications', 'settings', 'log'])],
     [0.5, 0.5],
   );
 }
@@ -121,6 +118,7 @@ const BELOW = [
   'recommended',
   'channel-videos',
   'history',
+  'notifications',
   'stats',
   'settings',
   'log',

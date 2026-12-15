@@ -118,9 +118,15 @@ export const GUIDE_BUTTON = 'ytd-masthead #guide-button';
 /** The masthead's right-hand controls, one element each: signed out ⋮ (settings) and Sign in; signed in Create, the
  * bell and the avatar. ytenrich's top bar mirrors them (`masthead-actions.ts`). */
 export const MASTHEAD_ACTIONS = 'ytd-masthead #end #buttons > *';
+export const MASTHEAD_END = 'ytd-masthead #end';
 /** The logo's drawing (two copies; the first is the one shown). */
 export const LOGO_SVG = 'ytd-masthead ytd-topbar-logo-renderer a#logo svg';
 /** What a menu opened from the masthead opens in; its overlay fires `iron-overlay-closed` (composed) when it closes. */
 export const POPUP_DROPDOWN = 'ytd-popup-container tp-yt-iron-dropdown';
 export const GUIDE_DRAWER = 'tp-yt-app-drawer#guide';
 export const GUIDE_RENDERER = 'tp-yt-app-drawer#guide ytd-guide-renderer';
+/** The bell (signed in only) and what its menu lists: one renderer per notification, `.unread` until seen, its time
+ * in `.metadata` (`youtube/notifications.ts`). Not verified here: there is no signed-in profile to measure. */
+export const NOTIFICATION_BELL = 'ytd-masthead ytd-notification-topbar-button-renderer';
+export const NOTIFICATION_MENU = `${POPUP_DROPDOWN} ytd-multi-page-menu-renderer`;
+export const NOTIFICATION_ITEM = `${POPUP_DROPDOWN} ytd-notification-renderer`;

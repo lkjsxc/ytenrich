@@ -60,7 +60,7 @@ describe('route tabs', () => {
     const play = (root: L.LayoutNode, kind: string, query = '') =>
       routeLayout(root, { kind: kind as never, query }, true);
     const searched = play(start, 'search', 'lofi');
-    const side = L.paneOfView(start, 'recommended')!.id;
+    const side = L.paneOfView(start, 'details')!.id;
     expect(L.paneOfView(searched, searchTab('lofi'))?.id).toBe(side);
     expect(L.paneOfView(searched, 'player')?.active).toBe('player');
     const channel = play(searched, 'channel');

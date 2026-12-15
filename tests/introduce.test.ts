@@ -33,4 +33,11 @@ describe('views new to the defaults join saved layouts once', () => {
       'playlist|recommended-channels|recommended|stats@playlist',
     );
   });
+  it('Notifications joins behind History, which stays in front', () => {
+    const saved = L.split('row', [
+      L.pane(['home', 'player']),
+      L.pane(['details', 'history', 'settings'], 'history'),
+    ]);
+    expect(fronts(introduce(saved))[1]).toBe('details|history|notifications|settings@history');
+  });
 });

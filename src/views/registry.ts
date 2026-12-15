@@ -7,6 +7,7 @@ import { mountHome } from './home.ts';
 import { mountKeys } from './keys.ts';
 import { mountLog } from './log.ts';
 import { MUSIC_VIEWS } from './music.ts';
+import { mountNotifications } from './notifications.ts';
 import { recoSpec } from './reco-spec.ts';
 import { mountRecommended } from './recommended.ts';
 import { mountSearchTab } from './search-tab.ts';
@@ -157,6 +158,13 @@ export const VIEWS: readonly ViewDef[] = [
     mount: mountStats,
   },
   { id: 'history', title: 'History', hint: 'Videos you opened, by day', mount: mountHistory },
+  {
+    id: 'notifications',
+    title: 'Notifications',
+    hint: 'YouTube’s notifications (the bell’s list), its unread count on the tab; signed in only',
+    families: YT,
+    mount: mountNotifications,
+  },
   { id: 'settings', title: 'Settings', hint: 'ytenrich options', mount: mountSettings },
   {
     id: 'keys',

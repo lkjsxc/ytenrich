@@ -33,6 +33,12 @@ const onClosed = (): void => {
 };
 window.addEventListener('iron-overlay-closed', onClosed, true);
 
+/** The unread count a control carries ("3", "9+"), else "". */
+export const badgeOf = (el: Element): string =>
+  [...el.querySelectorAll('[class*="badge" i]')]
+    .map((b) => b.textContent?.trim() ?? '')
+    .find((t) => /^\d+\+?$/.test(t)) ?? '';
+
 const read = (el: Element, i: number): MastheadAction | null => {
   if ((el as HTMLElement).hidden || getComputedStyle(el).display === 'none') return null;
   const target = el.querySelector<HTMLElement>('button, a[href]');
@@ -42,10 +48,7 @@ const read = (el: Element, i: number): MastheadAction | null => {
   // Create (upload, go live): the one text button that is not a link (Sign in is). It opens YouTube Studio's world,
   // not something to browse, and the owner found it unneeded (Post 288283), so the bar leaves it out.
   if (text && !href) return null;
-  const badge =
-    [...el.querySelectorAll('[class*="badge" i]')]
-      .map((b) => b.textContent?.trim() ?? '')
-      .find((t) => /^\d+\+?$/.test(t)) ?? '';
+  const badge = badgeOf(el);
   // The avatar is lazy (yt-img-shadow): inside the hidden masthead it never comes into view, so its img may have no
   // src, or an empty one (which reads back as the page's own address). Only a real picture's address counts.
   const img = el.querySelector<HTMLImageElement>('img');
