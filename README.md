@@ -1,6 +1,6 @@
 # ytenrich
 
-A browser extension that makes YouTube more personal and more comfortable to use: recommendation statistics, hiding of recommendations that keep reappearing without being opened, one-click "Not interested", and a tiling window manager layout on every YouTube page.
+A browser extension that makes YouTube more personal and more comfortable to use: recommendation statistics, hiding of recommendations that keep reappearing without being opened, one-click "Not interested", and a tiling window manager layout on every YouTube page. Because Home sits in a tab beside the player, the video keeps playing without stopping while you browse and come back.
 
 **Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/ytenrich/ikcbajmfmiobffnnimnhojlbpieegijc) · [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ytenrich/hnlgfllmbcccenikhnmbfakopidlmkfc) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/ytenrich/)
 
@@ -37,6 +37,20 @@ A browser extension that makes YouTube more personal and more comfortable to use
 - **One-click "Not interested"**: an always-visible ⊘ button right next to every recommendation's ⋮ menu. On success the item collapses at once; on failure ⊘ turns red and its tooltip (and the Log) lists the menu entries YouTube offered.
 
 Stats are on from the start. Installing opens YouTube, where a welcome card above the recommended lists says what is recorded and can turn them off, as can Settings. The record stays on this device, never reaches the developer, and builds your stats and the repeated-recommendation filter. Thumbnail images in the Stats, History and Recommended views are on by default and can be turned off in Settings (Chromium only; the Firefox build has none). See the [privacy policy](PRIVACY.md).
+
+## Performance
+
+Measured in Chromium on fresh signed-out profiles, alternating plain youtube.com and youtube.com with ytenrich at defaults on the same machine and network (medians of 3-4 runs). Because Home opens as a tab next to the player, the player is never torn down and playback continues while you browse Home and come back.
+
+| measurement | youtube.com | with ytenrich |
+| --- | --- | --- |
+| Picture still during Home → 3 s wait → Back + 6 s | 2700 ms (2200-2700) | 0 ms |
+| Navigation start to first playing frame (watch page) | 2088 ms | 1992 ms (within noise) |
+| Search results in 40 × 300 px scroll steps | 51 | 179 (about 3.5x) |
+| JS heap size | ~56 MB | ~159 MB |
+| Frames over 50 ms while scrolling results | 2 | 20 (YouTube loading extra result pages) |
+
+Reproduce with `node scripts/bench.ts` after `pnpm build`; headless Chromium numbers are for comparing the two columns, not for comparing with a desktop.
 
 ## Screenshots
 | | |

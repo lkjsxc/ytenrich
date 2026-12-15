@@ -18,6 +18,11 @@ Recommendations on your terms
 Statistics
 • See which videos YouTube keeps showing you, how often, and which of them you opened, day by day.
 
+Performance
+• Clicking Home and going back causes 0 ms of stopped playback (median 2.7 s on plain YouTube), because Home opens in a tab next to the player.
+• Watch pages reach the first playing frame without adding startup delay (about 2 s, the same as plain YouTube).
+• Compact search results reach 179 items in the same scroll that reaches 51 on plain YouTube (about 3.5x as many).
+
 Privacy
 • No account, no server, no analytics, no ads. Nothing is sent to the developer.
 • Turn the record off or clear it at any time in Settings.
