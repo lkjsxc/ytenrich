@@ -40,7 +40,7 @@ export function fixture() {
     currentSrc: { configurable: true, value: 'blob:first' },
     ended: { configurable: true, value: false },
   });
-  let start: (kind: 'watch' | 'shorts' | 'browse') => void = () => {};
+  let start: (kind: 'watch' | 'shorts' | 'home' | 'browse') => void = () => {};
   let tick: () => void = () => {};
   dom.sessionMedia.mockReturnValue(video);
   dom.miniMedia.mockReturnValue(null);
@@ -76,7 +76,7 @@ export function fixture() {
     playback,
     navigate,
     settle,
-    start: (kind: 'watch' | 'shorts' | 'browse') => start(kind),
+    start: (kind: 'watch' | 'shorts' | 'home' | 'browse') => start(kind),
     tick: () => tick(),
     browse: () => {
       start('browse');

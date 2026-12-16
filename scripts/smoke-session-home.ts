@@ -1,6 +1,6 @@
-// Home while a video plays: the video plays on in its Player tile and Home opens beside it (owner, Post 181197). Closed
-// unfinished, the video waits in Continue (a New tab choice, opened here beside Details: Home has no Continue since
-// Post 288283), which resumes it where it was left.
+// Home while a video plays: the video pauses in its Player tab and Home takes the main tile over it; the Player tab,
+// marked paused, plays it on from there (owner, Post 292855). Closed unfinished, the video waits in Continue (a New
+// tab choice, opened here in the lists tile: Home has no Continue since Post 288283), which resumes it where it was left.
 import assert from 'node:assert/strict';
 import type { Page, Worker } from 'playwright';
 import { homeLogo } from './smoke-lib.ts';
@@ -26,18 +26,51 @@ export async function goHomeAndResume(
   await page.waitForTimeout(2000); // past resume.ts's settle time after the page change
   await homeLogo(page).click();
   await page.waitForURL((url) => url.pathname === '/');
-  await page.locator('ytenrich-root .tab.active[data-view=home]').waitFor();
-  await page.locator('ytenrich-root .tab.active[data-view=player]').waitFor(); // beside Home, in front
-  await page.waitForFunction(
-    (t) => [...document.querySelectorAll('video')].some((v) => !v.paused && v.currentTime >= t),
-    RESUME_FROM,
+  const main = page.locator('ytenrich-root .pane', { has: page.locator('.tab[data-view=player]') });
+  await main.locator('.tab.active[data-view=home]').waitFor(); // over the Player, in its tile
+  await main.locator('.tab.held[data-view=player]').waitFor();
+  const paused = await page.waitForFunction(
+    () => {
+      const v = document.querySelector<HTMLVideoElement>('#movie_player video');
+      return v?.paused && v.currentTime;
+    },
+    null,
     { timeout: 15_000 },
   );
-  await page.screenshot({ path: 'tmp/smoke-session-home-playing.png' });
+  const at = Number(await paused.jsonValue());
+  assert(at >= RESUME_FROM, `Home paused the video where it was (${at})`);
+  await page.waitForTimeout(1500);
+  const still = await page.evaluate(
+    () => document.querySelector<HTMLVideoElement>('#movie_player video')?.currentTime ?? 0,
+  );
+  assert(still - at < 0.3, `It stays paused under Home (${at} → ${still})`);
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: 'tmp/smoke-session-home-paused.png' });
+  await main.locator('.tab[data-view=player] > span').click(); // the way back plays it on
+  await page.waitForURL((url) => url.pathname === '/watch' && url.searchParams.get('v') === id);
+  await main.locator('.tab.active[data-view=player]:not(.held)').waitFor();
+  await page.waitForFunction(
+    (t) => {
+      const v = document.querySelector<HTMLVideoElement>('#movie_player video');
+      return v && !v.paused && v.currentTime > t + 0.5;
+    },
+    at,
+    { timeout: 15_000 },
+  );
+  const resumed = await page.evaluate(
+    () => document.querySelector<HTMLVideoElement>('#movie_player video')?.currentTime ?? 0,
+  );
+  assert(
+    resumed - at < 8,
+    `The Player tab played it on from where Home paused it (${at} → ${resumed})`,
+  );
+  await page.screenshot({ path: 'tmp/smoke-session-home-resumed.png' });
+  await homeLogo(page).click();
+  await page.waitForURL((url) => url.pathname === '/');
+  await main.locator('.tab.held[data-view=player]').waitFor();
   await page.locator('ytenrich-root .tab[data-view=player] button.x').click();
   await assertStopped(page, true);
-  // Continue as a person opens it: New tab from the Videos tile's … menu (a tile Home never comes forward in: while
-  // the video played it moved beside the player, into the right column), then its card.
+  // Continue as a person opens it: New tab from the Videos tile's … menu (Home is in the main tile), then its card.
   const lists = page.locator('ytenrich-root .pane', {
     has: page.locator('.tab[data-view=recommended]'),
   });
@@ -94,5 +127,11 @@ export async function goHomeAndResume(
     .catch(() => assert.fail('A finished video leaves Continue'));
   await page.mouse.move(0, 0);
   await page.screenshot({ path: 'tmp/smoke-session-home-finished.png' });
-  return { label: 'go home', playsOn: true, continued: href, finishedLeaves: true };
+  return {
+    label: 'go home',
+    pausedAt: at,
+    resumedAt: resumed,
+    continued: href,
+    finishedLeaves: true,
+  };
 }

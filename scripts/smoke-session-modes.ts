@@ -74,7 +74,7 @@ try {
   stage = 'fullscreen';
   facts.push(...(await fullscreenRoundTrip(page, proof, stage)));
 
-  // Home is not a browse hop: going Home stops the video (smoke-session-home.ts).
+  // Home is not a browse hop: going Home pauses the video (smoke-session-home.ts).
   stage = 'playlist';
   await nativeSearch(page, 'lofi playlist');
   facts.push(await proof.check('playlist search'));

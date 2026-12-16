@@ -19,7 +19,7 @@ Statistics
 • See which videos YouTube keeps showing you, how often, and which of them you opened, day by day.
 
 Performance
-• Clicking Home and going back causes 0 ms of stopped playback (median 2.7 s on plain YouTube), because Home opens in a tab next to the player.
+• Home pauses the video in its tile, and Back plays it on at once: no stopped picture in 100 ms samples, against 0.4 s on plain YouTube, which loads its player again.
 • Watch pages reach the first playing frame without adding startup delay (about 2 s, the same as plain YouTube).
 • Compact search results reach 179 items in the same scroll that reaches 51 on plain YouTube (about 3.5x as many).
 

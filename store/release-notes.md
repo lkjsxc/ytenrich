@@ -3,6 +3,7 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 ## 0.2.33
 
+- Going Home now pauses the video and shows Home in its place, from the YouTube logo, Home in the guide or the Home tab. The Player tab beside Home is marked ❚❚; it, or Back, plays the video on from exactly where it paused, without loading it again. Settings → Layout: Pause on Home turns this off.
 - Even out loudness, on by default: quiet videos are raised toward the loudness of the rest, at most 4×, and never turned down; the volume boost still works on top. The speaker in the top bar has the switch and shows how much it raises the current video (also Settings → Playback).
 - A new look from lava89: narrow tiles show tab marks instead of cut-off titles, tabs are a little wider, the … menu is grouped and stays inside the window, New tab opens on its filter with the best matches first, and keyboard focus and drop targets show in the accent color.
 - Scrolling search results takes less of ytenrich's own work: it reads YouTube's results when the page is idle instead of on every change.

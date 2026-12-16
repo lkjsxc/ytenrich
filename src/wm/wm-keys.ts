@@ -4,9 +4,8 @@
 // or restores it (as Escape does, outside YouTube's player and fields). By direction, as i3 has them (layout-dir.ts):
 // Alt+Shift+H/J/K/L the tile to the left, below, above, to the right; with Ctrl the tab in front moves there, or
 // splits off on that side when no tile is. Alt+Shift+- / = make the tile narrower or wider, Alt+Shift+[ / ] shorter
-// or taller (layout-grow.ts: along the nearest split that way). Only Alt+Shift chords: YouTube gives most single keys a meaning on its
-// own pages. The current tile is the one last pressed or focused, in ytenrich's frame or in a projected YouTube
-// element, or the one a key went to.
+// or taller (layout-grow.ts: along the nearest split). Only Alt+Shift chords: YouTube gives most single keys a meaning.
+// The current tile is the one last pressed or focused (its frame or a projected element), or the one a key went to.
 import * as L from './layout.ts';
 import * as D from './layout-dir.ts';
 import * as G from './layout-grow.ts';
@@ -20,6 +19,7 @@ export type WmKeyOps = {
   newTab(pane: L.PaneNode): void;
   close(view: L.ViewId): void;
   focus(view: L.ViewId): void;
+  show(view: L.ViewId): void; // a tab forward, as a click on it (a route tab goes to its address)
   search(pane: L.PaneNode): void;
   maximize(pane: L.PaneNode): void;
   /** Restores a maximized tile; false when none is. */
@@ -120,7 +120,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
   }
   function tab(p: L.PaneNode, dir: number): void {
     const next = step(p.tabs, p.tabs.indexOf(p.active), dir);
-    if (next && next !== p.active) ops.set(L.activate(ops.root(), next));
+    if (next && next !== p.active) ops.show(next);
   }
   function tile(p: L.PaneNode, dir: number): void {
     const all = L.panes(ops.root());

@@ -4,7 +4,8 @@ import type { Runtime } from '../content/runtime.ts';
 import type { ViewDef } from '../views/registry.ts';
 import { goHome, goSearch, goWatch } from '../youtube/goto.ts';
 import { searchQuery } from '../youtube/search.ts';
-import type * as L from './layout.ts';
+import type { Playback } from '../youtube/session.ts';
+import * as L from './layout.ts';
 import { toFront } from './layout-tile.ts';
 import type { ProjEntry } from './projector.ts';
 import { HOME, type Route, routeLayout, routeTab, searchTab, tabQuery } from './routes.ts';
@@ -21,7 +22,7 @@ export type RouteNav = {
   dispose(): void;
 };
 
-export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav {
+export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback' | 'settings'>): RouteNav {
   let lastWatch: string | undefined; // the video Player shows again once its page was left
   let lastFront: string | undefined; // the tab of the last address laid out
   const note = (): void => {
@@ -34,7 +35,12 @@ export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav
   return {
     route,
     layout(root) {
-      const next = routeLayout(root, route(), Boolean(rt.playback.kept.get()));
+      // With Pause on Home, Home takes its own place over a kept video (paused by Home or before), and what follows
+      // a video Home paused joins it there; else they open beside the playing video.
+      const r = route();
+      const home = r.kind === 'home' && rt.settings.get().pauseOnHome;
+      const playing = Boolean(rt.playback.kept.get()) && !rt.playback.held.get() && !home;
+      const next = routeLayout(root, r, playing);
       const front = routeTab(route(), next);
       if (front === lastFront) return next;
       lastFront = front; // autoplay's next video keeps the same tab: the maximize stays
@@ -57,6 +63,25 @@ export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback'>): RouteNav
     },
     dispose: off,
   };
+}
+
+/** The Player tab of a video kept behind another tab of its pane: ▶ while it plays, ❚❚ while Home holds it paused,
+ * which the tooltip says a click plays on (routes.css, tiles.css). */
+export function markPlayer(
+  el: HTMLElement | undefined,
+  root: L.LayoutNode,
+  playback: Playback,
+): void {
+  const tab = el?.querySelector<HTMLElement>('.tab[data-view="player"]');
+  if (!tab) return;
+  const on = Boolean(playback.kept.get()) && L.behind(root, 'player');
+  const held = on && playback.held.get();
+  tab.classList.toggle('playing', on);
+  tab.classList.toggle('held', held);
+  tab.dataset.tip ??= tab.title;
+  tab.title = held
+    ? `${tab.dataset.tip}\nPaused when you went Home: click to play on`
+    : tab.dataset.tip;
 }
 
 /** What the projector places: every drawn native view, with YouTube's page element in `pageAt`'s tab (first, so it

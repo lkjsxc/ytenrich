@@ -25,6 +25,7 @@ function setup() {
       root = L.removeView(root, view) ?? root;
     },
     focus: vi.fn(),
+    show: (view) => void (root = L.activate(root, view)),
     search,
     maximize: (p) => void (root = T.setMax(root, p.max ? undefined : p.id)),
     restore: () => Boolean(T.maximized(root)) && ((root = T.setMax(root, undefined)), true),
@@ -135,6 +136,7 @@ it('goes to the tile on a side with Alt+Shift+H/J/K/L, and moves the tab there w
     newTab: vi.fn(),
     close: vi.fn(),
     focus: vi.fn(),
+    show: (view) => void (root = L.activate(root, view)),
     search: vi.fn(),
     maximize: vi.fn(),
     restore: () => false,

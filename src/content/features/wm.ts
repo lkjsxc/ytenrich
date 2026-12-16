@@ -106,6 +106,7 @@ export const wm: Feature = {
     d.add(rt.settings.subscribe(update));
     d.add(rt.page.subscribe(update));
     d.add(rt.playback.kept.subscribe(update));
+    d.add(rt.playback.held.subscribe(update)); // the Player tab's mark
     d.add(
       rt.scanner.onTick(() => {
         placeSoon(); // the masthead and player container can render after navigation completion

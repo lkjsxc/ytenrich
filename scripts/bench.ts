@@ -6,7 +6,7 @@
 // - results: a search results page scrolled by the wheel (40 × 300px, 120 ms apart; ytenrich's search tab or
 //   YouTube's own list), every frame's interval from requestAnimationFrame meanwhile, and the results YouTube had
 //   loaded by the end (ytenrich's denser list reaches further down in the same distance);
-// - back: watch → the logo (Home) → Back to the video: how long its picture stood still, sampled every 100 ms.
+// - back: watch → the logo (Home) → 3 s → Back: how long the picture stood still from Back, sampled every 100 ms.
 // Prints the medians (raw runs to out.json). Headless Chromium here: compare the columns, not with a desktop.
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -142,10 +142,10 @@ async function run(mode: Run['mode']): Promise<Run> {
         timeout: 90_000,
       })
       .catch(() => undefined);
+    await page.locator('a#logo, ytenrich-topbar .logo').first().click();
+    await page.waitForURL((u) => u.pathname === '/', { timeout: 30_000 });
+    await page.waitForTimeout(3000);
     r.stillMs = await stillDuring(page, async () => {
-      await page.locator('a#logo, ytenrich-topbar .logo').first().click();
-      await page.waitForURL((u) => u.pathname === '/', { timeout: 30_000 });
-      await page.waitForTimeout(3000);
       await page.goBack();
       await page.waitForURL((u) => u.pathname === '/watch', { timeout: 30_000 });
     });
@@ -187,7 +187,7 @@ console.log(
     [
       row('watch: first playing (ms)', (r) => r.startMs),
       row('watch: JS heap after 20 s (MB)', (r) => r.heapMb),
-      row('Home and Back: picture stood still (ms)', (r) => r.stillMs),
+      row('Back from Home: picture stood still (ms)', (r) => r.stillMs),
       row('results scroll: frame p50 (ms)', (r) => r.frames?.p50),
       row('results scroll: frame p95 (ms)', (r) => r.frames?.p95),
       row('results scroll: frames over 50 ms', (r) => r.frames?.over50),

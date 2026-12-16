@@ -78,7 +78,8 @@ export function routeLayout(root: L.LayoutNode, route: Route, playing = false): 
   const tab = routeTab(route, root);
   if (!tab) return root;
   const at = L.paneOfView(root, tab);
-  // While a video plays Home never covers it, as Search does not: from the player's pane it moves beside the player.
+  // While a video plays on under Home (Pause on Home off) Home never covers it, as Search does not: from the player's
+  // pane it moves beside the player.
   const side =
     playing && tab.split('~')[0] === HOME && at?.tabs.includes('player') && besidePlayer(root);
   if (side) return L.moveView(root, tab, side.id, 'center', 0);

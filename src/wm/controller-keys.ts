@@ -27,6 +27,8 @@ export type KeyDeps = {
   open(pane: L.PaneNode, kind: string): void;
   close(view: L.ViewId): void;
   focus(view: L.ViewId): void;
+  /** A route tab brought forward goes to its address, as a click on it does (`route-nav.ts` go). */
+  go(view: L.ViewId): void;
   reset(): void;
   /** On youtube.com: what the search panel offers as you type (and so it searches YouTube). */
   suggest?(changed: () => void): SuggestSource;
@@ -44,6 +46,7 @@ export type ControllerKeys = WmKeys & {
 };
 
 export function createControllerKeys(d: KeyDeps): ControllerKeys {
+  const show = (tab: L.ViewId): void => (d.set(T.show(d.root(), tab)), d.go(tab));
   const choices = (): Choice[] => {
     const open = new Set(L.views(d.root()).map(kindOf));
     const choice = (v: ViewDef): Choice => ({
@@ -79,10 +82,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
             x.tabs.map((tab) => ({ tab, title: d.title(tab), elsewhere: x.id !== p.id })),
           ),
         choices,
-        show: (tab) => {
-          d.set(T.show(d.root(), tab));
-          d.focus(tab);
-        },
+        show: (tab) => (show(tab), d.focus(tab)),
         open: (kind) => d.open(p, kind),
         ...(d.suggest && {
           search: (text: string, channel?: string) =>
@@ -108,6 +108,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       d.close(view);
     },
     focus: d.focus,
+    show,
     search,
     maximize: (p) => tile(p).toggleMax(),
     restore: () => (T.maximized(d.root()) ? (d.set(T.setMax(d.root(), undefined)), true) : false),
@@ -137,10 +138,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     d.focus(open);
   }
   const offHistory = mountTabHistory(() => keys.current()?.active);
-  const offNumbers = mountTabNumbers(keys.current, (tab) => {
-    d.set(T.show(d.root(), tab));
-    d.focus(tab);
-  });
+  const offNumbers = mountTabNumbers(keys.current, (tab) => (show(tab), d.focus(tab)));
   return {
     ...keys,
     dispose() {

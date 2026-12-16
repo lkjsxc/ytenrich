@@ -16,6 +16,8 @@ import { SITE } from './site.ts';
 
 export type Playback = {
   readonly kept: Signal<string | undefined>;
+  /** The kept video was paused by going Home (owner, Post 292855); its watch page plays it on from there. */
+  readonly held: Signal<boolean>;
   /** Whether the current layout has room for Page beside Player, without moving any divider. */
   allow(value: boolean, hasPlayer?: boolean): void;
   close(): void;
@@ -29,6 +31,7 @@ export function createPlayback(
   ticks: (fn: () => void) => () => void,
 ): Playback {
   const kept = createSignal<string | undefined>(undefined);
+  const held = createSignal(false);
   let room = false;
   let present = false;
   let media: HTMLVideoElement | null = null; // bound: the one retained media element
@@ -43,7 +46,33 @@ export function createPlayback(
       'ytenrich-session-ready',
       enabled() && room && page.get().kind === 'watch' && !closed,
     );
+  let pausing = false; // held, and the pause waits for the navigation to settle
+  const unhold = (): void => {
+    media?.removeEventListener('play', unhold);
+    pausing = false;
+    held.set(false);
+  };
+  /** Home pauses the kept video (owner, Post 292855: Home stops the player and shows Home). Only a video that was
+   * playing is held, so the way back resumes only what Home paused; a play of its own (the user's) lets it go. It is
+   * held at once, so Home's layout knows, and paused once the navigation settled: paused during the guide's cached
+   * Home navigation, YouTube played it again and then reloaded it, losing the session (measured 2026-12-16). */
+  const hold = (): void => {
+    if (!media || media.paused || media.ended || !settings.get().pauseOnHome) return;
+    pausing = true;
+    held.set(true);
+  };
+  const pause = (): void => {
+    if (!pausing) return;
+    if (!media || !kept.get() || page.get().kind !== 'home') {
+      unhold(); // Home was left before it settled: the video plays on
+      return;
+    }
+    pausing = false;
+    media.pause();
+    media.addEventListener('play', unhold);
+  };
   const clear = (): void => {
+    unhold();
     media = null;
     settled = false;
     kept.set(undefined);
@@ -53,6 +82,16 @@ export function createPlayback(
     stopSessionPlayer();
     clear();
     ready();
+  };
+  const keep = (kind: string): void => {
+    if (kind === 'watch' || kept.get() || !enabled() || !room || document.fullscreenElement) return;
+    const id = watchIdentity();
+    const current = sessionMedia();
+    if (!id || id === closed || !current?.currentSrc || current.ended) return;
+    media = current;
+    settled = false;
+    kept.set(id);
+    if (miniMedia() !== current) minimizeForNavigation();
   };
   let release: (() => void) | undefined;
   const offKept = kept.subscribe((id) => {
@@ -72,6 +111,7 @@ export function createPlayback(
       frame = 0;
       settled = true;
       confirm();
+      pause();
     });
   };
   const offNav =
@@ -82,29 +122,24 @@ export function createPlayback(
             cancelAnimationFrame(frame);
             frame = 0;
           }
-          // The Shorts player takes the screen: the video stops there. Home is a page like any other (owner, Post 181197:
-          // Home sits beside the player's tiles), so the video plays on beside it.
+          // The Shorts player takes the screen: the video stops there. Home pauses it in its Player tile; other pages
+          // open beside it and it plays on (owner, Post 181197).
           if (kind === 'shorts') {
             if (kept.get()) close();
             return;
           }
-          if (kind === 'watch' || kept.get() || !enabled() || !room || document.fullscreenElement)
-            return;
-          const id = watchIdentity();
-          const current = sessionMedia();
-          if (!id || id === closed || !current?.currentSrc || current.ended) return;
-          media = current;
-          settled = false;
-          kept.set(id);
-          if (miniMedia() !== current) minimizeForNavigation();
+          keep(kind);
+          if (kind === 'home') hold();
         })
       : () => {};
   const offPage = page.subscribe((next) => {
     if (next.kind === 'watch') {
-      if (kept.get() === next.videoId && media === sessionMedia() && !media?.ended)
-        continuedNav = next.nav;
+      const same = kept.get() === next.videoId && media === sessionMedia() && !media?.ended;
+      if (same) continuedNav = next.nav;
+      const resume = same && held.get() ? media : null; // back from Home: on from where it paused
       closed = undefined;
       clear();
+      void resume?.play().catch(() => undefined); // refused (no user gesture): YouTube's own play button stays
     } else if (next.kind === 'shorts' && kept.get()) close();
     ready();
   });
@@ -116,6 +151,7 @@ export function createPlayback(
   document.addEventListener(NAV_EVENT, finish);
   return {
     kept,
+    held,
     allow(value, hasPlayer = true) {
       room = value;
       present = hasPlayer;
@@ -128,6 +164,7 @@ export function createPlayback(
     close,
     continued: (nav) => continuedNav === nav,
     dispose() {
+      unhold();
       offNav();
       offPage();
       offSettings();

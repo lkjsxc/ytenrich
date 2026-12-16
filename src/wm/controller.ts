@@ -18,7 +18,7 @@ import { presetOf } from './presets.ts';
 import type { Projector } from './projector.ts';
 import { type Rendered, renderLayout, retitleTab } from './render.ts';
 import { startResize } from './resize.ts';
-import { createRouteNav, slotEntries } from './route-nav.ts';
+import { createRouteNav, markPlayer, slotEntries } from './route-nav.ts';
 import { tabQuery } from './routes.ts';
 import type { Space } from './spaces.ts';
 import { revealActive } from './strip.ts';
@@ -118,17 +118,14 @@ export function createWmController(
     },
     close: (view) => set(L.removeView(root, view)),
     focus: (view) => own.focus(view),
+    go: (view) => nav?.go(view),
     reset: () => set(routed(preset())),
     ...(SITE === 'youtube' && {
       suggest: (changed: () => void) => createSuggestSource(rt, changed),
     }),
   });
 
-  /** A video playing behind another tab of its pane says so on the Player tab. */
-  const playing = (): void => {
-    const on = Boolean(rt.playback.kept.get()) && L.behind(root, 'player');
-    rendered?.el.querySelector('.tab[data-view="player"]')?.classList.toggle('playing', on);
-  };
+  const playing = (): void => markPlayer(rendered?.el, root, rt.playback);
 
   function render(): void {
     if (disposed) return;

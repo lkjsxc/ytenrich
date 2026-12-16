@@ -6,6 +6,7 @@ export type Collect = 'more' | 'page' | 'shown';
 export const DEFAULT_SETTINGS = {
   wmEnabled: true,
   sessionPlayback: true, // youtube.com keeps the current video while its page tile changes
+  pauseOnHome: true, // going Home pauses the kept video; its Player tab plays it on (owner, Post 292855)
   endedRecommendations: true,
   ownSearch: true, // youtube.com: ytenrich's top bar and search panel instead of YouTube's masthead and search box
   searchForYou: true, // search results in your order and Recommended's cards; off = YouTube's page as is
