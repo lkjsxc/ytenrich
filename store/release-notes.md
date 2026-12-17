@@ -1,6 +1,14 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.34
+
+- The speaker in the top bar is now one volume from 0 to 1200%, and it opens at YouTube's own volume instead of starting at 100%. Up to 100% it sets YouTube's volume (kept for the next video and page); past it the sound is boosted. The arrow keys step 5% up to 100%, then 25%.
+- Search's list draws every row at full width again: open tabs no longer squeeze into a narrow column with cut-off names, and descriptions stay inside the panel.
+- The notifications bell in the top bar is the same size as the other icons.
+- Tabs always show their titles: narrow tiles no longer turn them into single letters.
+- Home always comes forward in the Player's tile, even if an earlier version had moved it beside the player.
+
 ## 0.2.33
 
 - Going Home now pauses the video and shows Home in its place, from the YouTube logo, Home in the guide or the Home tab. The Player tab beside Home is marked ❚❚; it, or Back, plays the video on from exactly where it paused, without loading it again. Settings → Layout: Pause on Home turns this off.
