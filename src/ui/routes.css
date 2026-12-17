@@ -3,9 +3,8 @@
 .body.native.empty[data-view="player"]::after { content: "Nothing playing. Pick a video from Home, a search or a list."; }
 .body.native.empty[data-view="page"]::after { content: "YouTube pages you open from the guide or a link show here: channels, feeds, playlists."; }
 .tab.playing > span::before { content: "\25B6\FE0E  "; color: var(--accent); font-size: 10px; }
-/* Paused by Home (route-nav.ts markPlayer): two bars, drawn so no font can lack them; the rail's mark too. */
-.tab.held > span::before, .tab.held > .tmark::before { content: ""; display: inline-block; width: 7px; height: 9px; background: linear-gradient(90deg, var(--accent) 0 2.5px, transparent 2.5px 4.5px, var(--accent) 4.5px); }
+/* Paused by Home (route-nav.ts markPlayer): two bars, drawn so no font can lack them. */
+.tab.held > span::before { content: ""; display: inline-block; width: 7px; height: 9px; background: linear-gradient(90deg, var(--accent) 0 2.5px, transparent 2.5px 4.5px, var(--accent) 4.5px); }
 .tab.held > span::before { margin-right: 6px; }
-.tab.held > .tmark { font-size: 0 !important; }
 .body.native.empty:is([data-view="details"], [data-view="chapters"])::after { content: "The video you play shows its title, channel and description here."; }
 .body.native.empty:is([data-view="comments"], [data-view="chat"])::after { content: "Comments and chat of the video you play show here."; }

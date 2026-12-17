@@ -15,8 +15,8 @@ export async function checkSearchStart(page: Page, panes: number): Promise<void>
     .waitForFunction(
       () => {
         const sh = document.querySelector('ytenrich-root')?.shadowRoot;
-        const kinds = [...(sh?.querySelectorAll('.tsearch .titem') ?? [])].map(
-          (r) => r.className.split(' ')[1],
+        const kinds = [...(sh?.querySelectorAll('.tsearch .titem') ?? [])].map((r) =>
+          r.getAttribute('data-kind'),
         );
         const focused = sh?.activeElement?.closest('.tsearch') !== null;
         const panel = sh?.querySelector('.tsearch')?.getBoundingClientRect();

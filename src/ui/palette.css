@@ -7,13 +7,13 @@
 .titem { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; padding: 5px 8px; border: 0; border-radius: 4px; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .titem > .clip { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .titem > .muted { flex: 1 1 0; min-width: 0; font-size: 12px; }
-.titem.tab > .clip:not(.muted) { font-weight: 600; }
+.titem[data-kind="tab"] > .clip:not(.muted) { font-weight: 600; }
 .titem > .clip:not(.muted) { flex: 0 1 auto; }
 .tkind { flex: none; width: 14px; height: 14px; background: var(--muted); -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; --glyph: none; }
-.titem:is(.search, .youtube) > .tkind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='5'/%3E%3Cpath d='M10.6 10.6 15 15'/%3E%3C/svg%3E"); }
-.titem.recent > .tkind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 4.6V8l2.4 1.6'/%3E%3C/svg%3E"); }
-.titem.channel > .tkind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='5.6' r='2.9'/%3E%3Cpath d='M2.6 14.6c.8-2.9 2.8-4.3 5.4-4.3s4.6 1.4 5.4 4.3'/%3E%3C/svg%3E"); }
-.titem:is(.tab, .view) > .tkind { background: none; }
+.titem:is([data-kind="search"], [data-kind="youtube"]) > .tkind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='6.8' cy='6.8' r='5'/%3E%3Cpath d='M10.6 10.6 15 15'/%3E%3C/svg%3E"); }
+.titem[data-kind="recent"] > .tkind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 4.6V8l2.4 1.6'/%3E%3C/svg%3E"); }
+.titem[data-kind="channel"] > .tkind { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='5.6' r='2.9'/%3E%3Cpath d='M2.6 14.6c.8-2.9 2.8-4.3 5.4-4.3s4.6 1.4 5.4 4.3'/%3E%3C/svg%3E"); }
+.titem:is([data-kind="tab"], [data-kind="view"]) > .tkind { background: none; }
 .tforget { flex: none; width: 22px; height: 22px; margin: -3px -4px -3px auto; padding: 0; border-radius: 50%; color: var(--muted); font-size: 15px; line-height: 22px; opacity: 0; }
 .titem.on > .tforget, .tforget:focus-visible { opacity: 1; }
 .tforget:hover { background: var(--bg); color: var(--fg); }

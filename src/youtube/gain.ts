@@ -20,6 +20,7 @@ import {
   nextLoudness,
 } from '../shared/volume.ts';
 import { armWake, disarmWake } from './gain-wake.ts';
+import './player-volume.ts';
 
 const MEDIA = '#movie_player video';
 type YouTubePlayer = { getVolume(): number; isMuted(): boolean };

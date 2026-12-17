@@ -62,7 +62,9 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, right = false)
             h(
               'div',
               {
-                class: `titem ${hit.kind}${i === at ? ' on' : ''}${i && group(i) ? ' first' : ''}`,
+                // The kind is data, not a class: `.tab` and `.view` are the tile bar's tabs and the views (ui.css).
+                class: `titem${i === at ? ' on' : ''}${i && group(i) ? ' first' : ''}`,
+                'data-kind': hit.kind,
                 role: 'option',
                 'aria-selected': i === at,
                 onpointerdown: keep,

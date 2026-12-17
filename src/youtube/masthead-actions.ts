@@ -39,6 +39,14 @@ export const badgeOf = (el: Element): string =>
     .map((b) => b.textContent?.trim() ?? '')
     .find((t) => /^\d+\+?$/.test(t)) ?? '';
 
+/** A copy of YouTube's icon, sized by the bar: YouTube's newer icons carry an inline `width: 100%; height: 100%`,
+ * which drew the bell across the whole 32px button, larger than every other icon in the bar (owner Post 305760). */
+const sized = (svg: SVGElement | null | undefined): SVGElement | null => {
+  const art = svg?.cloneNode(true) as SVGElement | undefined;
+  art?.removeAttribute('style');
+  return art ?? null;
+};
+
 const read = (el: Element, i: number): MastheadAction | null => {
   if ((el as HTMLElement).hidden || getComputedStyle(el).display === 'none') return null;
   const target = el.querySelector<HTMLElement>('button, a[href]');
@@ -65,7 +73,7 @@ const read = (el: Element, i: number): MastheadAction | null => {
     avatar,
     account: img !== null,
     href,
-    icon: () => (svg?.cloneNode(true) as SVGElement | undefined) ?? null,
+    icon: () => sized(svg),
     press(anchor) {
       const html = document.documentElement;
       html.style.setProperty('--ytenrich-pop-top', `${Math.round(anchor.bottom + 4)}px`);

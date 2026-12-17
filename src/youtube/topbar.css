@@ -13,6 +13,8 @@ ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline: 2px s
 html[dark] ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline-color: #3ea6ff; }
 ytenrich-topbar .guide svg { width: 20px; height: 20px; }
 ytenrich-topbar .act svg { width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
+/* YouTube's own icons (the bell, ⋮) are drawn edge to edge of their 24px box: at 20px they match the bar's own. */
+ytenrich-topbar .end .act > svg:not(.face) { width: 20px; height: 20px; }
 ytenrich-topbar .act.wide { padding: 0 12px 0 8px; background: rgba(128, 128, 128, 0.12); }
 ytenrich-topbar .act.wide:hover { background: rgba(128, 128, 128, 0.24); }
 ytenrich-topbar .act.avatar img { width: 26px; height: 26px; border-radius: 50%; }

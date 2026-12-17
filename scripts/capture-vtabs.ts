@@ -1,8 +1,8 @@
 // Vertical tabs and the Keys tab, live: node scripts/capture-vtabs.ts <out-dir> [dark]. Signed out, 1440×900: the main
 // tile's … menu (each item's key at its right) turns on Vertical tabs; a search and a video join the column; a press
-// in another tile greys the column's mark; a tab dragged up the column moves there; narrowed under 520px the column
-// becomes a rail of marks; the menu's Keys opens the key list; a double-click on a bar's empty space, in a row of tabs
-// and below the rail's, opens a New tab there.
+// in another tile greys the column's mark; a tab dragged up the column moves there; narrowed, the column narrows with
+// its titles kept; the menu's Keys opens the key list; a double-click on a bar's empty space, in a row of tabs and
+// below the column's, opens a New tab there.
 import { mkdirSync } from 'node:fs';
 import { launch, searchFor, tabs } from './smoke-lib.ts';
 
@@ -68,10 +68,10 @@ try {
   await column.locator('.strip > .tab').first().click();
   for (let i = 0; i < 6; i++) await page.keyboard.press('Alt+Shift+Minus');
   await page.waitForTimeout(800);
-  facts.rail = await column
+  facts.narrow = await column
     .locator('.strip')
     .evaluate((s) => Math.round(s.getBoundingClientRect().width));
-  await shot('rail');
+  await shot('narrow');
   await menu(other, 'Keys');
   facts.keys = await root.locator('.keys .krow').count();
   await shot('keys');

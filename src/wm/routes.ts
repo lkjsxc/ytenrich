@@ -72,19 +72,17 @@ function besidePlayer(root: L.LayoutNode): L.PaneNode | undefined {
 }
 
 /** Brings the route's tab forward in its pane, adding it first when the layout lacks it: to the main pane, or beside
- * the player while a video plays (`playing`), where Home also moves from the player's pane. Home goes to the front
- * of its strip, the rest to the end. Returns `root` itself when nothing changes. */
+ * the player while a video plays (`playing`). Home lives in the Player's pane (owner Post 305760): kept elsewhere, it
+ * moves there. Home goes to the front of its strip, the rest to the end. Returns `root` itself when nothing changes. */
 export function routeLayout(root: L.LayoutNode, route: Route, playing = false): L.LayoutNode {
   const tab = routeTab(route, root);
   if (!tab) return root;
   const at = L.paneOfView(root, tab);
-  // While a video plays on under Home (Pause on Home off) Home never covers it, as Search does not: from the player's
-  // pane it moves beside the player.
-  const side =
-    playing && tab.split('~')[0] === HOME && at?.tabs.includes('player') && besidePlayer(root);
-  if (side) return L.moveView(root, tab, side.id, 'center', 0);
+  const home = tab.split('~')[0] === HOME;
+  const player = home ? L.paneOfView(root, 'player') : undefined;
+  if (at && player && at.id !== player.id) return L.moveView(root, tab, player.id, 'center', 0);
   if (at) return at.active === tab ? root : L.activate(root, tab);
-  const main = (playing && (isRoute(tab) || tab === HOME) && besidePlayer(root)) || mainPane(root);
+  const main = (playing && isRoute(tab) && besidePlayer(root)) || mainPane(root);
   const added = L.addView(root, main.id, tab, 'center');
-  return tab === HOME ? L.moveView(added, tab, main.id, 'center', 0) : added;
+  return home ? L.moveView(added, tab, main.id, 'center', 0) : added;
 }

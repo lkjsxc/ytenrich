@@ -35,8 +35,8 @@ export function createRouteNav(rt: Pick<Runtime, 'page' | 'playback' | 'settings
   return {
     route,
     layout(root) {
-      // With Pause on Home, Home takes its own place over a kept video (paused by Home or before), and what follows
-      // a video Home paused joins it there; else they open beside the playing video.
+      // Home comes forward in the Player's tile (routes.ts). With Pause on Home what follows a video Home paused joins
+      // it there; searches and pages open beside a playing video.
       const r = route();
       const home = r.kind === 'home' && rt.settings.get().pauseOnHome;
       const playing = Boolean(rt.playback.kept.get()) && !rt.playback.held.get() && !home;

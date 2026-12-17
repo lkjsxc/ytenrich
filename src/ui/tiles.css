@@ -19,39 +19,19 @@
    others it is the separator's grey, as i3 greys an unfocused window's title. */
 .pane:not(.cur) > .bar .tab.active { box-shadow: inset 0 -2px var(--sep); }
 .split.row > .cell.folded > .pane:not(.cur) .tab.active { box-shadow: inset -2px 0 var(--sep); }
-/* Vertical tabs (a tile's … menu, saved with the layout), as lava89's: the bar stands at the tile's left as a 168px
-   column, its head on the first line and one tab a line under them, the title cut by an ellipsis, × on hover or
-   focus, the tab in front marked by an edge at its left (grey in a tile that is not the current one). A tile under
-   520px narrows the column to a 44px rail where each tab is its mark (render.ts) and its title the tooltip. */
-.tmark { display: none; }
-/* Marks (strip.ts `fit`, as lava89's): a narrow tile whose titles would be cramped shows each tab as its mark (▶ for
-   the Player, else the title's first letter), the title in its tooltip. Only the tab in front keeps its × and a wash
-   behind it, so the marks keep one width and never move under the pointer. */
-.pane.marks:not(.vtabs) .strip > .tab { width: auto; min-width: 0; padding: 0; border-radius: 4px 4px 0 0; }
-.pane.marks:not(.vtabs) .strip > .tab > span { display: none; }
-.pane.marks:not(.vtabs) .tmark { display: grid; place-items: center; width: 32px; height: 100%; font-style: normal; font-weight: 600; }
-.pane.marks:not(.vtabs) .tab[data-view="player"] > .tmark { font-size: 10px; }
-.pane.marks:not(.vtabs) .tab.playing > .tmark { color: var(--accent); }
-.pane.marks:not(.vtabs) .tab:not(.active) > .x:not(.arming) { display: none; }
-.pane.marks:not(.vtabs) .tab.active { padding-right: 2px; background: var(--hover); }
-.pane.marks:not(.vtabs) .tab.active > .tmark { width: 26px; }
+/* Vertical tabs (a tile's … menu, saved with the layout), as lava89's: the bar stands at the tile's left as a column,
+   its head on the first line and one tab a line under them, the title cut by an ellipsis, × on hover or focus, the tab
+   in front marked by an edge at its left (grey in a tile that is not the current one). The column is 168px, narrower
+   in a narrow tile (a third of it, at least 96px); tabs always show their titles, never a letter or mark in their
+   place (owner Post 305760: the short display was not needed after all). */
 .pane.vtabs { flex-direction: row; container: tile / inline-size; }
-.pane.vtabs > .bar { flex: 0 0 168px; flex-direction: column; align-items: stretch; box-sizing: border-box; width: 168px; padding: 3px 0; border-bottom: 0; border-right: 1px solid var(--line); }
+.pane.vtabs > .bar { flex: 0 0 clamp(96px, 33cqi, 168px); flex-direction: column; align-items: stretch; box-sizing: border-box; width: clamp(96px, 33cqi, 168px); padding: 3px 0; border-bottom: 0; border-right: 1px solid var(--line); }
 .pane.vtabs > .bar > .head { padding: 0 4px 4px; }
 .pane.vtabs .strip { flex-direction: column; align-items: stretch; padding: 0 4px; overflow: hidden auto; mask-image: none; }
 .pane.vtabs .strip > .tab { flex: 0 0 28px; min-width: 0; width: auto; }
 .pane.vtabs .strip > .tab.active { box-shadow: inset 2px 0 var(--accent); }
 .pane.vtabs:not(.cur) .strip > .tab.active { box-shadow: inset 2px 0 var(--sep); }
 @media (hover: hover) { .pane.vtabs .tab:not(:hover, :focus-within) > .x:not(.arming) { visibility: hidden; } }
-@container tile (width < 520px) {
-  .pane.vtabs > .bar { flex-basis: 44px; width: 44px; }
-  .pane.vtabs > .bar > .head { flex-direction: column; padding: 0 0 4px; }
-  .pane.vtabs .strip > .tab { flex-basis: 30px; justify-content: center; padding: 0; }
-  .pane.vtabs .strip > .tab > :is(span, .x) { display: none; }
-  .pane.vtabs .tmark { display: block; font-style: normal; font-weight: 500; }
-  .pane.vtabs .tab[data-view="player"] > .tmark { font-size: 10px; }
-  .pane.vtabs .tab.playing > .tmark { color: var(--accent); }
-}
 /* A tile's scrollbar, as lava89's: 14px to catch with a mouse, drawn as a slim thumb that widens under the pointer. */
 @supports selector(::-webkit-scrollbar) {
   @media (pointer: fine) {

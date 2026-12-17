@@ -55,3 +55,59 @@ export function nextLoudness(
   const alpha = blocks < 12 ? 0.25 : 0.04;
   return { est: est + alpha * (db - est), blocks: blocks + 1 };
 }
+
+// The top bar's speaker is one volume from 0 to 1200% (owner Post 305760: a control that started at 100% made no
+// sense): up to 100% it is YouTube's own volume, set through the player (`youtube/player-volume.ts`); past it YouTube's
+// is at 100% and the rest is the boost. Its slider gives the first half to 0–100% and the second to 100–1200%.
+
+/** On <html>, written by the MAIN world: YouTube's own volume, 0–100, with ` muted` while the player is muted. */
+export const VOLUME_ATTR = 'ytenrich-volume';
+/** On <html>, written by the content script with the event of the same name: YouTube's volume to set, 0–100. */
+export const VOLUME_SET = 'ytenrich-volume-set';
+export const SLIDER_MAX = 200;
+
+export type PlayerVolume = { readonly volume: number; readonly muted: boolean };
+/** The attribute's text; absent or unreadable is YouTube's default, 100. */
+export function readVolume(attr: string | null): PlayerVolume {
+  const m = /^(\d{1,3})( muted)?$/.exec(attr ?? '');
+  return m
+    ? { volume: Math.min(100, Number(m[1])), muted: Boolean(m[2]) }
+    : { volume: 100, muted: false };
+}
+export const writeVolume = (v: PlayerVolume): string =>
+  `${Math.round(Math.min(100, Math.max(0, v.volume)))}${v.muted ? ' muted' : ''}`;
+
+/** What is heard, in percent of YouTube's full volume: its slider times the boost (0 while muted). */
+export const heard = (v: PlayerVolume, boost: number): number =>
+  v.muted ? 0 : Math.round((v.volume * clampBoost(boost)) / 100);
+
+/** A percent as YouTube's volume and the boost: up to 100% the first, past it YouTube's at 100% and the boost. */
+export const splitVolume = (percent: number): { player: number; boost: number } =>
+  percent > BOOST_MIN
+    ? { player: 100, boost: clampBoost(percent) }
+    : { player: Math.max(0, Math.round(percent)), boost: BOOST_MIN };
+
+/** The slider's position (0–200) as a percent: linear to 100, then even steps of loudness ratio to 1200. */
+export const fromSlider = (pos: number): number =>
+  pos <= 100
+    ? Math.max(0, Math.round(pos))
+    : clampBoost(BOOST_MIN * (BOOST_MAX / BOOST_MIN) ** ((Math.min(SLIDER_MAX, pos) - 100) / 100));
+export const toSlider = (percent: number): number =>
+  percent <= BOOST_MIN
+    ? Math.max(0, percent)
+    : 100 +
+      (100 * Math.log(Math.min(BOOST_MAX, percent) / BOOST_MIN)) / Math.log(BOOST_MAX / BOOST_MIN);
+/** A key's step from `percent` (`dir` ±1): 5% up to 100%, 25% past it, within 0–1200. */
+export const stepVolume = (percent: number, dir: number): number =>
+  dir > 0
+    ? Math.min(BOOST_MAX, percent < 100 ? Math.min(100, percent + 5) : percent + 25)
+    : percent > 100
+      ? percent - 25
+      : Math.max(0, percent - 5);
+/** The keys that step the volume (the slider's own step would stall where the boost's steps begin). */
+export const volumeKeyDir = (key: string): number =>
+  /^(ArrowUp|ArrowRight|PageUp)$/.test(key)
+    ? 1
+    : /^(ArrowDown|ArrowLeft|PageDown)$/.test(key)
+      ? -1
+      : 0;

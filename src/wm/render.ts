@@ -53,11 +53,6 @@ function undoButton(p: PaneNode, ctx: RenderCtx, dir: Dir | undefined): HTMLElem
   );
 }
 
-/** The one glyph a tab shows in the rail a narrow tile's column of tabs becomes (tiles.css): ▶ for the Player, else
- * its title's first letter. Its title stays its tooltip. */
-const markOf = (view: ViewId, title: string): string =>
-  view === 'player' ? '\u25B6\uFE0E' : (Array.from(title.trim())[0] ?? '').toUpperCase();
-
 function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTMLElement {
   const tab = (view: ViewId): HTMLElement => {
     const close = closeButton(ctx.closeClicks, () => ctx.onClose(view));
@@ -68,7 +63,6 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTML
         'data-view': view,
         title: tabTip(p, view, ctx.title(view)),
       },
-      h('i', { class: 'tmark', 'aria-hidden': 'true' }, markOf(view, ctx.title(view))),
       h('span', null, ctx.title(view)),
       close,
     );
@@ -153,7 +147,5 @@ export function retitleTab(
 ): void {
   const span = el?.querySelector(`.tab[data-view="${tab}"] > span`);
   if (span) span.textContent = title;
-  const mark = span?.previousElementSibling;
-  if (mark?.classList.contains('tmark')) mark.textContent = markOf(tab, title);
   span?.parentElement?.setAttribute('title', tabTip(root, tab, title));
 }

@@ -53,7 +53,7 @@ try {
     await shot(`typed-${width}`);
     const listed = await rows();
     const row = page
-      .locator('ytenrich-root .tsearch .titem.channel', { hasText: 'Go to channel' })
+      .locator('ytenrich-root .tsearch .titem[data-kind=channel]', { hasText: 'Go to channel' })
       .first();
     const before = await playing();
     await page.evaluate(() => ((window as unknown as { mark: number }).mark = 1));

@@ -18,7 +18,7 @@ import { placeInMasthead } from '../../youtube/masthead.ts';
 import { SITE } from '../../youtube/site.ts';
 import { isFullscreen, liveSlots } from '../../youtube/slots.ts';
 import type { Feature } from '../features.ts';
-import { writeAuto, writeGain } from './volume.ts';
+import { writeAuto, writeGain, writePlayerVolume } from './volume.ts';
 
 export const wm: Feature = {
   id: 'wm',
@@ -51,6 +51,7 @@ export const wm: Feature = {
     const loud =
       SITE === 'youtube'
         ? createVolumeButton(
+            writePlayerVolume,
             writeGain,
             (p) => void patchSettings({ volumeBoost: p }),
             writeAuto,

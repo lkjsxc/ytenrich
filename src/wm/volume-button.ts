@@ -1,16 +1,25 @@
-// The volume in ytenrich's top bar (`topbar.ts`), left of YouTube's controls: a speaker that reads the boost while
-// there is one ("400%"), and opens a panel with Even out loudness (on by default: quiet videos raised toward the
-// rest), the sound now, and a 100–1200% boost slider with quick picks. They are Settings → Playback: Even out
-// loudness and Volume boost; the audio itself is `youtube/gain.ts`.
+// The volume in ytenrich's top bar (`topbar.ts`), left of YouTube's controls: a speaker that reads the volume while it
+// is past 100% ("400%"), and opens a panel with Even out loudness (on by default: quiet videos raised toward the
+// rest), the sound now, and one volume from 0 to 1200% with quick picks (owner Post 305760: a control that started at
+// 100% made no sense). Up to 100% it is YouTube's own volume (`youtube/player-volume.ts`), where the panel opens;
+// past it YouTube's is at 100% and the rest is the boost (Settings → Playback: Volume boost; `shared/volume.ts`).
+// The audio itself is `youtube/gain.ts`.
 import { h, svg } from '../shared/h.ts';
 import {
-  BOOST_MAX,
   BOOST_MIN,
   BOOST_PRESETS,
-  BOOST_STEP,
-  clampBoost,
+  fromSlider,
   GAIN_LEVEL_ATTR,
   GAIN_STATE_ATTR,
+  heard,
+  type PlayerVolume,
+  readVolume,
+  SLIDER_MAX,
+  splitVolume,
+  stepVolume,
+  toSlider,
+  VOLUME_ATTR,
+  volumeKeyDir,
 } from '../shared/volume.ts';
 
 export type VolumeButton = {
@@ -38,20 +47,23 @@ const speaker = (): SVGElement =>
 const NOTE = {
   on: 'Loud parts are limited instead of clipping.',
   waiting: 'Starts at your next click or key: the browser holds page audio until then.',
-  off: 'On top of YouTube’s own volume.',
+  off: 'Up to 100% is YouTube’s own volume; past it ytenrich makes it louder, up to 1200%.',
 };
 const AUTO_HINT =
   'Quiet videos are raised toward the loudness of the rest, slowly and at most 4×. Loud videos stay as YouTube sends them.';
 
-/** `preview` while the slider moves (heard at once), `save` when it is let go or a pick is pressed; `saveAuto` (and
- * `previewAuto`, at once) from the Even out loudness switch. */
+/** `player` sets YouTube's own volume (0–100); `preview` the boost while the slider moves (heard at once), `save` it
+ * when the slider is let go or a pick is pressed; `saveAuto` (and `previewAuto`, at once) from Even out loudness. */
 export function createVolumeButton(
+  player: (percent: number) => void,
   preview: (percent: number) => void,
   save: (percent: number) => void,
   previewAuto: (on: boolean) => void,
   saveAuto: (on: boolean) => void,
 ): VolumeButton {
-  let value = BOOST_MIN;
+  const html = document.documentElement;
+  let boost = BOOST_MIN; // the saved boost (or the one being dragged)
+  let yt: PlayerVolume = readVolume(html.getAttribute(VOLUME_ATTR));
   const now = h('span', { class: 'now' });
   const auto = h('input', {
     type: 'checkbox',
@@ -65,24 +77,36 @@ export function createVolumeButton(
   const readout = h('b', { class: 'pct' });
   const label = h('span', { class: 'pct' });
   const note = h('p', { class: 'note' });
+  /** Sets the whole volume: YouTube's part at once, the boost heard at once and saved when `keep`. */
+  const apply = (percent: number, keep: boolean): void => {
+    const part = splitVolume(percent);
+    if (part.player !== yt.volume || yt.muted) player(part.player);
+    yt = { volume: part.player, muted: false };
+    boost = part.boost;
+    preview(boost);
+    if (keep) save(boost);
+    show();
+  };
   const range = h('input', {
     type: 'range',
-    min: BOOST_MIN,
-    max: BOOST_MAX,
-    step: BOOST_STEP,
-    'aria-label': 'Volume boost',
-    oninput: () => {
-      show(clampBoost(Number(range.value)));
-      preview(value);
+    min: 0,
+    max: SLIDER_MAX,
+    step: 0.5,
+    'aria-label': 'Volume',
+    oninput: () => apply(fromSlider(Number(range.value)), false),
+    onchange: () => save(boost),
+    // The arrows: 5% a press up to 100%, then 25% (`stepVolume`).
+    onkeydown: (e: Event) => {
+      const dir = volumeKeyDir((e as KeyboardEvent).key);
+      if (dir) e.preventDefault(), apply(stepVolume(heard(yt, boost), dir), true);
     },
-    onchange: () => save(clampBoost(Number(range.value))),
   });
   const picks = BOOST_PRESETS.map((p) =>
-    h('button', { type: 'button', onclick: () => (show(p), preview(p), save(p)) }, `${p}%`),
+    h('button', { type: 'button', onclick: () => apply(p, true) }, `${p}%`),
   );
   const panel = h(
     'div',
-    { class: 'panel', role: 'dialog', 'aria-label': 'Volume boost', hidden: true },
+    { class: 'panel', role: 'dialog', 'aria-label': 'Volume', hidden: true },
     h(
       'label',
       { class: 'auto', title: AUTO_HINT },
@@ -90,7 +114,7 @@ export function createVolumeButton(
       h('span', null, 'Even out loudness'),
       now,
     ),
-    h('div', { class: 'head' }, h('span', null, 'Volume boost'), readout),
+    h('div', { class: 'head' }, h('span', null, 'Volume'), readout),
     range,
     h('div', { class: 'picks' }, picks),
     note,
@@ -100,8 +124,8 @@ export function createVolumeButton(
     {
       type: 'button',
       class: 'act',
-      title: 'Volume boost',
-      'aria-label': 'Volume boost',
+      title: 'Volume',
+      'aria-label': 'Volume',
       'aria-expanded': 'false',
       onclick: () => toggle(panel.hidden !== false),
     },
@@ -111,22 +135,24 @@ export function createVolumeButton(
   const el = document.createElement('ytenrich-volume');
   el.append(button, panel);
 
-  const html = document.documentElement;
   const state = (): void => {
     const s = html.getAttribute(GAIN_STATE_ATTR);
     note.textContent = s === 'waiting' ? NOTE.waiting : s === 'on' ? NOTE.on : NOTE.off;
     // Only a boost the user set waits visibly; the leveller waits quietly (the sound is YouTube's own until then).
-    el.toggleAttribute('waiting', s === 'waiting' && value > BOOST_MIN);
+    el.toggleAttribute('waiting', s === 'waiting' && boost > BOOST_MIN);
     const level = html.getAttribute(GAIN_LEVEL_ATTR);
     now.textContent = level && auto.checked ? `now ${level}%` : '';
   };
-  function show(percent: number): void {
-    value = percent;
-    readout.textContent = `${percent}%`;
-    label.textContent = percent > BOOST_MIN ? `${percent}%` : '';
-    el.toggleAttribute('boosted', percent > BOOST_MIN);
-    if (Number(range.value) !== percent) range.value = String(percent);
-    for (const [i, b] of picks.entries()) b.toggleAttribute('on', BOOST_PRESETS[i] === percent);
+  function show(): void {
+    const v = heard(yt, boost);
+    readout.textContent = yt.muted ? 'Muted' : `${v}%`;
+    label.textContent = boost > BOOST_MIN && !yt.muted ? `${v}%` : '';
+    el.toggleAttribute('boosted', boost > BOOST_MIN);
+    // Not under the pointer: a drag keeps its own position (the steps past 100% would make the thumb jump).
+    if (!range.matches(':active') && Math.abs(toSlider(v) - Number(range.value)) > 0.25)
+      range.value = String(toSlider(v));
+    for (const [i, b] of picks.entries()) b.toggleAttribute('on', BOOST_PRESETS[i] === v);
+    state();
   }
   const outside = (e: Event): void => {
     if (!e.composedPath().includes(el)) toggle(false);
@@ -146,16 +172,21 @@ export function createVolumeButton(
       el.removeEventListener('keydown', onKey);
     }
   }
-  const watch = new MutationObserver(state);
-  watch.observe(html, { attributes: true, attributeFilter: [GAIN_STATE_ATTR, GAIN_LEVEL_ATTR] });
-  show(value);
-  state();
+  const watch = new MutationObserver(() => {
+    yt = readVolume(html.getAttribute(VOLUME_ATTR));
+    show();
+  });
+  watch.observe(html, {
+    attributes: true,
+    attributeFilter: [GAIN_STATE_ATTR, GAIN_LEVEL_ATTR, VOLUME_ATTR],
+  });
+  show();
   return {
     el,
     set(percent, on) {
-      show(clampBoost(percent));
+      boost = splitVolume(Math.max(BOOST_MIN, percent)).boost;
       auto.checked = on;
-      state();
+      show();
     },
     dispose() {
       toggle(false);

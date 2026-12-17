@@ -28,7 +28,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'pauseOnHome',
     'Layout: Pause on Home',
-    'Going Home (the logo, Home in the guide or the Home tab) pauses the video and shows Home in its place. The Player tab, marked ❚❚, or Back plays it on from where it paused. Off, the video plays on and Home opens beside it.',
+    'Going Home (the logo, Home in the guide or the Home tab) pauses the video and shows Home in its place. The Player tab, marked ❚❚, or Back plays it on from where it paused. Off, the video plays on behind Home, its Player tab marked ▶.',
     BOOL,
   ),
   field(
