@@ -16,6 +16,9 @@ const POOL = 2000; // newest candidates considered per query
 const SCAN = 4000; // rows read for the taste model when a channel's own rows are the pool
 const STOCK = 1500; // fresh candidates worth holding; below it, pages are asked to collect more
 const FRESH_MS = 72 * 3600_000;
+// A row is live as of the tile that last showed it. Streams end, and an ended one stays `live` until a tile shows it
+// again (then without its badge, as a video), so a live row no tile has shown for LIVE_MS is taken as over.
+const LIVE_MS = 6 * 3600_000;
 
 const RELATED = 150; // maximum live watch cards merged into the pool
 
@@ -35,16 +38,17 @@ async function rankAll(
     const hay = `${s.title} ${s.channel}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   };
+  const now = Date.now();
   const fits = (s: VideoStat): boolean =>
     (!next || (s.id !== next.id && Boolean(s.title) && Boolean(s.via))) &&
     q.kinds.includes(s.kind) &&
+    (s.kind !== 'live' || now - s.lastSeen < LIVE_MS) &&
     !s.dismissedAt &&
     (s.opened ? q.opened : !sup(s)) &&
     (!words.length || matches(s));
   let pool: VideoStat[] = []; // bound: POOL, or one channel's rows
   const sample = createTasteSample();
   let scanned = 0;
-  const now = Date.now();
   const related = new Map(
     (next?.related ?? []).slice(0, RELATED).map((item) => [item.id, item] as const),
   ); // bound: RELATED candidate cards

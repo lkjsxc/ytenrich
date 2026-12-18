@@ -1,6 +1,7 @@
-/** `mix`: a Mix tile (YouTube's endless radio list), keyed by its list id; `video` names the video it opens with. */
 export type Origin = 'youtube' | 'music';
-export type Kind = 'video' | 'short' | 'mix';
+/** `live`: a stream on air when a tile last showed it (its LIVE badge); otherwise a video, played the same way.
+ * `mix`: a Mix tile (YouTube's endless radio list), keyed by its list id; `video` names the video it opens with. */
+export type Kind = 'video' | 'live' | 'short' | 'mix';
 export type Surface = 'home' | 'watch' | 'search' | 'channel' | 'subs' | 'shorts' | 'other';
 export type PageKind = Surface;
 /** Tiling layout family: `watch` is every youtube.com page, one workspace whose tabs follow the address

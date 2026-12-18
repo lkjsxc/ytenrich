@@ -15,6 +15,9 @@ export const ITEM_ROOT_INNER = [
 /** Tiles that stand for a list (Mix, playlist, podcast): a stacked thumbnail, or the classic list renderers. */
 export const LIST_TILE =
   ':is(ytd-radio-renderer, ytd-compact-radio-renderer, ytd-playlist-renderer, ytd-compact-playlist-renderer, :has(yt-collection-thumbnail-view-model, yt-collections-stack))';
+/** A tile's LIVE badge (a stream on air now): on the thumbnail of a lockup, in the badge row of a classic search
+ * result. Upcoming streams and premieres carry neither. Verified live signed out 2026-12-18. */
+export const LIVE_BADGE = 'badge-shape:is(.ytBadgeShapeThumbnailLive, .ytBadgeShapeLive)';
 /** Metadata texts of a tile; one of them is the upload age ("3 months ago"). */
 export const META_TEXT = '.ytContentMetadataViewModelMetadataText';
 export const AGE_TEXT = `${META_TEXT}, #metadata-line span`;

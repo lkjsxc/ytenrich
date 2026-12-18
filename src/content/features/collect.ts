@@ -3,7 +3,14 @@
 import { toggleAttr } from '../../shared/dom.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import type { Impression } from '../../shared/types.ts';
-import { ageOf, avatarOf, channelIdOf, channelOf, viewsOf } from '../../youtube/extract.ts';
+import {
+  ageOf,
+  avatarOf,
+  channelIdOf,
+  channelOf,
+  liveKind,
+  viewsOf,
+} from '../../youtube/extract.ts';
 import type { Feature } from '../features.ts';
 
 const FLUSH_MS = 2000;
@@ -35,10 +42,11 @@ export const collect: Feature = {
       );
     const flush = (): void => {
       timer = undefined;
-      // Avatars, the age line and a channel page's header render late, so they are read now, a moment after
-      // the tile was found.
+      // Avatars, the age line, the LIVE badge and a channel page's header render late, so they are read now, a
+      // moment after the tile was found.
       const items = buffer.map(({ item, el }) => ({
         ...item,
+        kind: liveKind(item.kind, el),
         channel: item.channel || channelOf(el),
         age: ageOf(el),
         views: viewsOf(el),

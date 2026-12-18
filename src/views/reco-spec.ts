@@ -22,6 +22,7 @@ export const recoSpec = (patch: Partial<RecoSpec> = {}): RecoSpec => ({ ...BASE,
 
 export const KINDS: readonly (readonly [Kind, string])[] = [
   ['video', 'Videos'],
+  ['live', 'Live'],
   ['short', 'Shorts'],
   ['mix', 'Mix lists'],
 ];
@@ -51,7 +52,7 @@ export function parseSpec(value: unknown, or: RecoSpec): RecoSpec {
   };
 }
 
-/** A tab is named after what it lists: "Videos", "Mix lists", "Channels", "This channel", "This channel · Shorts". */
+/** A tab is named after what it lists: "Videos", "Live", "Mix lists", "Channels", "This channel", "This channel · Shorts". */
 export function specTitle(s: RecoSpec): string {
   const kind = LABEL[s.kind];
   if (s.scope === 'page') return s.kind === 'video' ? 'This channel' : `This channel · ${kind}`;

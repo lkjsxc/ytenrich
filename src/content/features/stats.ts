@@ -1,7 +1,7 @@
 // Impression recording (seen once per navigation) and "opened" tracking.
 import { createDisposables } from '../../shared/signal.ts';
 import type { Impression, Kind } from '../../shared/types.ts';
-import { ageOf, channelOf, viewsOf } from '../../youtube/extract.ts';
+import { ageOf, channelOf, liveKind, viewsOf } from '../../youtube/extract.ts';
 import { pageMixId } from '../../youtube/route.ts';
 import type { Feature } from '../features.ts';
 import { movedShort } from './shorts.ts';
@@ -40,7 +40,7 @@ export const stats: Feature = {
         if (!rt.settings.get().statsEnabled || buffer.length >= MAX_BUFFER) return;
         buffer.push({
           id: item.id,
-          kind: item.kind,
+          kind: liveKind(item.kind, item.el),
           surface: item.surface,
           title: item.title,
           channel: item.channel,

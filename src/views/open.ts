@@ -20,7 +20,7 @@ export const thumbUrl = (v: Ref, size: 'default' | 'mqdefault'): string =>
     : `https://i.ytimg.com/vi/${v.kind === 'mix' ? v.video || v.id : v.id}/${size}.jpg`;
 
 export const kindBadge = (v: Ref): string =>
-  v.kind === 'short' ? 'Short' : v.kind === 'mix' ? 'Mix' : '';
+  v.kind === 'short' ? 'Short' : v.kind === 'mix' ? 'Mix' : v.kind === 'live' ? 'Live' : '';
 
 export function openVideo(e: MouseEvent, v: Ref, env: Pick<ViewEnv, 'scanner'>): void {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

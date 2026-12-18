@@ -124,6 +124,13 @@ export const VIEWS: readonly ViewDef[] = [
     mount: mountContinue,
   },
   {
+    id: 'recommended-live',
+    title: 'Live',
+    hint: 'Recommended live streams on air now that you have not opened',
+    families: YT,
+    mount: (el, env) => mountRecommended(el, env, recoSpec({ kind: 'live' })),
+  },
+  {
     id: 'recommended-shorts',
     title: 'Shorts',
     hint: 'Recommended Shorts you have not opened',

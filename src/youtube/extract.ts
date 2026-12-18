@@ -11,6 +11,7 @@ import {
   ITEM_ROOT_INNER,
   ITEM_ROOT_OUTER,
   LIST_TILE,
+  LIVE_BADGE,
   MENU_HOST,
   META_COUNT_ICON,
   META_ROW,
@@ -90,12 +91,25 @@ export function extractItem(root: Element): ItemInfo | undefined {
   const parsed = anchor && parseHref(anchor.getAttribute('href') ?? '');
   if (!anchor || !parsed) return undefined;
   const title = firstText(root, TITLE);
-  if (!root.matches(LIST_TILE)) return { ...parsed, anchor, title, channel: channelOf(root) };
+  if (!root.matches(LIST_TILE))
+    return {
+      ...parsed,
+      kind: liveKind(parsed.kind, root),
+      anchor,
+      title,
+      channel: channelOf(root),
+    };
   // A Mix or playlist tile links to its first video, but it is a list, not that video: a Mix is an item of its
   // own under its list id, a playlist is none.
   const list = mixOf(anchor.getAttribute('href') ?? '');
   return list ? { id: list, kind: 'mix', video: parsed.id, anchor, title, channel: '' } : undefined;
 }
+
+/** A video tile showing a LIVE badge is a live stream. The badge can render after the tile, so collectors ask
+ * again when they record it; once the stream ends, YouTube's tiles drop the badge and the next sighting makes it a
+ * video again. */
+export const liveKind = (kind: Kind, root: Element): Kind =>
+  kind === 'video' && root.querySelector(LIVE_BADGE) ? 'live' : kind;
 
 /** The channel the current page is about ('' on pages about none, or before it has rendered). */
 export function pageChannel(kind: string): string {

@@ -12,6 +12,7 @@ export const FILTERS: readonly (readonly [StatsFilter, string])[] = [
 export const KINDS: readonly (readonly [StatsQuery['kind'], string])[] = [
   ['all', 'Everything'],
   ['video', 'Videos'],
+  ['live', 'Live'],
   ['short', 'Shorts'],
   ['mix', 'Mix lists'],
 ];

@@ -5,6 +5,8 @@ describe('reco spec', () => {
   it('names a tab after what it lists', () => {
     expect(specTitle(recoSpec())).toBe('Videos');
     expect(specTitle(recoSpec({ kind: 'mix' }))).toBe('Mix lists');
+    expect(specTitle(recoSpec({ kind: 'live' }))).toBe('Live');
+    expect(specTitle(recoSpec({ scope: 'page', kind: 'live' }))).toBe('This channel · Live');
     expect(specTitle(recoSpec({ group: true }))).toBe('Channels');
     expect(specTitle(recoSpec({ scope: 'page' }))).toBe('This channel');
     expect(specTitle(recoSpec({ scope: 'page', kind: 'short' }))).toBe('This channel · Shorts');
@@ -23,5 +25,14 @@ describe('reco spec', () => {
       kind: 'mix',
     });
     expect(parseSpec({ kinds: ['video'] }, or).kind).toBe('short');
+    expect(parseSpec({ kind: 'live' }, or).kind).toBe('live');
+    expect(parseSpec({ kind: 'upcoming' }, or).kind).toBe('short');
+  });
+  it('keeps every spec stored before Live as it was', () => {
+    const or = recoSpec();
+    for (const kind of ['video', 'short', 'mix'] as const)
+      expect(
+        parseSpec({ kind, scope: 'page', group: false, opened: true, order: 'newest' }, or),
+      ).toEqual({ kind, scope: 'page', group: false, opened: true, order: 'newest' });
   });
 });

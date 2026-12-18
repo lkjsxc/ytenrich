@@ -102,7 +102,7 @@ function valid(q: SearchRequest): boolean {
         typeof h.id === 'string' &&
         h.id.length > 0 &&
         h.id.length <= 128 &&
-        ['video', 'short', 'mix'].includes(h.kind) &&
+        ['video', 'live', 'short', 'mix'].includes(h.kind) &&
         typeof h.title === 'string' &&
         h.title.length <= 200 &&
         typeof h.channel === 'string' &&

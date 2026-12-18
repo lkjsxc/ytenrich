@@ -35,6 +35,7 @@ All names live in `src/youtube/` (selectors, site adapters and CSS). Fixtures in
 - Labels are matched by normalized text (`i18n-labels.ts`). The user can add an exact label in Settings.
 
 ## Watch page
+- Live tiles (on air now) carry a LIVE `badge-shape`: `.ytBadgeShapeThumbnailLive` on a lockup's thumbnail, `.ytBadgeShapeLive` in a classic search result's badge row (`LIVE_BADGE`); their counter reads "7.6K watching" and they show no age. Upcoming streams and premieres carry neither. A tile is `live` (`extract.ts` `liveKind`), read again late by the collectors since badges can render after the tile; a tile without it makes the row a video again. Fixture `live-cards.html`. Verified 2026-12-18 signed out.
 - Tile view counts: list tiles now word them bare ("135K", "31M"; live ones "2.8K watching") in the same metadata spans as the age (`AGE_TEXT`); `extract.ts` `viewsOf` adds "views". Verified 2026-11-14.
 - Channel tab bar: `ytd-tabbed-page-header tp-yt-paper-tabs#tabs` is sized from the window and centered with negative margins, so in a narrower tile its start (Home, Videos, Shorts) was cut off; `youtube.css` fits it to the tile and lets `#tabsContainer` scroll sideways. Verified 2026-11-14.
 - Description: `ytd-watch-metadata ytd-text-inline-expander#description-inline-expander` gets `[is-expanded]` once open; its `#expand` ("…more") opens it. Owner name: `ytd-watch-metadata #owner ytd-channel-name #text`. Verified 2026-11-13.
