@@ -29,10 +29,12 @@ export const CHANNEL_ID_LINK = 'a[href^="/channel/UC"]';
 export const NOT_RECO =
   '#movie_player, ytd-playlist-panel-renderer, ad-button-view-model, ytd-miniplayer, ytenrich-search';
 
+/** A tile's title. Classic renderers' own `#video-title` comes first: a search result with chapters also holds
+ * `h3.macro-markers[title]` per chapter ("Intro"), which `h3[title]` would take (measured live 2026-12-19). */
 export const TITLE = [
+  '#video-title',
   'h3[title]',
   'a[title].shortsLockupViewModelHostOutsideMetadataEndpoint',
-  '#video-title',
   'h3',
 ] as const;
 /** Classic renderers name the channel here (empty on a channel's own page). */

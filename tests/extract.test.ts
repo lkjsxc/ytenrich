@@ -79,6 +79,15 @@ describe('youtube extract', () => {
     expect(got[0]?.tag).toBe('ytd-video-renderer');
     expect(got[0]?.title).not.toBe('');
   });
+  it('takes a search result title, never one of its chapters', () => {
+    const got = items(load('search-chapters.html'));
+    expect(got).toHaveLength(1);
+    expect(got[0]?.id).toBe('Tv7TlzS5aSk');
+    expect(got[0]?.title).toBe(
+      '【モニターおすすめ】仕事に趣味に！BenQのプログラミングモニターRD280UAをエンジニアがレビュー【WQHD/28インチ】',
+    );
+  });
+
   it('classifies routes', () => {
     expect(pageKind(new URL('https://www.youtube.com/'))).toBe('home');
     expect(pageKind(new URL('https://www.youtube.com/@x/videos'))).toBe('channel');
