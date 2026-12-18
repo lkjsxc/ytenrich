@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.35
+
+- A new Live list shows recommended live streams that are on air, beside Videos, Shorts and Mix lists. Open it from New tab, or pick Live in any recommended list's settings (the sliders). A live stream opens and plays in the Player tile like any video; ended streams leave the list.
+
 ## 0.2.34
 
 - The speaker in the top bar is now one volume from 0 to 1200%, and it opens at YouTube's own volume instead of starting at 100%. Up to 100% it sets YouTube's volume (kept for the next video and page); past it the sound is boosted. The arrow keys step 5% up to 100%, then 25%.
