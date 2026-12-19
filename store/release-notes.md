@@ -1,6 +1,10 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.36
+
+- Search results for videos with chapters show the video's own title again, instead of the name of its first chapter (such as "Intro").
+
 ## 0.2.35
 
 - A new Live list shows recommended live streams that are on air, beside Videos, Shorts and Mix lists. Open it from New tab, or pick Live in any recommended list's settings (the sliders). A live stream opens and plays in the Player tile like any video; ended streams leave the list.
