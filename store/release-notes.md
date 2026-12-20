@@ -1,6 +1,12 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.37
+
+- The notifications bell in the top bar is now drawn at the same size as the icons beside it.
+- When the Notifications tab updates its list, a maximized tile stays maximized.
+- If YouTube's notifications menu doesn't open, the Notifications tab keeps the list it had and says so, instead of asking you to sign in. "No notifications" now appears only when YouTube says there are none.
+
 ## 0.2.36
 
 - Search results for videos with chapters show the video's own title again, instead of the name of its first chapter (such as "Intro").
