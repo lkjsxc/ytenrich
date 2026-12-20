@@ -1,13 +1,17 @@
 // The bell's notifications as plain data, for the Notifications tab (`views/notifications.ts`): YouTube's menu is
 // opened unseen (as the one-click "Not interested" does, `menu.ts`), read, and closed. Its rows are read by shape
 // (the first link, the longest text, the time, the pictures), not by inner names, since YouTube renames them often.
+
+import { pressEscape } from './escape.ts';
 import { badgeOf } from './masthead-actions.ts';
 import { navigateWatch } from './open.ts';
 import {
   MASTHEAD_END,
   NOTIFICATION_BELL,
+  NOTIFICATION_EMPTY,
   NOTIFICATION_ITEM,
   NOTIFICATION_MENU,
+  NOTIFICATION_SPINNER,
   POPUP_DROPDOWN,
 } from './selectors.ts';
 import { waitFor } from './wait.ts';
@@ -26,7 +30,6 @@ export type Notice = {
 
 const SILENT = 'ytenrich-silent-menu';
 const OPEN_MS = 6000; // the list comes over the network on open
-const SETTLE_MS = 1500; // the menu shown this long without rows: there are none
 
 const words = (el: Element | null | undefined): string =>
   (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -52,11 +55,6 @@ function read(el: HTMLElement): Notice {
   };
 }
 
-const pressEscape = (): void => {
-  document.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
-  );
-};
 const menuShown = (): boolean =>
   [...document.querySelectorAll<HTMLElement>(POPUP_DROPDOWN)].some(
     (d) => d.offsetParent !== null || getComputedStyle(d).display !== 'none',
@@ -71,25 +69,30 @@ export const unreadCount = (): string => {
   return el ? badgeOf(el) : '';
 };
 
-/** Opens the bell's menu unseen and reads it; null when there is no bell (signed out) or the menu did not open. */
-export async function readNotifications(): Promise<Notice[] | null> {
+const loading = (): boolean => {
+  const spinner = document.querySelector<HTMLElement>(NOTIFICATION_SPINNER);
+  return spinner !== null && !spinner.hidden;
+};
+
+/** Opens the bell's menu unseen and reads it: its rows ([] when YouTube says there are none), null when there is no
+ * bell (signed out), undefined when it could not be read now (one of the bar's menus is open, or YouTube's did not
+ * load in time), so the caller keeps what it had rather than calling an unread menu empty. */
+export async function readNotifications(): Promise<Notice[] | null | undefined> {
   const button = bell();
   if (!button) return null;
   const html = document.documentElement;
-  if (html.hasAttribute('ytenrich-pop')) return null; // the user has a menu of the bar open
+  if (html.hasAttribute('ytenrich-pop')) return undefined; // the user has a menu of the bar open
   html.setAttribute(SILENT, '');
   try {
     button.click();
-    let since = 0;
     const rows = await waitFor(() => {
+      if (!menuShown() || loading()) return undefined;
       const items = [...document.querySelectorAll<HTMLElement>(NOTIFICATION_ITEM)];
       if (items.length) return items;
-      if (!menuShown()) return undefined;
-      since ||= performance.now();
-      return performance.now() - since > SETTLE_MS ? [] : undefined;
+      return document.querySelector(NOTIFICATION_EMPTY) ? [] : undefined;
     }, OPEN_MS);
     pressEscape();
-    return rows ? rows.map(read) : null;
+    return rows?.map(read);
   } finally {
     setTimeout(() => html.removeAttribute(SILENT), 300);
   }

@@ -3,6 +3,7 @@ import * as L from '../src/wm/layout.ts';
 import * as T from '../src/wm/layout-tile.ts';
 import { tabHits } from '../src/wm/tab-hits.ts';
 import { mountWmKeys, type WmKeys } from '../src/wm/wm-keys.ts';
+import { pressEscape } from '../src/youtube/escape.ts';
 
 let keys: WmKeys | undefined;
 afterEach(() => keys?.dispose());
@@ -121,6 +122,13 @@ it('maximizes the current tile with Alt+Shift+F and restores it with the same ke
   press('KeyF');
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   expect(T.maximized(s.root())).toBeUndefined();
+});
+
+it('keeps a tile maximized through the Escape ytenrich presses to close a YouTube menu it read', () => {
+  const s = setup();
+  press('KeyF');
+  pressEscape(); // reading the bell for a Notifications tab in this tile
+  expect(T.maximized(s.root())?.tabs).toEqual(['page', 'stats']);
 });
 
 it('goes to the tile on a side with Alt+Shift+H/J/K/L, and moves the tab there with Ctrl, as i3 does', () => {

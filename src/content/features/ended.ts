@@ -9,6 +9,7 @@ import {
   nextVideoContext,
   replayWatch,
 } from '../../youtube/ended.ts';
+import { isOwnEscape } from '../../youtube/escape.ts';
 import type { Feature } from '../features.ts';
 
 const LIMIT = 24;
@@ -91,7 +92,7 @@ export const ended: Feature = {
     };
     const observer = new MutationObserver(sync);
     const onEscape = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || !active?.view.el.isConnected) return;
+      if (e.key !== 'Escape' || !active?.view.el.isConnected || isOwnEscape(e)) return;
       const target = e.target;
       if (
         target instanceof HTMLElement &&

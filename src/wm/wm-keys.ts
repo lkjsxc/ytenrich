@@ -6,6 +6,7 @@
 // splits off on that side when no tile is. Alt+Shift+- / = make the tile narrower or wider, Alt+Shift+[ / ] shorter
 // or taller (layout-grow.ts: along the nearest split). Only Alt+Shift chords: YouTube gives most single keys a meaning.
 // The current tile is the one last pressed or focused (its frame or a projected element), or the one a key went to.
+import { isOwnEscape } from '../youtube/escape.ts';
 import * as L from './layout.ts';
 import * as D from './layout-dir.ts';
 import * as G from './layout-grow.ts';
@@ -145,16 +146,15 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     ops.focus(p.active);
   }
 
-  // Escape restores a maximized tile when nothing else wants it: not in a field, not in fullscreen, not in a page
-  // element (YouTube's player and dialogs use Escape), and only after the page's own handlers (bubbling).
+  // Escape restores a maximized tile when nothing else wants it: not in a field or fullscreen, not in a page element
+  // (YouTube's player and dialogs use Escape), only after the page's own handlers (bubbling).
   const onEscape = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || e.defaultPrevented || document.fullscreenElement) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || isOwnEscape(e)) return; // ours closes a YouTube menu
     const t = e.composedPath()[0];
-    if (
+    const field =
       t instanceof HTMLElement &&
-      (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
-    )
-      return;
+      (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (field || document.fullscreenElement) return;
     const ours = e
       .composedPath()
       .some((n) => n instanceof Element && n.localName === 'ytenrich-root');

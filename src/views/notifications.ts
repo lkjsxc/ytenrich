@@ -13,8 +13,9 @@ import type { ViewEnv } from './registry.ts';
 const IMG = { crossorigin: 'anonymous', referrerpolicy: 'no-referrer', loading: 'lazy', alt: '' };
 const STALE_MS = 120_000;
 
-/** One list for every Notifications tab of the page, read at `at` ('null' list: no bell, signed out). */
-let shared: { list: Notice[] | null; at: number; count: string } | undefined;
+/** One list for every Notifications tab of the page, read at `at` ('null' list: no bell, signed out). `missed`: the
+ * last read could not open YouTube's menu, so the list before it stands and the next view of the tab tries again. */
+let shared: { list: Notice[] | null; at: number; count: string; missed: boolean } | undefined;
 let reading: Promise<void> | undefined;
 
 /** The video's picture: YouTube's own if loaded, else the one its link's id names. */
@@ -65,14 +66,19 @@ export function mountNotifications(el: HTMLElement, env: ViewEnv): () => void {
         ? ''
         : s.list === null
           ? 'Sign in to YouTube (top right) to see your notifications here.'
-          : s.list.length
-            ? ''
-            : 'No notifications.';
+          : s.missed
+            ? 'YouTube’s notifications did not open. Refresh to try again.'
+            : s.list.length
+              ? ''
+              : 'No notifications.';
   };
   const load = async (): Promise<void> => {
     if (!reading)
       reading = readNotifications().then((found) => {
-        shared = { list: found, at: Date.now(), count };
+        shared =
+          found === undefined
+            ? { list: shared?.list || [], at: 0, count: shared?.count ?? '', missed: true }
+            : { list: found, at: Date.now(), count, missed: false };
         reading = undefined;
       });
     paint();

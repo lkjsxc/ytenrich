@@ -131,7 +131,11 @@ export const POPUP_DROPDOWN = 'ytd-popup-container tp-yt-iron-dropdown';
 export const GUIDE_DRAWER = 'tp-yt-app-drawer#guide';
 export const GUIDE_RENDERER = 'tp-yt-app-drawer#guide ytd-guide-renderer';
 /** The bell (signed in only) and what its menu lists: one renderer per notification, `.unread` until seen, its time
- * in `.metadata` (`youtube/notifications.ts`). Not verified here: there is no signed-in profile to measure. */
+ * in `.metadata` (`youtube/notifications.ts`). The bell and the menu measured signed in 2026-12-20
+ * (tests/fixtures/masthead-bell.html); rows not, as that account had none: an empty menu holds a background promo
+ * ("Your notifications live here"), and its spinner is shown while the list loads. */
 export const NOTIFICATION_BELL = 'ytd-masthead ytd-notification-topbar-button-renderer';
 export const NOTIFICATION_MENU = `${POPUP_DROPDOWN} ytd-multi-page-menu-renderer`;
 export const NOTIFICATION_ITEM = `${POPUP_DROPDOWN} ytd-notification-renderer`;
+export const NOTIFICATION_EMPTY = `${NOTIFICATION_MENU} ytd-background-promo-renderer`;
+export const NOTIFICATION_SPINNER = `${NOTIFICATION_MENU} #spinner`;

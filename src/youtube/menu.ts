@@ -1,4 +1,6 @@
 // One-click "Not interested": drive YouTube's own menu with the popup made invisible.
+
+import { pressEscape } from './escape.ts';
 import { NOT_INTERESTED_LABELS, normalizeLabel } from './i18n-labels.ts';
 import { MENU_BUTTON, MENU_ITEM, MENU_ITEM_CLICK } from './selectors.ts';
 import { waitFor } from './wait.ts';
@@ -18,11 +20,6 @@ const SETTLE_MS = 400; // items shown this long without a match: the label is no
 const shown = (): HTMLElement[] =>
   [...document.querySelectorAll<HTMLElement>(MENU_ITEM)].filter((el) => el.offsetParent !== null);
 const text = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-const pressEscape = (): void => {
-  document.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
-  );
-};
 
 export async function clickNotInterested(
   root: Element,

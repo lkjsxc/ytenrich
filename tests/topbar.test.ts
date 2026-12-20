@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTopBar } from '../src/wm/topbar.ts';
 import { isOpen, mastheadActions } from '../src/youtube/masthead-actions.ts';
@@ -41,6 +42,19 @@ describe('top bar', () => {
       ['Notifications', '', '3', '', false],
       ['Account menu', '', '', 'https://yt3.ggpht.com/me.jpg', true],
     ]);
+  });
+  it('reads the bell as a signed-in youtube.com drew it (2026-12-20), its icon free of YouTube’s 100% size', () => {
+    const bell = readFileSync('tests/fixtures/masthead-bell.html', 'utf8');
+    mount(
+      SIGNED_IN.replace(
+        /<ytd-notification-topbar-button-renderer>.*?<\/ytd-notification-topbar-button-renderer>/s,
+        bell,
+      ),
+    );
+    const [first] = mastheadActions();
+    expect(first).toMatchObject({ label: 'Notifications', badge: '', avatar: '', account: false });
+    // The bar sizes it (topbar.css); YouTube's inline width/height 100% drew it across the 32px button (Post 305760).
+    expect(first?.icon()?.getAttribute('style')).toBeNull();
   });
   it('draws the account as a glyph while YouTube’s lazy avatar has no picture', () => {
     mount(SIGNED_IN.replace(' src="https://yt3.ggpht.com/me.jpg"', ' src=""'));
