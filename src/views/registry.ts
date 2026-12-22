@@ -2,6 +2,7 @@
 
 import type { WmFamily } from '../shared/types.ts';
 import { mountContinue } from './continue.ts';
+import { mountDocs } from './docs/index.ts';
 import { mountHistory } from './history.ts';
 import { mountHome } from './home.ts';
 import { mountKeys } from './keys.ts';
@@ -33,7 +34,7 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'home-videos',
     title: 'Default · Videos',
-    hint: 'YouTube’s home feed without Shorts, while Home is open',
+    hint: 'YouTube’s home feed without Shorts, while its own home page is open (Home in the Guide)',
     slot: 'page',
     part: 'videos',
     families: W,
@@ -41,7 +42,7 @@ export const VIEWS: readonly ViewDef[] = [
   {
     id: 'home-shorts',
     title: 'Default · Shorts',
-    hint: 'Only the Shorts of YouTube’s home feed, while Home is open',
+    hint: 'Only the Shorts of YouTube’s home feed, while its own home page is open',
     slot: 'page',
     part: 'shorts',
     families: W,
@@ -174,11 +175,12 @@ export const VIEWS: readonly ViewDef[] = [
   },
   { id: 'settings', title: 'Settings', hint: 'ytenrich options', mount: mountSettings },
   {
-    id: 'keys',
-    title: 'Keys',
-    hint: 'Every key ytenrich adds: tabs, tiles, Back and Forward, workspaces',
-    mount: mountKeys,
+    id: 'docs',
+    title: 'Docs',
+    hint: 'The whole guide: everything ytenrich does, every key and every setting',
+    mount: mountDocs,
   },
+  { id: 'keys', title: 'Keys', hint: 'Every key ytenrich adds', mount: mountKeys },
   { id: 'log', title: 'Log', hint: 'ytenrich diagnostics', mount: mountLog },
 ];
 

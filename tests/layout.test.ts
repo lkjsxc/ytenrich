@@ -179,14 +179,14 @@ describe('layout', () => {
             'recommended|recommended-shorts|recommended-mixes|stats|recommended-channels|channel-videos',
           ],
         },
-        'playlist|details|recommended~2|chapters|comments|chat|history|notifications|settings|guide|log',
+        'playlist|details|recommended~2|chapters|comments|chat|history|notifications|settings|docs|guide|log',
       ],
     });
     const narrow = watchPreset(700);
     expect(shape(narrow)).toEqual({
       col: [
         'home|player',
-        'playlist|recommended|recommended-shorts|recommended-mixes|details|chapters|comments|chat|history|notifications|guide|stats|recommended-channels|channel-videos|settings|log',
+        'playlist|recommended|recommended-shorts|recommended-mixes|details|chapters|comments|chat|history|notifications|guide|stats|recommended-channels|channel-videos|settings|docs|log',
       ],
     });
     expect(L.paneOfView(narrow, 'recommended')?.active).toBe('recommended');

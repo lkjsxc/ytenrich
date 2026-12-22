@@ -10,9 +10,9 @@ const shape = (n: L.LayoutNode): unknown =>
 describe('YouTube Music', () => {
   it('music presets: listening, reading along, the player large; no guide on a narrow window', () => {
     const side = { col: ['music-player', 'queue|lyrics|related'] };
-    expect(shape(musicPreset(1440))).toEqual({ row: ['guide', 'page|settings|log', side] });
+    expect(shape(musicPreset(1440))).toEqual({ row: ['guide', 'page|settings|docs|log', side] });
     expect((musicPreset(1440) as L.SplitNode).sizes[0]).toBeCloseTo(240 / 1440);
-    expect(shape(musicPreset(1000))).toEqual({ row: ['page|settings|log', side] });
+    expect(shape(musicPreset(1000))).toEqual({ row: ['page|settings|docs|log', side] });
     expect(shape(presetOf('music', 2))).toEqual({
       row: [{ col: ['music-player', 'queue|related'] }, 'lyrics', 'page'],
     });

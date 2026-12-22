@@ -80,7 +80,7 @@ export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
     class: 'logo',
     href: '/',
     title: 'Home',
-    'aria-label': 'YouTube Home',
+    'aria-label': 'Home',
     onclick: (ev: Event) => {
       const e = ev as MouseEvent;
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

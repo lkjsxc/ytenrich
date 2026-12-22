@@ -114,19 +114,24 @@ export function fieldEntry(f: SettingField): Entry {
   };
 }
 
+/** The Volume entry in words, also for the Docs tab's settings list. */
+export const VOLUME_TEXT = {
+  group: 'Playback',
+  title: 'Volume',
+  desc: 'From 0 to 1200%. Up to 100% it is YouTube’s own volume; past it ytenrich makes it louder, with loud parts limited instead of clipping. The speaker in the top bar is the same volume.',
+};
 /** Playback: Volume, the top bar's 0–1200% (`volume-control.ts`), where a player is in the page: youtube.com and
  * YouTube Music (which has no top bar of ytenrich's), not the toolbar button's page. */
 export function volumeEntry(): Entry {
   const save = (percent: number): void => void patchSettings({ volumeBoost: percent });
   const c = createVolumeControl(save);
-  const desc =
-    'From 0 to 1200%. Up to 100% it is YouTube’s own volume; past it ytenrich makes it louder, with loud parts limited instead of clipping. The speaker in the top bar is the same volume.';
+  const { group, title, desc } = VOLUME_TEXT;
   return {
-    group: 'Playback',
-    text: searchText('Playback', 'Volume', 'boost louder', desc),
+    group,
+    text: searchText(group, title, 'boost louder', desc),
     node: frame(
-      'Playback',
-      'Volume',
+      group,
+      title,
       null,
       h('div', { class: 'muted' }, desc),
       h('div', { class: 'svolume' }, [...c.parts]),

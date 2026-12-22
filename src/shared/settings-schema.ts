@@ -52,7 +52,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'tabWidth',
     'Layout: Tab width',
-    'Width of a tab in px before the tab scale (95, as lava89’s). A longer title ends in … and its tooltip has it whole. 0 fits each tab to its title.',
+    'Width of a tab in px before the tab scale. A longer title ends in … and its tooltip has it whole. 0 fits each tab to its title.',
     num(0, 400),
   ),
   field(

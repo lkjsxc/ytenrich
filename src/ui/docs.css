@@ -1,0 +1,25 @@
+/* The Docs tab (views/docs/): the contents stay beside the text in a wide tile and stand above it in a narrow one. */
+.docs { container-type: inline-size; line-height: 1.6; scroll-margin-top: 76px; }
+.dtoc { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 8px; margin: 2px 0 14px; }
+.dentry { overflow: hidden; padding: 4px 8px; border-radius: 6px; color: var(--muted); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.dentry:hover { background: var(--hover); color: var(--fg); }
+.dbody { max-width: 720px; }
+.dpart { margin-bottom: 34px; scroll-margin-top: 52px; }
+.dpart > h2 { margin: 0 0 8px; font-size: 19px; font-weight: 600; }
+.dpart h3 { margin: 20px 0 4px; font-size: 14px; font-weight: 600; }
+.dpart p { margin: 0 0 9px; }
+.dpart ul { margin: 0 0 10px; padding-left: 20px; }
+.dpart li { margin: 3px 0; }
+.dpart :is(p, li) .kchord { flex: none; vertical-align: baseline; }
+.dlink { display: inline; padding: 0; color: var(--accent); font: inherit; }
+.dlink:hover { text-decoration: underline; }
+.dset { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.dset > b { font-weight: 500; }
+.dset > .muted { font-size: 12px; }
+.dset > div { grid-column: 1 / -1; color: var(--muted); }
+@container (min-width: 640px) {
+  .dtoc { position: sticky; top: 52px; float: left; display: block; width: 168px; margin: 0; }
+  .dentry { display: block; width: 100%; }
+  .dentry.on { color: var(--fg); background: var(--hover); }
+  .dbody { margin-left: 196px; }
+}

@@ -127,11 +127,11 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
       toggleFold: () => d.set(T.setFold(d.root(), p.id, !p.fold)),
     };
   }
-  /** The Keys tab in front: the open one wherever it is, else a new one in `p`. */
-  function openKeys(p: L.PaneNode): void {
-    const open = L.views(d.root()).find((tab) => kindOf(tab) === 'keys');
+  /** The Docs or Keys tab in front: the open one wherever it is, else a new one in `p`. */
+  function openOne(p: L.PaneNode, view: 'docs' | 'keys'): void {
+    const open = L.views(d.root()).find((tab) => kindOf(tab) === view);
     if (!open) {
-      d.open(p, 'keys');
+      d.open(p, view);
       return;
     }
     d.set(T.show(d.root(), open));
@@ -170,7 +170,8 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
             d.set(L.closePane(d.root(), p.id));
           },
           reset: d.reset,
-          keys: () => openKeys(p),
+          docs: () => openOne(p, 'docs'),
+          keys: () => openOne(p, 'keys'),
         }),
       );
     },

@@ -4,7 +4,7 @@ import type { MenuItem } from './menus.ts';
 
 type Run = () => void;
 export type PaneMenuOps = Record<
-  'add' | 'search' | 'vtabs' | 'right' | 'down' | 'reopen' | 'close' | 'reset' | 'keys',
+  'add' | 'search' | 'vtabs' | 'right' | 'down' | 'reopen' | 'close' | 'reset' | 'docs' | 'keys',
   Run
 >;
 /** What the tile can do now (`layout-tile.ts`): maximize, collapse, and their toggles. */
@@ -41,6 +41,7 @@ export const paneMenu = (p: L.PaneNode, can: Can, ops: PaneMenuOps): MenuItem[] 
   ]),
   ...group([
     { label: 'Reset layout', run: ops.reset },
+    { label: 'Docs', run: ops.docs },
     { label: 'Keys', run: ops.keys },
   ]),
 ];

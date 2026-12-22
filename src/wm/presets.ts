@@ -21,7 +21,7 @@ export const NARROW = 760;
 /** Default youtube.com workspace, after the owner's own workspace (Post 288283): the main tile large at the top left
  * over ytenrich's lists (Videos, Shorts, Mix lists, Stats; Channels and This channel behind them), and one column on
  * the right for the video and the rest: Details, Videos (a list of its own beside the video's details, owner Post
- * 354486), Comments, History, Notifications, Settings, with the playlist in front while one is playing. Below `NARROW` the main tile is over one pane with every other tab. */
+ * 354486), Comments, History, Notifications, Settings, Docs, with the playlist in front while one is playing. Below `NARROW` the main tile is over one pane with every other tab. */
 const LISTS = [
   'recommended',
   'recommended-shorts',
@@ -42,6 +42,7 @@ const SIDE = [
   'history',
   'notifications',
   'settings',
+  'docs',
   'guide',
   'log',
 ];
@@ -55,10 +56,11 @@ export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
           [
             'playlist',
             ...LISTS.slice(0, 3),
-            ...SIDE.slice(1, -3).filter((t) => t !== SIDE_VIDEOS), // the lists are in this pane already
+            ...SIDE.slice(1, -4).filter((t) => t !== SIDE_VIDEOS), // the lists are in this pane already
             'guide',
             ...LISTS.slice(3),
             'settings',
+            'docs',
             'log',
           ],
           'recommended',
@@ -77,7 +79,10 @@ export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
 export function shortsPreset(): LayoutNode {
   return split(
     'row',
-    [pane(['page']), pane(['recommended', 'stats', 'history', 'notifications', 'settings', 'log'])],
+    [
+      pane(['page']),
+      pane(['recommended', 'stats', 'history', 'notifications', 'settings', 'docs', 'log']),
+    ],
     [0.5, 0.5],
   );
 }
@@ -87,10 +92,10 @@ const listening = (): LayoutNode =>
   split('col', [pane(['music-player']), pane(['queue', 'lyrics', 'related'])], [0.45, 0.55]);
 /** Below this width the guide is left out of the Music default (☰ brings it): the page and the queue need the room. */
 export const MUSIC_GUIDE_MIN = 1100;
-/** Default for YouTube Music: guide | the app's page (Settings and Log behind it) | the player over Up next. The
+/** Default for YouTube Music: guide | the app's page (Settings, Docs and Log behind it) | the player over Up next. The
  * last column exists only while something is loaded in the player; until then the page has its room. */
 export function musicPreset(width = globalThis.innerWidth || 1600): LayoutNode {
-  const page = pane(['page', 'settings', 'log']);
+  const page = pane(['page', 'settings', 'docs', 'log']);
   if (width < MUSIC_GUIDE_MIN) return split('row', [page, listening()], [0.58, 0.42]);
   const f = GUIDE_PX / width;
   return split('row', [pane(['guide']), page, listening()], [f, (1 - f) * 0.6, (1 - f) * 0.4]);
@@ -124,6 +129,7 @@ const BELOW = [
   'notifications',
   'stats',
   'settings',
+  'docs',
   'log',
 ];
 /** Watch workspaces 2–4: the player over the other tabs, and `tabs` at full height beside them. */
