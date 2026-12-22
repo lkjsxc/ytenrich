@@ -42,11 +42,11 @@ Stats are on from the start. Installing opens YouTube, where a welcome card abov
 
 ## Performance
 
-Measured in Chromium on fresh signed-out profiles, alternating plain youtube.com and youtube.com with ytenrich at defaults on the same machine and network (medians of 3-4 runs). Because the player stays in its tile behind Home, it is never torn down: the Player tab plays the video on from the frame it paused on.
+Measured in Chromium on fresh signed-out profiles, alternating plain youtube.com and youtube.com with ytenrich at defaults on the same machine and network (medians of 3-7 runs). Because the player stays in its tile behind Home, it is never torn down: the Player tab plays the video on from the frame it paused on.
 
 | measurement | youtube.com | with ytenrich |
 | --- | --- | --- |
-| Picture still after coming back to the video from Home (3 s there; Back on youtube.com, the Player tab with ytenrich), next 6 s, sampled every 100 ms | 400 ms (400-500) | 0 ms (all 4 runs) |
+| Picture still after coming back to the video from Home (3 s there; Back on youtube.com, the Player tab with ytenrich), next 6 s, sampled every 100 ms | 400 ms (400-500, 7 runs) | 0 ms (all 6 runs) |
 | Navigation start to first playing frame (watch page) | 2088 ms | 1992 ms (within noise) |
 | Search results in 40 × 300 px scroll steps | 51 | 179 (about 3.5x) |
 | JS heap size | ~56 MB | ~159 MB |

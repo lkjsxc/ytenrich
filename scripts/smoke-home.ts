@@ -29,7 +29,10 @@ const played = (from: number) =>
   page.waitForFunction(
     (t) => {
       const v = document.querySelector<HTMLVideoElement>('#movie_player video');
-      return v && !v.paused && v.currentTime > t + 0.3;
+      // Below `t`: an advertisement gave way to the next piece, with a clock of its own.
+      return (
+        v && !v.paused && (v.currentTime > t + 0.3 || (v.currentTime < t && v.currentTime > 0.3))
+      );
     },
     from,
     { timeout: 20_000 },
@@ -40,6 +43,13 @@ async function homeAndBack(label: string, open: () => Promise<void>): Promise<vo
   const others = (await fronts()).slice(1);
   await open();
   await tab('player').and(page.locator('.held')).waitFor();
+  // An advertisement that runs out just now gives way to the next piece, which loads for some seconds before it can be
+  // paused; whatever comes, the video ends up paused and stays so.
+  await page.waitForFunction(
+    () => document.querySelector<HTMLVideoElement>('#movie_player video')?.paused,
+    undefined,
+    { timeout: 20_000 },
+  );
   await page.waitForTimeout(1200);
   const home = await state();
   assert.equal(home.url, before.url, `${label}: Home leaves the address`);
@@ -122,7 +132,7 @@ try {
   const card = page.locator('ytenrich-root .body[data-view=home] a.rcard[href*="/watch"]').first();
   await card.click();
   await page.waitForURL((u) => u.pathname === '/watch' && u.searchParams.get('v') !== VIDEO);
-  await tab('player').and(page.locator('.active')).waitFor();
+  await tab('player').and(page.locator('.active')).waitFor({ timeout: 90_000 }); // once YouTube's page is there
   await page.waitForTimeout(3000);
   await page.goBack();
   await page.waitForURL((u) => u.searchParams.get('v') === VIDEO);

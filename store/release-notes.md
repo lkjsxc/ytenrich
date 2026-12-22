@@ -1,6 +1,16 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.38
+
+- The Watch next list shown in the player when a video ends now keeps loading as you scroll instead of stopping at 24. It shows videos ranked for you, then more of YouTube's related videos, then ones you opened before, without repeating any.
+- Settings replaces the 100 to 1200% "Volume boost" with a single 0 to 1200% volume control, the same one as the speaker in the top bar. Up to 100% it is YouTube's own volume, and it also works on YouTube Music.
+- Tabs now close with one click on × instead of three. Alt+Shift+T brings back the last closed tab.
+- The Home tab and logo now show your Home list instead of going to YouTube's home page, leaving the page, address and Back button unchanged. If Home covers a playing video, playback pauses and resumes from the same moment in the Player tab; in another tile, Home leaves the video playing.
+- Picking a video from Home now always shows and plays it, instead of sometimes leaving Home in front with the video paused.
+- The default layout now includes a Videos tab right beside the Details tab. Layouts you changed keep their tabs, and "Reset layout" in a tile's … menu applies the new default.
+- A new Docs tab holds a searchable guide to everything ytenrich does, covering every key and setting. Open it from a tile's … menu or New tab.
+
 ## 0.2.37
 
 - The notifications bell in the top bar is now drawn at the same size as the icons beside it.
