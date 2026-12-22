@@ -12,6 +12,7 @@ import {
   stopSessionPlayer,
   watchIdentity,
 } from './session-dom.ts';
+import { createHold } from './session-hold.ts';
 import { SITE } from './site.ts';
 
 export type Playback = {
@@ -34,7 +35,6 @@ export function createPlayback(
   ticks: (fn: () => void) => () => void,
 ): Playback {
   const kept = createSignal<string | undefined>(undefined);
-  const held = createSignal(false);
   let room = false;
   let media: HTMLVideoElement | null = null; // bound: the one retained media element
   let closed: string | undefined;
@@ -48,34 +48,7 @@ export function createPlayback(
       'ytenrich-session-ready',
       enabled() && room && page.get().kind === 'watch' && !closed,
     );
-  let inFront: 'home' | 'player' | undefined;
-  let paused: { media: HTMLVideoElement; id: string | undefined } | undefined; // what Home holds
-  let pausing = 0; // the frame that pauses it
-  const unhold = (): void => {
-    cancelAnimationFrame(pausing);
-    paused?.media.removeEventListener('play', unhold);
-    paused = undefined;
-    held.set(false);
-  };
-  /** Only a video that was playing is held, so the Player plays on only what Home paused; a play of the user's own
-   * lets it go. The pause waits a frame: after YouTube's own Home navigation (Back, the guide) the player is still
-   * moving to the miniplayer, and paused during that, YouTube played it again and reloaded it (measured 2026-12-16). */
-  const hold = (): void => {
-    const video = media ?? sessionMedia();
-    if (!video || video.paused || video.ended || !settings.get().pauseOnHome) return;
-    paused = { media: video, id: watchIdentity() };
-    held.set(true);
-    pausing = requestAnimationFrame(() => {
-      video.pause();
-      video.addEventListener('play', unhold);
-    });
-  };
-  const playOn = (): void => {
-    const video = paused?.media;
-    unhold();
-    // Refused (no user gesture): YouTube's own play button stays.
-    if (video && video === sessionMedia()) void video.play().catch(() => undefined);
-  };
+  const { held, front, arrived, drop } = createHold(settings, () => media);
   const clear = (): void => {
     media = null;
     settled = false;
@@ -83,7 +56,7 @@ export function createPlayback(
   };
   const close = (): void => {
     closed = watchIdentity();
-    unhold();
+    drop();
     stopSessionPlayer();
     clear();
     ready();
@@ -139,7 +112,7 @@ export function createPlayback(
     if (next.kind === 'watch') {
       const same = kept.get() === next.videoId && media === sessionMedia() && !media?.ended;
       if (same) continuedNav = next.nav;
-      if (paused && paused.id !== next.videoId) unhold(); // another video: YouTube starts it itself
+      arrived(next.videoId);
       closed = undefined;
       clear();
     } else if (next.kind === 'shorts' && kept.get()) close();
@@ -154,12 +127,7 @@ export function createPlayback(
   return {
     kept,
     held,
-    front(tab) {
-      if (tab === inFront) return;
-      inFront = tab;
-      if (tab === 'home') hold();
-      else if (tab === 'player') playOn();
-    },
+    front,
     allow(value) {
       room = value;
       ready();
@@ -168,7 +136,7 @@ export function createPlayback(
     close,
     continued: (nav) => continuedNav === nav,
     dispose() {
-      unhold();
+      drop();
       offNav();
       offPage();
       offSettings();

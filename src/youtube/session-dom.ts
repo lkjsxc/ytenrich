@@ -16,6 +16,11 @@ function localUrl(value: unknown): URL | undefined {
 let minimizing = false; // one synchronous shortcut call; intercepted by the early window listener below
 export const sessionMedia = (): HTMLVideoElement | null =>
   document.querySelector<HTMLVideoElement>(`${PLAYER} video`);
+/** Whether the player goes on by itself. Between two pieces (an advertisement that ran out) the element is ended or
+ * paused while the player's own mode still says playing. */
+export const goesOn = (media: HTMLVideoElement): boolean =>
+  (!media.paused && !media.ended) ||
+  Boolean(media.closest(`${PLAYER}:is(.playing-mode, .buffering-mode)`));
 export const miniMedia = (): HTMLVideoElement | null =>
   document.querySelector<HTMLVideoElement>(`${MINI} ${PLAYER} video`);
 export const watchIdentity = (): string | undefined =>

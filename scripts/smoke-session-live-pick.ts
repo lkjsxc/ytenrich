@@ -2,6 +2,7 @@
 // content (`waitForLiveContent`). Live ids rotate, and one can sit behind an ad that never ends headless, so an
 // unpinned stream that stalls gives way to the next result.
 import type { Page } from 'playwright';
+import { LIVE_BADGE } from '../src/youtube/selectors.ts';
 import { waitForLiveContent } from './smoke-session-live.ts';
 import { finishNavigation, nativeSearch, startNavigation } from './smoke-session-navigation.ts';
 
@@ -19,15 +20,7 @@ export async function chooseLive(page: Page, pinned?: string, stalled: readonly 
   const others = stalled.map((s) => `:not([href^="/watch?v=${s}"])`).join('');
   const live = page
     .locator('[ytenrich-slot=page] :is(ytd-video-renderer, yt-lockup-view-model)')
-    .filter({
-      has: page
-        .locator('.badge-style-type-live-now, [overlay-style=LIVE], [aria-label="LIVE"]')
-        .or(
-          page
-            .locator('yt-badge-shape, yt-thumbnail-badge-view-model')
-            .filter({ hasText: /^\s*LIVE\s*$/i }),
-        ),
-    })
+    .filter({ has: page.locator(LIVE_BADGE) })
     .locator(
       pinned
         ? `a:is([href="/watch?v=${pinned}"], [href^="/watch?v=${pinned}&"]):visible`

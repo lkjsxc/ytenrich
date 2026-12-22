@@ -14,7 +14,10 @@ const handlers = vi.hoisted(() => ({
   stopSessionPlayer: vi.fn(),
   watchIdentity: vi.fn(),
 }));
-vi.mock('../src/youtube/session-dom.ts', () => handlers);
+vi.mock('../src/youtube/session-dom.ts', async (original) => ({
+  goesOn: (await original<typeof import('../src/youtube/session-dom.ts')>()).goesOn,
+  ...handlers,
+}));
 export const dom = handlers;
 
 const cleanup: (() => void)[] = []; // bound: fixtures in the current test
@@ -36,6 +39,9 @@ export function fixture() {
     url: 'https://www.youtube.com/watch?v=first',
   });
   const video = document.createElement('video');
+  const player = document.createElement('div');
+  player.id = 'movie_player';
+  player.append(video);
   Object.defineProperties(video, {
     currentSrc: { configurable: true, value: 'blob:first' },
     ended: { configurable: true, value: false },

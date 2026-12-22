@@ -87,6 +87,41 @@ describe('Home over the video', () => {
     expect(again.play).not.toHaveBeenCalled();
   });
 
+  it('holds what YouTube starts by itself: the next piece after an advertisement that ran out as Home opened', () => {
+    const f = fixture();
+    const media = playing(f.video);
+    f.video.closest('#movie_player')?.classList.add('playing-mode');
+    f.video.pause(); // the element of an advertisement that ended
+    media.pause.mockClear();
+    home(f);
+    expect(f.playback.held.get()).toBe(true);
+    for (const piece of ['the next advertisement', 'the video']) {
+      media.pause.mockClear();
+      f.video.dispatchEvent(new Event('emptied'));
+      void f.video.play();
+      f.video.dispatchEvent(new Event('playing'));
+      expect(media.pause, piece).toHaveBeenCalledOnce();
+      expect(f.playback.held.get(), piece).toBe(true);
+    }
+    media.play.mockClear();
+    f.playback.front('player');
+    expect(media.play).toHaveBeenCalledOnce();
+    expect(f.playback.held.get()).toBe(false);
+  });
+
+  it('a different video that started before its page arrived plays', () => {
+    const f = fixture();
+    const media = playing(f.video);
+    home(f);
+    f.video.dispatchEvent(new Event('emptied'));
+    void f.video.play();
+    f.video.dispatchEvent(new Event('playing'));
+    media.play.mockClear();
+    f.navigate('watch', 'second');
+    expect(media.play).toHaveBeenCalledOnce();
+    expect(f.playback.held.get()).toBe(false);
+  });
+
   it('a different video from Home lets the held one go; Settings can keep it playing', () => {
     const f = fixture();
     const media = playing(f.video);
