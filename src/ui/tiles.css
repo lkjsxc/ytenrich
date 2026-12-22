@@ -31,7 +31,7 @@
 .pane.vtabs .strip > .tab { flex: 0 0 28px; min-width: 0; width: auto; }
 .pane.vtabs .strip > .tab.active { box-shadow: inset 2px 0 var(--accent); }
 .pane.vtabs:not(.cur) .strip > .tab.active { box-shadow: inset 2px 0 var(--sep); }
-@media (hover: hover) { .pane.vtabs .tab:not(:hover, :focus-within) > .x:not(.arming) { visibility: hidden; } }
+@media (hover: hover) { .pane.vtabs .tab:not(:hover, :focus-within) > .x { visibility: hidden; } }
 /* A tile's scrollbar, as lava89's: 14px to catch with a mouse, drawn as a slim thumb that widens under the pointer. */
 @supports selector(::-webkit-scrollbar) {
   @media (pointer: fine) {

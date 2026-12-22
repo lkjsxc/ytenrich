@@ -20,6 +20,8 @@ export type Runtime = {
   readonly call: typeof call;
   /** Ids the hide feature currently suppresses (shared with views such as Shorts). */
   readonly suppressed: Set<string>;
+  /** A list on screen ran out of videos: YouTube's hidden lists may load more whatever the stock (`collect.ts`). */
+  readonly hungry: Signal<boolean>;
   /** Running count of items the hide feature hid (once per navigation and id). */
   readonly hidden: Signal<number>;
   dispose(): void;
@@ -45,6 +47,7 @@ export function createRuntime(): Runtime {
     channel,
     log: createLog(),
     call,
+    hungry: createSignal(false),
     hidden: createSignal(0),
     suppressed: new Set(), // bound: suppressed ids loaded from background (filtered by threshold)
     dispose() {

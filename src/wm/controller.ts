@@ -23,13 +23,7 @@ import { tabQuery } from './routes.ts';
 import type { Space } from './spaces.ts';
 import { revealActive } from './strip.ts';
 import { startTabDrag } from './tab-drag.ts';
-
-/** `find`: the search panel (the top bar's search button as `from`, or `/`); `newTab`: a New tab in the current tile
- * (the top bar's +). */
-export type Wm = { readonly family: WmFamily; refresh(): void; find(from?: HTMLElement): void } & {
-  newTab(): void;
-  dispose(): void;
-};
+import type { Wm } from './wm.ts';
 
 /** The shared projector lets the next workspace take over native elements without releasing them for a frame. */
 export function createWmController(
@@ -55,16 +49,21 @@ export function createWmController(
   let disposed = false;
 
   const set = (next: L.LayoutNode | null, save = true): void => {
-    const closing =
-      family === 'watch' &&
-      L.paneOfView(root, 'player') &&
-      (!next || !L.paneOfView(next, 'player'));
+    const has = (node: L.LayoutNode | null): boolean =>
+      Boolean(node && L.paneOfView(node, 'player'));
+    const closing = nav && has(root) && !has(next);
     root = next && save ? T.follow(root, next) : (next ?? preset()); // a local edit moves the maximize
     if (save) at.save(root);
     if (closing) rt.playback.close();
     render();
   };
 
+  /** `view` in front, as a click on its tab. */
+  const show = (view: string): void => {
+    const back = view === 'player' && rt.playback.held.get(); // from Home, which left the page as it is
+    set(T.show(root, view));
+    nav?.go(view, back);
+  };
   /** The New tab page `tab` becomes `kind`: a native view moves here, an own view opens (again). */
   const launcher = (tab: string) => ({
     choices: () => keys.choices(),
@@ -85,12 +84,11 @@ export function createWmController(
       startTabDrag(e, tab, ctx.title(view), {
         panes: rendered?.panes ?? new Map(),
         layer: host.layer,
-        onClick: () => (set(T.show(root, view)), nav?.go(view), own.focus(view)),
+        onClick: () => (show(view), own.focus(view)),
         onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
       });
     },
     onClose: (view: string) => (keys.closing(view), set(L.removeView(root, view))),
-    closeClicks: () => rt.settings.get().closeClicks,
     onPaneMenu: (p: L.PaneNode, button: HTMLElement) => keys.menu(p, button),
     tile: (p: L.PaneNode) => keys.tile(p),
     onAdd(p: L.PaneNode) {
@@ -106,6 +104,7 @@ export function createWmController(
   const keys = createControllerKeys({
     root: () => root,
     set,
+    show,
     rendered: () => rendered,
     layer: host.layer,
     views: VIEWS,
@@ -118,21 +117,21 @@ export function createWmController(
     },
     close: (view) => set(L.removeView(root, view)),
     focus: (view) => own.focus(view),
-    go: (view) => nav?.go(view),
     reset: () => set(routed(preset())),
     ...(SITE === 'youtube' && {
       suggest: (changed: () => void) => createSuggestSource(rt, changed),
     }),
   });
 
-  const playing = (): void => markPlayer(rendered?.el, root, rt.playback);
+  const playing = (): void =>
+    markPlayer(rendered?.el, root, rt.playback, rt.page.get().kind === 'watch');
 
   function render(): void {
     if (disposed) return;
     host.inset(chromeInsets()); // YouTube Music's player bar comes and goes with its optional views
     const shown = optional.visible(root);
-    const player = Boolean(L.paneOfView(shown, 'player'));
-    rt.playback.allow(family === 'watch' && player, player);
+    if (nav) nav.tell(shown);
+    else rt.playback.allow(false);
     rendered = renderLayout(T.drawn(shown), ctx); // tiles behind a maximized one wait as tabs behind do
     host.root.replaceChildren(rendered.el);
     rendered.el.querySelectorAll<HTMLElement>('.strip').forEach(revealActive);
@@ -157,6 +156,7 @@ export function createWmController(
     if (JSON.stringify(next) !== JSON.stringify(root)) set(next, false);
   });
   const offNative = nativeActions(() => root, set, kinds);
+  const offPick = nav?.picks(host.root, () => root, show) ?? (() => undefined);
   const offLook = (host.look(rt.settings.get()), rt.settings.subscribe(host.look));
   render();
   projector.refresh();
@@ -183,9 +183,10 @@ export function createWmController(
     },
     find: (from) => keys.find(from),
     newTab: () => ctx.onAdd(keys.current() ?? L.panes(root)[0]!),
+    home: () => Boolean(nav && (set(nav.home(root)), true)),
     dispose() {
       disposed = true;
-      for (const off of [offStore, offNative, offLook, offPage]) off();
+      for (const off of [offStore, offNative, offPick, offLook, offPage]) off();
       optional.dispose();
       nav?.dispose();
       keys.dispose();

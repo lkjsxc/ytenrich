@@ -22,8 +22,8 @@ export const AUTO_TARGET_DB = -21;
 export const BOOST_MIN = 100;
 export const BOOST_MAX = 1200;
 export const BOOST_STEP = 25;
-/** The quick picks under the slider. */
-export const BOOST_PRESETS: readonly number[] = [100, 200, 400, 800, 1200];
+/** The quick picks under the slider: silence, half, YouTube's full volume, and past it. */
+export const VOLUME_PICKS: readonly number[] = [0, 50, 100, 400, 1200];
 
 /** A percent as the control and the setting keep it: whole steps of 25 within 100–1200. */
 export const clampBoost = (percent: number): number =>
@@ -56,7 +56,7 @@ export function nextLoudness(
   return { est: est + alpha * (db - est), blocks: blocks + 1 };
 }
 
-// The top bar's speaker is one volume from 0 to 1200% (owner Post 305760: a control that started at 100% made no
+// The volume control (`views/volume-control.ts`) is one volume from 0 to 1200% (owner Post 305760: a control that started at 100% made no
 // sense): up to 100% it is YouTube's own volume, set through the player (`youtube/player-volume.ts`); past it YouTube's
 // is at 100% and the rest is the boost. Its slider gives the first half to 0–100% and the second to 100–1200%.
 
@@ -111,3 +111,16 @@ export const volumeKeyDir = (key: string): number =>
     : /^(ArrowDown|ArrowLeft|PageDown)$/.test(key)
       ? -1
       : 0;
+
+/** The boost for the audio stage, heard at once (also while the slider is dragged, before it is saved). */
+export const writeGain = (percent: number): void =>
+  document.documentElement.setAttribute(GAIN_ATTR, String(percent / 100));
+/** YouTube's own volume (0–100), set by the MAIN world. */
+export const writePlayerVolume = (percent: number): void => {
+  document.documentElement.setAttribute(VOLUME_SET, String(Math.round(percent)));
+  document.dispatchEvent(new Event(VOLUME_SET));
+};
+/** Even out loudness, at once. */
+export const writeAuto = (on: boolean): void => {
+  document.documentElement.toggleAttribute(GAIN_AUTO_ATTR, on);
+};

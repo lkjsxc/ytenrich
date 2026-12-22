@@ -131,6 +131,8 @@ export type NextVideoContext = {
   readonly title: string;
   readonly channel: string;
   readonly related: readonly (Impression & { readonly duration?: number })[];
+  /** Ids on screen already: the next page is the best of the rest. */
+  readonly shown: readonly string[];
 };
 /** `channels`: stats of the channels in `rows` (grouped queries only). */
 export type RecoPage = StatsPage & { channels: ChannelStat[] };

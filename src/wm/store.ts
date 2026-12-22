@@ -16,17 +16,32 @@ export type WmStore = {
   dispose(): void;
 };
 
+/** A value as text that does not depend on key order: Chromium's storage hands objects back with sorted keys. */
+export const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v,
+  ) ?? '';
+
 export function createWmStore(): WmStore {
-  // Bounds of the four maps: one entry per `layout:*` key (families × (workspaces + 1)).
+  // Bounds of the maps: one entry per `layout:*` key (families × (workspaces + 1)).
   const values = new Map<string, unknown>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  const written = new Map<string, string>(); // our last write per key, to tell its echo from a foreign change
+  // Our writes whose change event is still to come, oldest first. While YouTube is busy an event comes after the next
+  // edit, and taken for a foreign change it undid that edit: a video picked from Home fell behind Home again (measured
+  // 2026-12-22). Bound: the writes of a few seconds, as each is `SAVE_MS` apart.
+  const sent = new Map<string, string[]>();
+  const stored = new Map<string, string>(); // what storage holds, or will after our last write
   const watchers = new Map<string, (value: unknown) => void>();
 
   const write = (key: string): void => {
     clearTimeout(timers.get(key));
     timers.delete(key);
-    written.set(key, JSON.stringify(values.get(key)));
+    const text = canonical(values.get(key));
+    if (text === stored.get(key)) return; // no change, so no event would answer it
+    stored.set(key, text);
+    sent.set(key, [...(sent.get(key) ?? []), text]);
     void chrome.storage.local.set({ [key]: values.get(key) });
   };
   const flush = (): void => [...timers.keys()].forEach(write);
@@ -40,11 +55,16 @@ export function createWmStore(): WmStore {
   };
   const onChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
     for (const [key, c] of area === 'local' ? Object.entries(changes) : []) {
-      const echo = written.has(key) && JSON.stringify(c.newValue) === written.get(key);
-      if (!key.startsWith(LAYOUT_PREFIX) || echo) continue;
+      if (!key.startsWith(LAYOUT_PREFIX)) continue;
+      const text = canonical(c.newValue);
+      const ours = sent.get(key)?.indexOf(text) ?? -1;
+      if (ours >= 0) {
+        sent.set(key, sent.get(key)!.slice(ours + 1));
+        continue;
+      }
       clearTimeout(timers.get(key)); // a foreign change wins over ours still pending
       timers.delete(key);
-      written.delete(key);
+      stored.set(key, text);
       if (c.newValue === undefined) values.delete(key);
       else values.set(key, c.newValue);
       watchers.get(key)?.(c.newValue);
@@ -54,7 +74,8 @@ export function createWmStore(): WmStore {
   window.addEventListener('pagehide', flush);
   const ready = chrome.storage.local.get(null).then((all) => {
     for (const [key, value] of Object.entries(all))
-      if (key.startsWith(LAYOUT_PREFIX) && !values.has(key)) values.set(key, value);
+      if (key.startsWith(LAYOUT_PREFIX) && !values.has(key))
+        values.set(key, value), stored.set(key, canonical(value));
     // Home, search and channel pages had layouts of their own until 0.2.23; they are tabs of one workspace now.
     const gone = Object.keys(all).filter((k) => OLD.test(k));
     if (gone.length) void chrome.storage.local.remove(gone);

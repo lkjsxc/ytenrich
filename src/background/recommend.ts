@@ -39,8 +39,9 @@ async function rankAll(
     return words.every((w) => hay.includes(w));
   };
   const now = Date.now();
+  const shown = new Set(next?.shown); // bound: the cards of one Watch next
   const fits = (s: VideoStat): boolean =>
-    (!next || (s.id !== next.id && Boolean(s.title) && Boolean(s.via))) &&
+    (!next || (s.id !== next.id && !shown.has(s.id) && Boolean(s.title) && Boolean(s.via))) &&
     q.kinds.includes(s.kind) &&
     (s.kind !== 'live' || now - s.lastSeen < LIVE_MS) &&
     !s.dismissedAt &&

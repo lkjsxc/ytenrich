@@ -4,14 +4,19 @@ import { h } from '../shared/h.ts';
 import { SETTINGS_SCHEMA, type Settings } from '../shared/settings.ts';
 import type { ViewEnv } from './registry.ts';
 import { dataEntries } from './settings-data.ts';
-import { type Entry, fieldEntry } from './settings-entry.ts';
+import { type Entry, fieldEntry, volumeEntry } from './settings-entry.ts';
 import { versionLine } from './version.ts';
 
 const MODIFIED = '@modified';
 
 export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
   const status = h('p', { class: 'muted' });
-  const entries = [...SETTINGS_SCHEMA.map(fieldEntry), ...dataEntries(env, status)];
+  const entries = [
+    ...SETTINGS_SCHEMA.flatMap((f) =>
+      f.key === 'volumeAuto' && env.scanner ? [volumeEntry(), fieldEntry(f)] : [fieldEntry(f)],
+    ),
+    ...dataEntries(env, status),
+  ];
   const groups = [...new Set(entries.map((e) => e.group))].map((name) => ({
     name,
     head: h('h3', { class: 'sgroup' }, name),
@@ -65,5 +70,9 @@ export function mountSettings(el: HTMLElement, env: ViewEnv): () => void {
     status,
   );
   sync(env.settings.get());
-  return env.settings.subscribe(sync);
+  const off = env.settings.subscribe(sync);
+  return () => {
+    off();
+    for (const e of entries) e.dispose?.();
+  };
 }

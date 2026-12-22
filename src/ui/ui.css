@@ -35,9 +35,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tab.active { color: var(--fg); box-shadow: inset 0 -2px var(--accent); }
 .x { width: 18px; height: 18px; border-radius: 3px; color: var(--muted); line-height: 18px; padding: 0; }
 .x:hover { background: var(--hover); color: var(--fg); }
-/* Closing takes several clicks: a ring fills around × by the fraction done, animated through the registered --p. */
-@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
-.x.arming { border-radius: 50%; color: var(--fg); background: radial-gradient(var(--bg) 52%, transparent 54%), conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--line) 0); transition: --p 0.25s ease-out; }
 .body { flex: 1; min-height: 0; position: relative; }
 .body.own { pointer-events: auto; background: var(--bg); overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-color: var(--sep) transparent; }
 .body.native { pointer-events: none; }
@@ -81,6 +78,13 @@ h2 { font-size: 15px; margin: 2px 0 10px; }
 .sitem :is(select, input[type="text"]) { min-width: 200px; }
 input, select { font: inherit; color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 input[type="number"] { width: 70px; }
+.svolume { width: min(300px, 100%); }
+.svolume .head { display: flex; align-items: baseline; justify-content: space-between; }
+.svolume .head b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.svolume input { box-sizing: border-box; width: 100%; margin: 6px 0; padding: 0; border: 0; accent-color: var(--accent); }
+.svolume .picks { display: flex; gap: 4px; }
+.svolume .picks button { flex: 1 1 0; padding: 3px 0; }
+.svolume .picks button[on] { border-color: var(--accent); color: var(--accent); }
 .controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .danger { color: #ff6b6b; }

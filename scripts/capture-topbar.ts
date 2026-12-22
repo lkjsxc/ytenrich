@@ -91,7 +91,6 @@ const run = async (dark: boolean) => {
     const logo = page.locator('ytenrich-topbar .logo');
     if (await logo.count()) {
       await logo.click();
-      await page.waitForURL((u) => u.pathname === '/', { timeout: 30_000 });
       await page.waitForTimeout(2500);
       console.log(JSON.stringify({ logoHome: page.url(), tabs: await tabs(page) }));
       await sw.evaluate(() =>

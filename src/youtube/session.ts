@@ -16,10 +16,13 @@ import { SITE } from './site.ts';
 
 export type Playback = {
   readonly kept: Signal<string | undefined>;
-  /** The kept video was paused by going Home (owner, Post 292855); its watch page plays it on from there. */
+  /** The video was paused because Home covers it (owner, Post 292855); its Player tab in front plays it on. */
   readonly held: Signal<boolean>;
-  /** Whether the current layout has room for Page beside Player, without moving any divider. */
-  allow(value: boolean, hasPlayer?: boolean): void;
+  /** Which tab of the Player's tile is in front, after every render: Home over the video pauses it, the Player plays
+   * on what Home paused, anything else changes nothing. The address plays no part (owner, Post 354486). */
+  front(tab: 'home' | 'player' | undefined): void;
+  /** Whether the layout has a Player tab: only then is a video kept while pages change. */
+  allow(value: boolean): void;
   close(): void;
   continued(nav: number): boolean;
   dispose(): void;
@@ -33,7 +36,6 @@ export function createPlayback(
   const kept = createSignal<string | undefined>(undefined);
   const held = createSignal(false);
   let room = false;
-  let present = false;
   let media: HTMLVideoElement | null = null; // bound: the one retained media element
   let closed: string | undefined;
   let continuedNav = 0;
@@ -46,39 +48,42 @@ export function createPlayback(
       'ytenrich-session-ready',
       enabled() && room && page.get().kind === 'watch' && !closed,
     );
-  let pausing = false; // held, and the pause waits for the navigation to settle
+  let inFront: 'home' | 'player' | undefined;
+  let paused: { media: HTMLVideoElement; id: string | undefined } | undefined; // what Home holds
+  let pausing = 0; // the frame that pauses it
   const unhold = (): void => {
-    media?.removeEventListener('play', unhold);
-    pausing = false;
+    cancelAnimationFrame(pausing);
+    paused?.media.removeEventListener('play', unhold);
+    paused = undefined;
     held.set(false);
   };
-  /** Home pauses the kept video (owner, Post 292855: Home stops the player and shows Home). Only a video that was
-   * playing is held, so the way back resumes only what Home paused; a play of its own (the user's) lets it go. It is
-   * held at once, so Home's layout knows, and paused once the navigation settled: paused during the guide's cached
-   * Home navigation, YouTube played it again and then reloaded it, losing the session (measured 2026-12-16). */
+  /** Only a video that was playing is held, so the Player plays on only what Home paused; a play of the user's own
+   * lets it go. The pause waits a frame: after YouTube's own Home navigation (Back, the guide) the player is still
+   * moving to the miniplayer, and paused during that, YouTube played it again and reloaded it (measured 2026-12-16). */
   const hold = (): void => {
-    if (!media || media.paused || media.ended || !settings.get().pauseOnHome) return;
-    pausing = true;
+    const video = media ?? sessionMedia();
+    if (!video || video.paused || video.ended || !settings.get().pauseOnHome) return;
+    paused = { media: video, id: watchIdentity() };
     held.set(true);
+    pausing = requestAnimationFrame(() => {
+      video.pause();
+      video.addEventListener('play', unhold);
+    });
   };
-  const pause = (): void => {
-    if (!pausing) return;
-    if (!media || !kept.get() || page.get().kind !== 'home') {
-      unhold(); // Home was left before it settled: the video plays on
-      return;
-    }
-    pausing = false;
-    media.pause();
-    media.addEventListener('play', unhold);
+  const playOn = (): void => {
+    const video = paused?.media;
+    unhold();
+    // Refused (no user gesture): YouTube's own play button stays.
+    if (video && video === sessionMedia()) void video.play().catch(() => undefined);
   };
   const clear = (): void => {
-    unhold();
     media = null;
     settled = false;
     kept.set(undefined);
   };
   const close = (): void => {
     closed = watchIdentity();
+    unhold();
     stopSessionPlayer();
     clear();
     ready();
@@ -111,7 +116,6 @@ export function createPlayback(
       frame = 0;
       settled = true;
       confirm();
-      pause();
     });
   };
   const offNav =
@@ -122,24 +126,22 @@ export function createPlayback(
             cancelAnimationFrame(frame);
             frame = 0;
           }
-          // The Shorts player takes the screen: the video stops there. Home pauses it in its Player tile; other pages
-          // open beside it and it plays on (owner, Post 181197).
+          // The Shorts player takes the screen: the video stops there. Other pages open beside it and it plays on
+          // (owner, Post 181197); Home, in front of it, pauses it (`front`).
           if (kind === 'shorts') {
             if (kept.get()) close();
             return;
           }
           keep(kind);
-          if (kind === 'home') hold();
         })
       : () => {};
   const offPage = page.subscribe((next) => {
     if (next.kind === 'watch') {
       const same = kept.get() === next.videoId && media === sessionMedia() && !media?.ended;
       if (same) continuedNav = next.nav;
-      const resume = same && held.get() ? media : null; // back from Home: on from where it paused
+      if (paused && paused.id !== next.videoId) unhold(); // another video: YouTube starts it itself
       closed = undefined;
       clear();
-      void resume?.play().catch(() => undefined); // refused (no user gesture): YouTube's own play button stays
     } else if (next.kind === 'shorts' && kept.get()) close();
     ready();
   });
@@ -152,14 +154,16 @@ export function createPlayback(
   return {
     kept,
     held,
-    allow(value, hasPlayer = true) {
+    front(tab) {
+      if (tab === inFront) return;
+      inFront = tab;
+      if (tab === 'home') hold();
+      else if (tab === 'player') playOn();
+    },
+    allow(value) {
       room = value;
-      present = hasPlayer;
       ready();
-      if ((!room || !present) && kept.get())
-        queueMicrotask(() => {
-          if ((!room || !present) && kept.get()) close();
-        });
+      if (!room && kept.get()) queueMicrotask(() => !room && kept.get() && close());
     },
     close,
     continued: (nav) => continuedNav === nav,

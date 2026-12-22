@@ -4,7 +4,7 @@ import { spacesKey } from '../../shared/layout-store.ts';
 import { patchSettings } from '../../shared/settings.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import type { WmFamily } from '../../shared/types.ts';
-import { createWmController, type Wm } from '../../wm/controller.ts';
+import { createWmController } from '../../wm/controller.ts';
 import { createFindButton } from '../../wm/find-button.ts';
 import { familyOf } from '../../wm/presets.ts';
 import { createProjector } from '../../wm/projector.ts';
@@ -13,12 +13,12 @@ import { createSpacesBar } from '../../wm/spaces-bar.ts';
 import { createWmStore } from '../../wm/store.ts';
 import { createTopBar } from '../../wm/topbar.ts';
 import { createVolumeButton } from '../../wm/volume-button.ts';
+import type { Wm } from '../../wm/wm.ts';
 import { goHome } from '../../youtube/goto.ts';
 import { placeInMasthead } from '../../youtube/masthead.ts';
 import { SITE } from '../../youtube/site.ts';
 import { isFullscreen, liveSlots } from '../../youtube/slots.ts';
 import type { Feature } from '../features.ts';
-import { writeAuto, writeGain, writePlayerVolume } from './volume.ts';
 
 export const wm: Feature = {
   id: 'wm',
@@ -51,14 +51,12 @@ export const wm: Feature = {
     const loud =
       SITE === 'youtube'
         ? createVolumeButton(
-            writePlayerVolume,
-            writeGain,
             (p) => void patchSettings({ volumeBoost: p }),
-            writeAuto,
             (on) => void patchSettings({ volumeAuto: on }),
           )
         : undefined;
-    const top = SITE === 'youtube' ? createTopBar(goHome, loud?.el) : undefined;
+    const top =
+      SITE === 'youtube' ? createTopBar(() => ctl?.home() || goHome(), loud?.el) : undefined;
     let own = false; // ytenrich's top bar in place of YouTube's masthead
     /** The chips sit in ytenrich's bar, else in YouTube's masthead (`placeInMasthead` acts while they are out). */
     let placed = 0; // when a tick last placed the chips and read YouTube's controls

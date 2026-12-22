@@ -44,7 +44,12 @@ function durationOf(root: Element): number | undefined {
   }
 }
 
-export function nextVideoContext(id: string): NextVideoContext {
+/** Whether YouTube's related list has another page to load. */
+export const relatedGoesOn = (id: string): boolean =>
+  Boolean(watchPage(id)?.querySelector('#related ytd-continuation-item-renderer'));
+
+/** `shown`: the videos on screen already, left out so that the related ones after them fit. */
+export function nextVideoContext(id: string, shown: ReadonlySet<string>): NextVideoContext {
   const watch = watchPage(id);
   const related = new Map<string, NextVideoContext['related'][number]>(); // bound: RELATED_LIMIT
   const list = watch?.querySelector('#related');
@@ -55,7 +60,7 @@ export function nextVideoContext(id: string): NextVideoContext {
       if (!root || roots.has(root)) continue;
       roots.add(root);
       const item = extractItem(root);
-      if (!item?.title || item.id === id || item.kind !== 'video') continue;
+      if (!item?.title || item.id === id || item.kind !== 'video' || shown.has(item.id)) continue;
       const { title, channel } = item;
       related.set(item.id, {
         id: item.id,
@@ -73,5 +78,6 @@ export function nextVideoContext(id: string): NextVideoContext {
     title: watch?.querySelector('ytd-watch-metadata h1')?.textContent?.trim() ?? '',
     channel: watch?.querySelector(WATCH_OWNER_NAME)?.textContent?.trim() ?? '',
     related: [...related.values()],
+    shown: [...shown],
   };
 }

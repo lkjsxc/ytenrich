@@ -78,6 +78,7 @@ Verified live **2026-11-18 JST (2026-11-17 UTC)**, logged-out Chromium, dark the
 
 ## Watch next
 
+- Signed out, the related list of a watch page ends by itself: about 235 videos after its continuations ran dry (2026-12-22, one video, fresh profile). Signed out, YouTube also empties the player (state -1, no media) about 45 s into the second video of a session, with or without ytenrich, and a seek near the end can stall for good.
 - The player can enter `.ended-mode` while the media element’s `ended` is still false. Watch next observes the player class and ignores `.ad-showing`. The countdown’s native cancel button is `.ytp-autonav-endscreen-upnext-cancel-button` (older markup uses `.ytp-upnext-cancel-button`). Clicking it cancels this transition while the Autoplay switch stays on. The native `.ytp-play-button` replays from the ended state.
 - Related video duration is the clock text in `yt-thumbnail-badge-view-model` or `ytd-thumbnail-overlay-time-status-renderer`. Duration badges can render after the card appears, and other badges can contain labels such as LIVE.
 

@@ -73,24 +73,16 @@ describe('route tabs', () => {
     const alone = play(L.pane(['player']), 'search', 'lofi');
     expect(L.views(alone)).toEqual(['player', searchTab('lofi')]);
   });
-  it('Home lives in the Player tile: it comes forward there, and returns there from another tile', () => {
+  it('Home opens in the Player tile, and stays where the user moved it', () => {
     const start = go(watchPreset(1600), 'watch');
-    for (const playing of [false, true]) {
-      const home = routeLayout(start, { kind: 'home', query: '' }, playing);
-      expect(L.paneOfView(home, 'player')?.active).toBe('home');
-    }
-    // Moved beside the player (by an earlier release, or by hand): the next Home takes it back, to the front.
+    const home = go(start, 'home');
+    expect(L.paneOfView(home, 'player')?.active).toBe('home');
+    expect(go(home, 'home')).toBe(home); // already in front: nothing changes
+    const closed = L.removeView(start, 'home')!;
+    expect(L.paneOfView(go(closed, 'home'), 'player')?.tabs).toEqual(['home', 'player']);
     const side = L.paneOfView(start, 'details')!.id;
-    const moved = L.moveView(start, 'home', side, 'center');
-    const back = routeLayout(moved, { kind: 'home', query: '' }, true);
-    const pane = L.paneOfView(back, 'player');
-    expect(pane?.tabs[0]).toBe('home');
-    expect(pane?.active).toBe('home');
-    expect(L.paneOfView(back, 'details')?.tabs).not.toContain('home');
-    // Already there and in front: nothing changes.
-    expect(routeLayout(back, { kind: 'home', query: '' }, true)).toBe(back);
-    // Without a Player tab (a workspace without one), Home comes forward where it is.
-    const noPlayer = L.pane(['recommended', 'home']);
-    expect(L.paneOfView(go(noPlayer, 'home'), 'home')?.active).toBe('home');
+    const moved = go(L.moveView(start, 'home', side, 'center'), 'home');
+    expect(L.paneOfView(moved, 'home')?.id).toBe(side);
+    expect(L.paneOfView(moved, 'player')?.active).toBe('player');
   });
 });

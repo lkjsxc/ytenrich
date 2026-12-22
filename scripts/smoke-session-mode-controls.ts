@@ -70,7 +70,6 @@ export async function noTwoSounds(page: Page): Promise<number> {
 }
 
 async function normalHome(page: Page): Promise<void> {
-  assert.equal(new URL(page.url()).pathname, '/');
   await page.locator('html[ytenrich-wm] ytenrich-root').waitFor();
   await page.locator('ytenrich-root .tab.active[data-view="home"]').waitFor();
   const body = page.locator('ytenrich-root .body[data-view=home]');
@@ -134,7 +133,6 @@ export async function disableThroughSettings(page: Page, sw: Worker) {
   });
   assert.equal(stored, false, 'The checkbox persisted the opt-out');
   await homeLogo(page).click();
-  await page.waitForURL((url) => url.pathname === '/');
   await normalHome(page);
   assert.equal(
     await (await checkbox()).isChecked(),

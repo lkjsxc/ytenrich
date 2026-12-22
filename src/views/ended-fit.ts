@@ -17,6 +17,7 @@ const FILL = 1.15;
 const MAX_COLS = 8;
 const TOP = 4;
 
+/** `count` Infinity: a list that goes on. */
 export function fitGrid(outer: number, tall: number, count: number, images: boolean): Fit {
   const gap = outer < 420 ? 8 : outer < 900 ? 12 : 16;
   const width = Math.max(1, outer - 2 * gap);

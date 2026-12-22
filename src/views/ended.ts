@@ -1,5 +1,5 @@
 // Watch next: the grid a finished video leaves in its player. `content/features/ended.ts` owns its lifetime.
-import { h, replaceChildren } from '../shared/h.ts';
+import { h } from '../shared/h.ts';
 import { closeIcon, replayIcon } from '../shared/icons.ts';
 import type { VideoStat } from '../shared/types.ts';
 import { type Fit, fitGrid } from './ended-fit.ts';
@@ -9,6 +9,8 @@ type Options = {
   /** Thumbnails, by the user's setting and the build (`views/reco-card.ts` `images`). */
   images: boolean;
   onPick(event: MouseEvent, item: VideoStat): void;
+  /** The end of the grid is near: the next page (`add`). */
+  onMore(): void;
   onReplay(): void;
   onClose(): void;
 };
@@ -49,9 +51,10 @@ export function gridStep(key: string, at: number, count: number, cols: number): 
   return to === undefined || to < 0 || to >= count || to === at ? undefined : to;
 }
 
-export function createEndedView({ images, onPick, onReplay, onClose }: Options) {
+export function createEndedView({ images, onPick, onMore, onReplay, onClose }: Options) {
   let fit: Fit | undefined;
   let count = 0;
+  let more = true; // the list goes on past the cards it has
   const heading = h('h2', { tabindex: -1 }, 'Watch next');
   const list = h('ul', { 'data-ended-list': '' });
   const status = h('p', { role: 'status' }, 'Finding videos…');
@@ -75,23 +78,44 @@ export function createEndedView({ images, onPick, onReplay, onClose }: Options) 
           ? h(
               'span',
               { 'data-ended-thumb': '' },
-              h('img', { ...IMG, src: thumbUrl(item, 'mqdefault') }),
+              h('img', {
+                ...IMG,
+                loading: count ? 'lazy' : 'eager',
+                src: thumbUrl(item, 'mqdefault'),
+              }),
               time ? h('time', null, time) : null,
             )
           : null,
         h('b', null, item.title || item.id),
-        h('span', null, [item.channel, images ? '' : time].filter(Boolean).join(' · ')),
+        h(
+          'span',
+          null,
+          [item.channel, images ? '' : time, item.opened ? 'opened' : '']
+            .filter(Boolean)
+            .join(' · '),
+        ),
       ),
     );
   };
 
   const layout = (): void => {
     if (!count || !list.clientWidth) return;
-    fit = fitGrid(list.clientWidth, list.clientHeight, count, images);
+    // While it goes on, the grid is that of a long list: the columns stay as pages arrive.
+    fit = fitGrid(list.clientWidth, list.clientHeight, more ? Infinity : count, images);
     list.style.setProperty('--cols', String(fit.cols));
     list.style.setProperty('--row', `${fit.row}px`);
     list.style.setProperty('--gap', `${fit.gap}px`);
   };
+  // The end of the grid: asks for the next page while it is still two screens away, once per page.
+  const tail = h('li', { 'data-ended-tail': '' }, 'Loading more…');
+  const near = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      onMore();
+    },
+    { root: list, rootMargin: '0px 0px 200% 0px' },
+  );
   const resize = new ResizeObserver(layout);
   resize.observe(list);
 
@@ -138,15 +162,24 @@ export function createEndedView({ images, onPick, onReplay, onClose }: Options) 
   return {
     el,
     focus: () => heading.focus({ preventScroll: true }),
-    show(rows: readonly VideoStat[]) {
+    /** The next page of videos, after those on screen; `goesOn` false: there is nothing after them. */
+    add(rows: readonly VideoStat[], goesOn: boolean) {
+      const first = !count;
       // Focus waiting on the heading moves to the first video, so Enter plays the top pick.
-      const lead = el.contains(document.activeElement);
+      const lead = first && el.contains(document.activeElement);
       status.remove();
-      count = rows.length;
-      replaceChildren(list, rows.map(card));
-      layout();
+      const next = rows.map(card);
+      count += rows.length;
+      more = goesOn;
+      if (!goesOn) tail.textContent = 'That is every video on record for now.';
+      list.append(...next, tail);
+      if (first || !goesOn) layout();
+      if (goesOn) near.observe(tail);
       if (lead) cards()[0]?.focus({ preventScroll: true });
     },
-    dispose: () => resize.disconnect(),
+    dispose() {
+      near.disconnect();
+      resize.disconnect();
+    },
   };
 }

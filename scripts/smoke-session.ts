@@ -1,6 +1,6 @@
 // Real YouTube + extension: continuous playback through SPA browsing, history and replacement, in one browser.
 import assert from 'node:assert/strict';
-import { homeLogo, rect, searchFor } from './smoke-lib.ts';
+import { rect, searchFor } from './smoke-lib.ts';
 import { openOwnHistory } from './smoke-session-history.ts';
 import { goHomeAndResume } from './smoke-session-home.ts';
 import { launchSession } from './smoke-session-launch.ts';
@@ -17,7 +17,6 @@ assert.match(original, /^[\w-]{6,}$/);
 const { ctx, page, sw, errors } = await launchSession({
   statsEnabled: true,
   introDone: true,
-  closeClicks: 1,
 });
 const facts: unknown[] = []; // bound: the fixed sequence of at most 24 navigations below
 let stage = 'starting';
@@ -54,12 +53,10 @@ try {
     await page.mouse.move(0, 0);
     facts.push(await proof.check(name, pageTile));
   };
-  const home = (url: URL): boolean => url.pathname === '/';
   const search = (url: URL): boolean => url.pathname === '/results';
   const channel = (url: URL): boolean => /^\/(?:@|channel\/|c\/|user\/)/.test(url.pathname);
   const watchingOriginal = (url: URL): boolean =>
     url.pathname === '/watch' && url.searchParams.get('v') === original;
-  const goHome = () => homeLogo(page).click();
   const goChannel = () =>
     page
       .locator(
@@ -165,7 +162,7 @@ try {
   stage = 'go home';
   facts.push(await goHomeAndResume(page, sw, original));
 
-  // A fresh scenario verifies the Settings opt-out restores the ordinary Home family and stops playback.
+  // A fresh scenario verifies the Settings opt-out: leaving the watch page stops playback.
   stage = 'setting off';
   await page.waitForTimeout(500); // let the intentional close's existing storage debounce finish
   await sw.evaluate(async () => {
@@ -178,8 +175,8 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`https://www.youtube.com/watch?v=${original}`, { waitUntil: 'domcontentloaded' });
   const offVideo = await readyVideo(page);
-  await goHome();
-  await page.waitForURL(home);
+  await searchFor(page, 'lofi hip hop');
+  await page.waitForURL(search);
   await assertStopped(page);
   await offVideo.dispose();
   facts.push({ label: stage, stopped: true });

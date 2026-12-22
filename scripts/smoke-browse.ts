@@ -105,13 +105,13 @@ try {
   await page.screenshot({ path: 'tmp/smoke-browse-watch.png' });
 
   await search('jazz piano');
-  const second = { tabs: await tabs(page), front: await front() };
+  const second = { tabs: await tabs(page), front: await front(), url: page.url() };
   assert(second.front.includes(JAZZ), 'A new search opens its own tab');
   assert(second.tabs.split('|').includes(LOFI), 'The first search tab stays');
 
   await page.click('ytenrich-topbar .logo'); // the bar is on here (checkSearchStart)
-  await page.waitForURL((url) => url.pathname === '/');
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(2000);
+  assert(second.url === page.url(), 'Home leaves the page as it is');
   const back = { tabs: await tabs(page), front: await front() };
   assert(back.front.includes('home'), 'Home comes forward again');
   for (const t of [LOFI, JAZZ]) assert(back.tabs.split('|').includes(t), `${t} stays on Home`);

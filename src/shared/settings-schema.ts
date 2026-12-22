@@ -28,7 +28,7 @@ const SCHEMA: readonly SettingField[] = [
   field(
     'pauseOnHome',
     'Layout: Pause on Home',
-    'Going Home (the logo, Home in the guide or the Home tab) pauses the video and shows Home in its place. The Player tab, marked ❚❚, or Back plays it on from where it paused. Off, the video plays on behind Home, its Player tab marked ▶.',
+    'Home (its tab or the logo) opens over the video and pauses it; the page you are on stays open. The Player tab, marked ❚❚, plays it on from where it paused. Off, the video plays on behind Home, its Player tab marked ▶.',
     BOOL,
   ),
   field(
@@ -42,12 +42,6 @@ const SCHEMA: readonly SettingField[] = [
     'Layout: Expand details',
     'Open every video with its description expanded.',
     BOOL,
-  ),
-  field(
-    'volumeBoost',
-    'Playback: Volume boost',
-    'Louder than YouTube’s 100%, up to 1200%, on top of the player’s own volume. Loud parts are limited instead of clipping. The speaker in the top bar sets it too.',
-    num(100, 1200),
   ),
   field(
     'volumeAuto',
@@ -72,12 +66,6 @@ const SCHEMA: readonly SettingField[] = [
     'Layout: Tab bar scale',
     'Size of the tab bars on top of the UI scale. 1.00 is the same as the rest.',
     num(0.8, 2, 0.05),
-  ),
-  field(
-    'closeClicks',
-    'Layout: Clicks to close a tab',
-    'Clicks on × that close a tab. 1 closes at once.',
-    num(1, 5),
   ),
   field(
     'statsEnabled',

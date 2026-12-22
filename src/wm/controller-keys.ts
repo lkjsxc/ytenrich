@@ -27,8 +27,8 @@ export type KeyDeps = {
   open(pane: L.PaneNode, kind: string): void;
   close(view: L.ViewId): void;
   focus(view: L.ViewId): void;
-  /** A route tab brought forward goes to its address, as a click on it does (`route-nav.ts` go). */
-  go(view: L.ViewId): void;
+  /** A tab brought forward, as a click on it does: a route tab goes to its address (`route-nav.ts` go). */
+  show(view: L.ViewId): void;
   reset(): void;
   /** On youtube.com: what the search panel offers as you type (and so it searches YouTube). */
   suggest?(changed: () => void): SuggestSource;
@@ -46,7 +46,7 @@ export type ControllerKeys = WmKeys & {
 };
 
 export function createControllerKeys(d: KeyDeps): ControllerKeys {
-  const show = (tab: L.ViewId): void => (d.set(T.show(d.root(), tab)), d.go(tab));
+  const { show } = d;
   const choices = (): Choice[] => {
     const open = new Set(L.views(d.root()).map(kindOf));
     const choice = (v: ViewDef): Choice => ({

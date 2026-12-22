@@ -20,7 +20,6 @@ export const DEFAULT_SETTINGS = {
   tabWidth: 95, // px before the tab scale, as lava89's; 0 fits each tab to its title
   uiScale: 1, // 1.00 = normal size; ytenrich's own UI only
   tabScale: 1.2, // tab bars, on top of uiScale
-  closeClicks: 3, // clicks on × that close a tab (1 = at once)
   recoMeta: false, // Recommended: how often and where each video appeared
   expandDetails: true, // watch pages open with the description expanded
   shortsAsVideos: true, // Shorts play in the watch player, tiled like any video

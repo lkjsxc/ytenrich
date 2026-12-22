@@ -36,9 +36,9 @@ export const collect: Feature = {
       toggleAttr(
         document.documentElement,
         HARVEST,
-        mode() === 'more' &&
-          offered.size < (want ? MAX_PER_PAGE : MIN_PER_PAGE) &&
-          !document.hidden,
+        !document.hidden &&
+          (rt.hungry.get() ||
+            (mode() === 'more' && offered.size < (want ? MAX_PER_PAGE : MIN_PER_PAGE))),
       );
     const flush = (): void => {
       timer = undefined;
@@ -80,6 +80,7 @@ export const collect: Feature = {
       }),
     );
     d.add(rt.settings.subscribe(steer));
+    d.add(rt.hungry.subscribe(steer));
     document.addEventListener('visibilitychange', steer);
     window.addEventListener('pagehide', flush);
     d.add(() => {

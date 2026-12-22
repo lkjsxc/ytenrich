@@ -20,8 +20,8 @@ export const NARROW = 760;
 
 /** Default youtube.com workspace, after the owner's own workspace (Post 288283): the main tile large at the top left
  * over ytenrich's lists (Videos, Shorts, Mix lists, Stats; Channels and This channel behind them), and one column on
- * the right for the video and the rest: Details, Comments, History, Notifications, Settings, with the playlist in
- * front while one is playing. Below `NARROW` the main tile is over one pane with every other tab. */
+ * the right for the video and the rest: Details, Videos (a list of its own beside the video's details, owner Post
+ * 354486), Comments, History, Notifications, Settings, with the playlist in front while one is playing. Below `NARROW` the main tile is over one pane with every other tab. */
 const LISTS = [
   'recommended',
   'recommended-shorts',
@@ -30,9 +30,12 @@ const LISTS = [
   'recommended-channels',
   'channel-videos',
 ];
+/** The right column's own Videos tab: the lists tile keeps its own (`own-views.ts`: a second tab of a view). */
+const SIDE_VIDEOS = 'recommended~2';
 const SIDE = [
   'playlist',
   'details',
+  SIDE_VIDEOS,
   'chapters',
   'comments',
   'chat',
@@ -52,7 +55,7 @@ export function watchPreset(width = globalThis.innerWidth || 1600): LayoutNode {
           [
             'playlist',
             ...LISTS.slice(0, 3),
-            ...SIDE.slice(1, -3),
+            ...SIDE.slice(1, -3).filter((t) => t !== SIDE_VIDEOS), // the lists are in this pane already
             'guide',
             ...LISTS.slice(3),
             'settings',

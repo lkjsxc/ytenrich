@@ -33,7 +33,6 @@ const { ctx, page, sw, errors } = await launchSession({
   statsEnabled: false,
   introDone: true,
   shortsAsVideos: false,
-  closeClicks: 1,
 });
 page.setDefaultTimeout(30_000);
 const facts: unknown[] = []; // bound: the fixed sequence of modes below

@@ -1,5 +1,5 @@
 import { createDisposables } from '../../shared/signal.ts';
-import type { RecoQuery } from '../../shared/types.ts';
+import type { RecoPage, RecoQuery } from '../../shared/types.ts';
 import { createEndedView } from '../../views/ended.ts';
 import { openVideo } from '../../views/open.ts';
 import {
@@ -7,12 +7,17 @@ import {
   canShowWatchEnd,
   endedPlayer,
   nextVideoContext,
+  relatedGoesOn,
   replayWatch,
 } from '../../youtube/ended.ts';
 import { isOwnEscape } from '../../youtube/escape.ts';
 import type { Feature } from '../features.ts';
+import type { Runtime } from '../runtime.ts';
 
-const LIMIT = 24;
+const PAGE = 24;
+const RELATED_MS = 6000; // YouTube answers a related page well within this, or not at all
+const SETTLE_MS = 400; // a page's tiles arrive over a few frames
+
 const QUERY: RecoQuery = {
   channel: '',
   group: false,
@@ -21,6 +26,24 @@ const QUERY: RecoQuery = {
   order: 'ranked',
   text: '',
 };
+
+/** Lets YouTube load the next page of its related list (`collect.ts`); whether new tiles came. */
+function loadRelated(rt: Runtime, id: string): Promise<boolean> {
+  if (!relatedGoesOn(id)) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let timer = setTimeout(() => done(false), RELATED_MS);
+    const done = (came: boolean): void => {
+      off();
+      rt.hungry.set(false);
+      resolve(came);
+    };
+    const off = rt.scanner.onItem(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => done(true), SETTLE_MS);
+    });
+    rt.hungry.set(true);
+  });
+}
 
 export const ended: Feature = {
   id: 'ended',
@@ -64,9 +87,41 @@ export const ended: Feature = {
       if (active?.id === id) return;
       reset();
       const host = player;
+      const shown = new Set<string>(); // bound: the cards of this view
+      let opened = false; // after everything unopened: the ones you opened before
+      /** The next page: the best of what is not on screen yet, from the record and the related list. When both run
+       * out, YouTube loads more of the related list; when that ends too, videos opened before follow. */
+      const more = async (): Promise<void> => {
+        const page = (): Promise<RecoPage> =>
+          rt.call('recommend', {
+            query: { ...QUERY, opened },
+            limit: PAGE,
+            next: nextVideoContext(id, shown),
+          });
+        const on = (): boolean => active?.view === view && view.el.isConnected;
+        let { rows } = await page();
+        if (!rows.length && on() && (await loadRelated(rt, id))) ({ rows } = await page());
+        if (!rows.length && !opened && shown.size && on()) {
+          opened = true;
+          ({ rows } = await page());
+        }
+        if (!on()) return;
+        for (const row of rows) shown.add(row.id);
+        if (shown.size) view.add(rows, rows.length > 0);
+        else close();
+      };
+      const load = (): void =>
+        void more().catch((e: unknown) => {
+          if (active?.view === view) {
+            if (shown.size) view.add([], false);
+            else close();
+          }
+          rt.log.write('warn', 'ended', String(e));
+        });
       const view = createEndedView({
         images: !__FIREFOX__ && rt.settings.get().thumbnailsEnabled,
         onPick: (event, item) => openVideo(event, item, {}),
+        onMore: load,
         onReplay() {
           close();
           replayWatch(host);
@@ -78,17 +133,7 @@ export const ended: Feature = {
         document.activeElement === document.body || host.contains(document.activeElement);
       host.append(view.el);
       if (focus) view.focus();
-      void rt.call('recommend', { query: QUERY, limit: LIMIT, next: nextVideoContext(id) }).then(
-        ({ rows }) => {
-          if (active?.view !== view || !view.el.isConnected) return;
-          if (rows.length) view.show(rows);
-          else close();
-        },
-        (e: unknown) => {
-          if (active?.view === view) close();
-          rt.log.write('warn', 'ended', String(e));
-        },
-      );
+      load();
     };
     const observer = new MutationObserver(sync);
     const onEscape = (e: KeyboardEvent): void => {

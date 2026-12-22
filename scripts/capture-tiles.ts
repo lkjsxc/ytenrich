@@ -82,8 +82,7 @@ try {
       await root.locator('.pane.folded .tab').first().click();
       await page.waitForTimeout(1000);
       f.unfolded = await layout();
-      await root.locator('.tab[data-view^="home"]').click(); // Home beside the playing video, then maximized
-      await page.waitForURL((u) => u.pathname === '/', { timeout: 30_000 });
+      await root.locator('.tab[data-view^="home"]').click(); // Home over the video, then maximized
       await page.waitForTimeout(3000);
       await fromMenu(paneWith('home'), 'Maximize tile');
       await page.waitForTimeout(1500);

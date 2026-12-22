@@ -7,6 +7,7 @@ import {
   type SettingField,
   type Settings,
 } from '../shared/settings.ts';
+import { createVolumeControl } from './volume-control.ts';
 
 export type Entry = {
   readonly group: string;
@@ -15,6 +16,7 @@ export type Entry = {
   readonly node: HTMLElement;
   /** Shows the stored value, leaving the focused control alone; returns whether it differs from the default. */
   sync(s: Settings, focused: Element | null): boolean;
+  dispose?(): void;
 };
 
 type Control = { readonly input: HTMLElement; set(value: unknown): void };
@@ -109,5 +111,30 @@ export function fieldEntry(f: SettingField): Entry {
       if (focused !== c.input) c.set(s[f.key]);
       return changed;
     },
+  };
+}
+
+/** Playback: Volume, the top bar's 0–1200% (`volume-control.ts`), where a player is in the page: youtube.com and
+ * YouTube Music (which has no top bar of ytenrich's), not the toolbar button's page. */
+export function volumeEntry(): Entry {
+  const save = (percent: number): void => void patchSettings({ volumeBoost: percent });
+  const c = createVolumeControl(save);
+  const desc =
+    'From 0 to 1200%. Up to 100% it is YouTube’s own volume; past it ytenrich makes it louder, with loud parts limited instead of clipping. The speaker in the top bar is the same volume.';
+  return {
+    group: 'Playback',
+    text: searchText('Playback', 'Volume', 'boost louder', desc),
+    node: frame(
+      'Playback',
+      'Volume',
+      null,
+      h('div', { class: 'muted' }, desc),
+      h('div', { class: 'svolume' }, [...c.parts]),
+    ),
+    sync(s) {
+      c.set(s.volumeBoost);
+      return s.volumeBoost !== DEFAULT_SETTINGS.volumeBoost;
+    },
+    dispose: c.dispose,
   };
 }

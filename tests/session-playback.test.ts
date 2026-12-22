@@ -119,7 +119,7 @@ describe('playback session lifecycle', () => {
   it('stops a retained player when a selected workspace has no player', async () => {
     const f = fixture();
     f.browse();
-    f.playback.allow(false, false);
+    f.playback.allow(false);
     await Promise.resolve();
     expect(f.playback.kept.get()).toBeUndefined();
     expect(dom.stopSessionPlayer).toHaveBeenCalledTimes(1);
@@ -133,24 +133,15 @@ describe('playback session lifecycle', () => {
     expect(f.playback.kept.get()).toBe('first');
   });
 
-  it('stops retained playback when the selected workspace has only Player', async () => {
-    const f = fixture();
-    f.browse();
-    f.playback.allow(false, true);
-    expect(f.playback.kept.get()).toBe('first');
-    await Promise.resolve();
-    expect(f.playback.kept.get()).toBeUndefined();
-    expect(dom.stopSessionPlayer).toHaveBeenCalledTimes(1);
-  });
   it('does not stop ordinary watch playback or a session whose room returns synchronously', async () => {
     const f = fixture();
-    f.playback.allow(false, true);
+    f.playback.allow(false);
     await Promise.resolve();
     expect(dom.stopSessionPlayer).not.toHaveBeenCalled();
-    f.playback.allow(true, true);
+    f.playback.allow(true);
     f.browse();
-    f.playback.allow(false, true);
-    f.playback.allow(true, true);
+    f.playback.allow(false);
+    f.playback.allow(true);
     await Promise.resolve();
     expect(f.playback.kept.get()).toBe('first');
     expect(dom.stopSessionPlayer).not.toHaveBeenCalled();

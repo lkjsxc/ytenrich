@@ -98,7 +98,7 @@ try {
     )?.setVolume?.(10);
   });
   await page.click('ytenrich-volume .act');
-  await page.click('ytenrich-volume .picks button:nth-child(3)');
+  await page.click('ytenrich-volume .picks button:nth-child(4)');
   await page.waitForTimeout(500);
   console.log(JSON.stringify({ step: '400%, player at 10%', ...(await measure()) }));
   await page.keyboard.press('Escape');
@@ -107,7 +107,7 @@ try {
   await shot('boosted-900');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.click('ytenrich-volume .act');
-  await page.click('ytenrich-volume .picks button:first-child');
+  await page.click('ytenrich-volume .picks button:nth-child(3)');
   await page.waitForTimeout(800);
   await page.keyboard.press('Escape');
   await shot('back-100');

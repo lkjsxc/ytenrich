@@ -13,6 +13,8 @@ const suites = onlyModes
       'smoke',
       'smoke-browse',
       'smoke-back',
+      'smoke-home',
+      'smoke-ended',
       'smoke-music',
       'smoke-history',
       'smoke-session',

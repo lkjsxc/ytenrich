@@ -19,7 +19,6 @@ try {
   await page.waitForURL((u) => u.pathname === '/results');
   await page.waitForTimeout(6000); // the collector offers what the page holds, a moment after it rendered
   await homeLogo(page).click();
-  await page.waitForURL((u) => u.pathname === '/');
   const lists = page.locator('ytenrich-root .pane', {
     has: page.locator('.tab[data-view=recommended]'),
   });

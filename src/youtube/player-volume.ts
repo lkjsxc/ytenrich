@@ -3,6 +3,9 @@
 // own slider, keys, a new video), and before any player exists from what YouTube keeps for the next one
 // (`yt-player-volume` in localStorage). Set on <html ytenrich-volume-set> with the event of that name: through the
 // player when there is one, and in that record, so the next page starts there too.
+// YouTube Music keeps a volume of its own (measured 2026-12-22: its bar's slider, 0–100 on a curve, 50 plays at 20, kept
+// in the PREF cookie; the player API moved neither and was undone by a reload), so there it is that slider's number, set
+// through the bar.
 import { readVolume, VOLUME_ATTR, VOLUME_SET, writeVolume } from '../shared/volume.ts';
 
 type Player = {
@@ -41,12 +44,22 @@ function store(volume: number): void {
   }
 }
 
+type MusicBar = HTMLElement & { updateVolume?(v: number): void };
+const music = location.hostname === 'music.youtube.com';
+const musicBar = (): MusicBar | null =>
+  music ? document.querySelector('ytmusic-player-bar') : null;
+const musicVolume = (): number | undefined =>
+  musicBar()?.querySelector<HTMLElement & { value?: number }>('#volume-slider')?.value;
+
 function report(): void {
   const p = player();
+  const bar = musicVolume();
   const now =
-    typeof p?.getVolume === 'function'
-      ? { volume: p.getVolume(), muted: p.isMuted?.() === true }
-      : stored();
+    typeof bar === 'number'
+      ? { volume: bar, muted: bar > 0 && p?.isMuted?.() === true } // at 0 the app also mutes
+      : typeof p?.getVolume === 'function'
+        ? { volume: p.getVolume(), muted: p.isMuted?.() === true }
+        : stored();
   if (!now || !Number.isFinite(now.volume)) return;
   const text = writeVolume(now);
   if (html.getAttribute(VOLUME_ATTR) !== text) html.setAttribute(VOLUME_ATTR, text);
@@ -54,6 +67,12 @@ function report(): void {
 
 document.addEventListener(VOLUME_SET, () => {
   const { volume } = readVolume(html.getAttribute(VOLUME_SET));
+  const bar = musicBar();
+  if (bar?.updateVolume) {
+    bar.updateVolume(volume);
+    requestAnimationFrame(report); // its slider follows in the app's own update
+    return;
+  }
   const p = player();
   if (typeof p?.setVolume === 'function') {
     p.setVolume(volume);
@@ -65,7 +84,11 @@ document.addEventListener(VOLUME_SET, () => {
 // Media events do not bubble: the capture phase on the document sees them.
 document.addEventListener(
   'volumechange',
-  (e) => (e.target as Element | null)?.closest?.('#movie_player') && report(),
+  (e) => {
+    if (!(e.target as Element | null)?.closest?.('#movie_player')) return;
+    if (music) requestAnimationFrame(report);
+    else report();
+  },
   true,
 );
 report();

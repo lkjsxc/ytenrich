@@ -41,7 +41,7 @@ describe('layout', () => {
       ['music', musicPreset(1600)],
     ] as const) {
       const known = new Set(viewsOf(family).map((v) => v.id));
-      expect(L.views(preset).filter((v) => !known.has(v))).toEqual([]);
+      expect(L.views(preset).filter((v) => !known.has(kindOf(v)))).toEqual([]);
     }
     expect(viewsOf('shorts').some((v) => v.id === 'player')).toBe(false);
     expect(viewsOf('music').some((v) => v.id === 'recommended' || v.id === 'player')).toBe(false);
@@ -179,7 +179,7 @@ describe('layout', () => {
             'recommended|recommended-shorts|recommended-mixes|stats|recommended-channels|channel-videos',
           ],
         },
-        'playlist|details|chapters|comments|chat|history|notifications|settings|guide|log',
+        'playlist|details|recommended~2|chapters|comments|chat|history|notifications|settings|guide|log',
       ],
     });
     const narrow = watchPreset(700);

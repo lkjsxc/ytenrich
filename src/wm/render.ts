@@ -10,8 +10,6 @@ export type RenderCtx = {
   isNative(view: ViewId): boolean;
   onTabDown(view: ViewId, e: PointerEvent, tab: HTMLElement): void;
   onClose(view: ViewId): void;
-  /** Clicks on × that close a tab (a guard against closing by accident). */
-  closeClicks(): number;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
   onAdd(pane: PaneNode): void;
   /** Whether the pane may maximize and collapse (not a lone tile; collapse keeps an open sibling), and the toggles. */
@@ -55,7 +53,7 @@ function undoButton(p: PaneNode, ctx: RenderCtx, dir: Dir | undefined): HTMLElem
 
 function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTMLElement {
   const tab = (view: ViewId): HTMLElement => {
-    const close = closeButton(ctx.closeClicks, () => ctx.onClose(view));
+    const close = closeButton(() => ctx.onClose(view));
     const el: HTMLElement = h(
       'div',
       {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fixture } from './session-fixture.ts';
 
-// Home pauses the kept video and its watch page plays it on (owner, Post 292855).
+// Home over the video pauses it and its Player plays it on (owner, Posts 292855 and 354486).
 const playing = (video: HTMLVideoElement) => {
   let paused = false;
   Object.defineProperty(video, 'paused', { configurable: true, get: () => paused });
@@ -15,74 +15,76 @@ const playing = (video: HTMLVideoElement) => {
   });
   return { pause, play };
 };
+/** Home in front of the Player, as the controller tells after a render (`route-nav.ts` tell). */
 const home = (f: ReturnType<typeof fixture>) => {
-  f.start('home');
-  f.navigate('home');
-  f.settle();
+  f.playback.front('home');
+  vi.runOnlyPendingTimers();
 };
 
-describe('Home and the kept video', () => {
-  it('pauses it in its tile and plays it on when its Player comes back', () => {
+describe('Home over the video', () => {
+  it('pauses it on its own page, with no navigation, and the Player plays it on', () => {
     const f = fixture();
     const media = playing(f.video);
+    f.playback.front('player');
     home(f);
-    expect(f.playback.kept.get()).toBe('first');
     expect(media.pause).toHaveBeenCalledOnce();
     expect(f.playback.held.get()).toBe(true);
-    f.start('browse'); // a search from Home leaves it paused
-    f.navigate('search');
-    expect(f.playback.held.get()).toBe(true);
-    f.start('watch');
-    f.navigate('watch', 'first');
+    expect(f.playback.kept.get()).toBeUndefined(); // the watch page never left
+    f.playback.front('home'); // another render changes nothing
+    f.playback.front('player');
     expect(media.play).toHaveBeenCalledOnce();
     expect(f.playback.held.get()).toBe(false);
   });
 
-  it('pauses a video kept through another page once it reaches Home', () => {
+  it('a search from Home leaves it paused; its Player or its watch page plays it on', () => {
     const f = fixture();
     const media = playing(f.video);
+    home(f);
     f.start('browse');
     f.navigate('search');
     f.settle();
-    expect(media.pause).not.toHaveBeenCalled();
-    f.start('home');
-    f.navigate('home');
-    expect(f.playback.held.get()).toBe(true); // at once, for Home's layout
-    expect(media.pause).not.toHaveBeenCalled(); // not while YouTube moves it to its miniplayer
-    f.settle();
-    expect(media.pause).toHaveBeenCalledOnce();
+    f.playback.front(undefined); // the search tab, in the Player's tile
+    expect(f.playback.kept.get()).toBe('first');
+    expect(f.playback.held.get()).toBe(true);
+    f.start('watch');
+    f.navigate('watch', 'first');
+    f.playback.front('player');
+    expect(media.play).toHaveBeenCalledOnce();
+    expect(f.playback.held.get()).toBe(false);
   });
 
-  it('resumes only what Home paused: not a video paused before, nor one the user played again', () => {
+  it('waits a frame after YouTube’s own Home navigation (Back, the guide)', () => {
+    const f = fixture();
+    const media = playing(f.video);
+    f.start('home');
+    f.navigate('home');
+    f.playback.front('home');
+    expect(f.playback.held.get()).toBe(true);
+    expect(media.pause).not.toHaveBeenCalled(); // YouTube still moves it to its miniplayer
+    f.settle();
+    expect(media.pause).toHaveBeenCalledOnce();
+    expect(f.playback.kept.get()).toBe('first');
+  });
+
+  it('leaves a video the user paused paused, and lets go of one the user plays', () => {
     const f = fixture();
     const media = playing(f.video);
     f.video.pause();
     media.pause.mockClear();
     home(f);
-    expect(media.pause).not.toHaveBeenCalled();
     expect(f.playback.held.get()).toBe(false);
-    f.navigate('watch', 'first');
+    f.playback.front('player');
+    expect(media.pause).not.toHaveBeenCalled();
     expect(media.play).not.toHaveBeenCalled();
 
     const g = fixture();
     const again = playing(g.video);
     home(g);
-    void g.video.play(); // YouTube's own play button, on a Player visible beside Home
+    void g.video.play(); // a media key
     expect(g.playback.held.get()).toBe(false);
     again.play.mockClear();
-    g.navigate('watch', 'first');
+    g.playback.front('player');
     expect(again.play).not.toHaveBeenCalled();
-  });
-
-  it('lets the hold go when Home is left before it settles', () => {
-    const f = fixture();
-    const media = playing(f.video);
-    f.start('home');
-    f.start('browse');
-    f.navigate('search');
-    f.settle();
-    expect(media.pause).not.toHaveBeenCalled();
-    expect(f.playback.held.get()).toBe(false);
   });
 
   it('a different video from Home lets the held one go; Settings can keep it playing', () => {
@@ -90,6 +92,7 @@ describe('Home and the kept video', () => {
     const media = playing(f.video);
     home(f);
     f.navigate('watch', 'second');
+    f.playback.front('player');
     expect(media.play).not.toHaveBeenCalled();
     expect(f.playback.held.get()).toBe(false);
 
@@ -97,7 +100,6 @@ describe('Home and the kept video', () => {
     g.settings.set({ ...g.settings.get(), pauseOnHome: false });
     const on = playing(g.video);
     home(g);
-    expect(g.playback.kept.get()).toBe('first');
     expect(on.pause).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
-// Home while a video plays: the video pauses in its Player tab and Home takes the main tile over it; the Player tab,
-// marked paused, plays it on from there (owner, Post 292855). Closed unfinished, the video waits in Continue (a New
+// Home while a video plays: Home takes the main tile over the video, which pauses, and the page stays the video's own
+// (owner, Posts 292855 and 354486); the Player tab, marked paused, plays it on from there. Closed unfinished, the video waits in Continue (a New
 // tab choice, opened here in the lists tile: Home has no Continue since Post 288283), which resumes it where it was left.
 import assert from 'node:assert/strict';
 import type { Page, Worker } from 'playwright';
@@ -25,10 +25,10 @@ export async function goHomeAndResume(
   await media.dispose();
   await page.waitForTimeout(2000); // past resume.ts's settle time after the page change
   await homeLogo(page).click();
-  await page.waitForURL((url) => url.pathname === '/');
   const main = page.locator('ytenrich-root .pane', { has: page.locator('.tab[data-view=player]') });
   await main.locator('.tab.active[data-view=home]').waitFor(); // over the Player, in its tile
   await main.locator('.tab.held[data-view=player]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('v'), id, 'Home does not leave the page');
   const paused = await page.waitForFunction(
     () => {
       const v = document.querySelector<HTMLVideoElement>('#movie_player video');
@@ -66,7 +66,6 @@ export async function goHomeAndResume(
   );
   await page.screenshot({ path: 'tmp/smoke-session-home-resumed.png' });
   await homeLogo(page).click();
-  await page.waitForURL((url) => url.pathname === '/');
   await main.locator('.tab.held[data-view=player]').waitFor();
   await page.locator('ytenrich-root .tab[data-view=player] button.x').click();
   await assertStopped(page, true);
@@ -115,7 +114,6 @@ export async function goHomeAndResume(
     document.querySelector<HTMLVideoElement>('#movie_player video')?.pause(),
   );
   await homeLogo(page).click();
-  await page.waitForURL((url) => url.pathname === '/');
   // Continue may still hold other unfinished videos (the session smoke leaves the one it picked), so wait for the
   // list to render, then for this video's card to go; the empty-state footer only shows when nothing is left.
   await page

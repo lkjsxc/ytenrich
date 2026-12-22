@@ -1,35 +1,13 @@
-// A tile's row of tabs (the scrolling part of its bar, after the fixed head; render.ts): the guarded close button, sideways wheel scrolling and the "more tabs this way" fade.
+// A tile's row of tabs (the scrolling part of its bar, after the fixed head; render.ts): the close button, sideways wheel scrolling and the "more tabs this way" fade.
 import { h } from '../shared/h.ts';
 
-const ARM_MS = 2500; // a started close is forgotten after this long without another click
-
-/** × that closes on the n-th click; until then a ring fills around it (`--p` is the filled fraction). */
-export function closeButton(need: () => number, run: () => void): HTMLElement {
-  let count = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const show = (): void => {
-    const left = need() - count;
-    el.classList.toggle('arming', count > 0);
-    el.style.setProperty('--p', String(count / need()));
-    el.title = count ? `Click ${left} more time${left > 1 ? 's' : ''} to close` : 'Close tab';
-  };
-  const el: HTMLElement = h(
+/** × closes the tab at once (owner Post 354486: three presses were a nuisance); Alt+Shift+T brings it back. */
+export const closeButton = (run: () => void): HTMLElement =>
+  h(
     'button',
-    {
-      class: 'x',
-      title: 'Close tab',
-      onpointerdown: (e) => e.stopPropagation(),
-      onclick: () => {
-        clearTimeout(timer);
-        if (++count >= need()) return run();
-        timer = setTimeout(() => ((count = 0), show()), ARM_MS);
-        show();
-      },
-    },
+    { class: 'x', title: 'Close tab', onpointerdown: (e) => e.stopPropagation(), onclick: run },
     '×',
   );
-  return el;
-}
 
 /** Marks which sides of a bar hide more tabs; ui.css fades the tabs out toward those sides. */
 function fade(strip: HTMLElement): void {
