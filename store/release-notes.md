@@ -1,6 +1,11 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.39
+
+- Hiding or dimming over-exposed videos now waits until a video has been on your screen over more than a day. Recommendations further down a page that you never scrolled to no longer count toward that day. (This filter is off by default.)
+- Search's For you order now recognizes a Japanese word ending in ー right before a number or a Latin letter, such as カレー in "カレー10選", so those results can move up like other matches.
+
 ## 0.2.38
 
 - The Watch next list shown in the player when a video ends now keeps loading as you scroll instead of stopping at 24. It shows videos ranked for you, then more of YouTube's related videos, then ones you opened before, without repeating any.

@@ -27,7 +27,8 @@ export function isSuppressed(
   now = Date.now(),
 ): boolean {
   if (s.opened || s.dismissedAt || s.seen < threshold * (liked ? LIKED_PATIENCE : 1)) return false;
-  return s.lastSeen - s.firstSeen >= DAY_MS && now - s.lastSeen < REST_MS;
+  const shownFor = (s.lastShown || s.lastSeen) - (s.firstShown || s.firstSeen);
+  return shownFor >= DAY_MS && now - s.lastSeen < REST_MS;
 }
 
 export function emptyStat(id: string, now: number): VideoStat {
@@ -42,6 +43,8 @@ export function emptyStat(id: string, now: number): VideoStat {
     firstSeen: now,
     lastSeen: now,
     seen: 0,
+    firstShown: 0,
+    lastShown: 0,
     opened: 0,
     openedAt: 0,
     dismissedAt: 0,
@@ -76,6 +79,8 @@ export function applyImpression(
     views: item.views || s.views || '',
     via: item.surface,
     seen: s.seen + 1,
+    firstShown: s.firstShown || (s.seen ? s.firstSeen : now), // older rows: their first sighting
+    lastShown: now,
     surfaces: { ...s.surfaces, [item.surface]: (s.surfaces[item.surface] ?? 0) + 1 },
     video: item.video || s.video || '',
   };

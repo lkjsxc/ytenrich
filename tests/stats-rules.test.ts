@@ -58,6 +58,21 @@ describe('stats rules', () => {
     expect(isSuppressed(pushed, 5, false, 40 * DAY)).toBe(false); // no longer pushed
     expect(isSuppressed({ ...pushed, opened: 1 }, 5, false, 2 * DAY)).toBe(false);
   });
+  it('takes only impressions, not offers off screen, as spread over more than a day', () => {
+    const DAY = 86_400_000;
+    const session = (s: ReturnType<typeof applyOffer> | undefined, at: number) => {
+      let out = applyImpression(s, imp, at);
+      for (let i = 1; i < 5; i++) out = applyImpression(out, imp, at + i * 60_000);
+      return out;
+    };
+    const t = 2 * DAY;
+    const offeredBefore = session(applyOffer(undefined, imp, t - DAY), t);
+    expect(isSuppressed(offeredBefore, 5, false, t + 600_000)).toBe(false);
+    const offeredAfter = applyOffer(session(undefined, t), imp, t + 2 * DAY);
+    expect(isSuppressed(offeredAfter, 5, false, t + 2 * DAY)).toBe(false);
+    const shownAgain = applyImpression(offeredAfter, imp, t + 2 * DAY);
+    expect(isSuppressed(shownAgain, 5, false, t + 2 * DAY)).toBe(true);
+  });
   it('keeps known title when a later impression has none', () => {
     const s = applyImpression(applyImpression(undefined, imp, 1), { ...imp, title: '' }, 2);
     expect(s.title).toBe('T');

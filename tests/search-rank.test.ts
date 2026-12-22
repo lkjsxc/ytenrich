@@ -135,6 +135,15 @@ describe('search ranking', () => {
     }
   });
 
+  it('matches a Japanese word ending in ー before a digit or Latin letter', () => {
+    const others = Array.from({ length: 5 }, (_, i) => stranger(`s${i}`, 'カレーの作り方'));
+    const native = [...others, hit('liked', '簡単カレー10選')];
+    const out = rankSearch('カレー', native, signals());
+    expect(out.native[5]!.relevance).toBe(3);
+    expect(ids(out, native).indexOf('liked')).toBeLessThan(5);
+    expect(rankSearch('ギター', [hit('tab', 'ギターTAB譜')]).native[0]!.relevance).toBe(3);
+  });
+
   it('does not lift what you opened, sinks the over-exposed and drops what you marked Not interested', () => {
     const native = [stranger('top'), hit('opened'), hit('tired'), hit('gone'), stranger('tail')];
     const rows = [

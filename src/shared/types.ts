@@ -38,6 +38,9 @@ export type VideoStat = {
   firstSeen: number;
   lastSeen: number;
   seen: number;
+  /** First and latest time on screen (0 or absent = unknown); the sightings above also count offers off screen. */
+  firstShown?: number;
+  lastShown?: number;
   opened: number;
   /** Time of the latest open (0 = never). */
   openedAt: number;

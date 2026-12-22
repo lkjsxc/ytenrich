@@ -41,7 +41,8 @@ const NEUTRAL = 0.5; // channelScore of an unknown channel × neutral title tast
 export const MAX_LIFT = 4; // the 9th result of a well-liked channel can reach the top three, not the top
 const MIN_LIFT = 0.5;
 export const LOWERED_LIFT = 0.25;
-const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+// ー (the long vowel mark of カレー) has Script=Common, so it is named here.
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]/u;
 const WORD = /[\p{L}\p{N}\p{M}]/u;
 const norm = (s: string): string => s.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu, ' ');
 const wordEdge = (s: string): boolean => WORD.test(s) && !CJK.test(s);
