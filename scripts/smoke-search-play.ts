@@ -22,7 +22,7 @@ page.setDefaultTimeout(20_000);
 /** Every drawn frame in which the player stands anywhere but in its tile; and page loads (each clears it). */
 const watchFrames = (p: Page) =>
   p.addInitScript(() => {
-    const facts = { out: [] as string[], frames: 0 };
+    const facts = { out: [] as string[], frames: 0, theirs: 0 };
     Object.assign(window, { smokePlay: facts });
     const box = (el: Element | null | undefined): number[] => {
       const b = el?.getBoundingClientRect();
@@ -33,6 +33,10 @@ const watchFrames = (p: Page) =>
       const root = document.querySelector('ytenrich-root')?.shadowRoot;
       const tile = box(root?.querySelector('.body[data-view="player"]'));
       facts.frames++;
+      const list = document.querySelector(
+        'ytd-page-manager > ytd-search[ytenrich-slot]:not([hidden])',
+      );
+      if (list && !list.hasAttribute('ytenrich-for-you')) facts.theirs++;
       const off = player[2] && tile[2] && player.some((v, i) => Math.abs(v - tile[i]!) > 2);
       if (off && facts.out.length < 20) facts.out.push(`${player} for ${tile}`);
     };
@@ -78,6 +82,10 @@ const results = async (query: string) => {
         ?.shadowRoot?.querySelector<HTMLInputElement>('.squery')?.value === q,
     query,
   );
+  // The page has changed once its tab is in front; until then the last search's cards stay on screen.
+  await page
+    .locator(`ytenrich-root .tab.active[data-view="search~q:${encodeURIComponent(query)}"]`)
+    .waitFor();
   await page.locator(CARD).nth(5).waitFor();
 };
 const idOf = (href: string | null): string =>
@@ -108,6 +116,16 @@ try {
   console.log(JSON.stringify({ pick: { picked, at: page.url(), pickedPlays, frames } }));
   assert(pickedPlays, 'The chosen video opens its own page and plays');
   assert.deepEqual(frames.out, [], 'The player is never drawn outside its tile');
+
+  // Back on the search: its cards from the first frame, never YouTube's own list (owner Post 376615).
+  type Facts = { smokePlay: { theirs: number } };
+  await page.evaluate(() => void ((window as unknown as Facts).smokePlay.theirs = 0));
+  await page.goBack();
+  await results('jazz piano');
+  await page.waitForTimeout(4000); // past YouTube's own refill of the list
+  const theirs = await page.evaluate(() => (window as unknown as Facts).smokePlay.theirs);
+  console.log(JSON.stringify({ back: { theirs } }));
+  assert.equal(theirs, 0, 'YouTube’s list never shows on return');
 
   // Typed in the tab's own field: the same tab, in the same place. Ctrl+Enter: one more.
   await searchFor(page, 'jazz piano');

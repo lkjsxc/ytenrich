@@ -1,6 +1,8 @@
 import type { SearchReply, SearchRequest } from '../shared/search-protocol.ts';
 import type { SearchRanking } from '../shared/search-rank.ts';
-import type { NativeSearchHit } from '../youtube/search.ts';
+import type { Settings } from '../shared/settings.ts';
+import { type NativeSearchHit, type SearchPageQuery, searchPageQuery } from '../youtube/search.ts';
+import type { Page } from './route-signal.ts';
 
 export type SearchFrame = {
   readonly root: Element;
@@ -10,7 +12,11 @@ export type SearchFrame = {
   /** One element per ranking.native entry, in native order, including repeated ids. */
   readonly native: readonly NativeSearchHit[];
 };
-export type Render = ((frame: SearchFrame | null) => void) & { dispose?: () => void };
+export type Render = ((frame: SearchFrame | null) => void) & {
+  /** Draws the last results of `query` until the first frame of this visit. False: none kept, or no place yet. */
+  hold?: (root: Element, query: string) => boolean;
+  dispose?: () => void;
+};
 
 export const sameHits = (a: readonly NativeSearchHit[], b: readonly NativeSearchHit[]): boolean =>
   a.length === b.length &&
@@ -68,3 +74,24 @@ export async function searchDeadline<T>(promise: Promise<T>): Promise<T> {
     clearTimeout(timer);
   }
 }
+
+/** The search ytenrich ranks on `page`; null for other pages and while the address is already another page's. */
+export function rankedQuery(page: Page): SearchPageQuery | null {
+  if (page.kind !== 'search' || page.url !== location.href) return null;
+  const query = searchPageQuery(page.url);
+  return query?.compose ? query : null; // a sort, filter or operator is its own order
+}
+
+/** What on the results page can change the hits. */
+export const RESULT_CHANGES: MutationObserverInit = {
+  subtree: true,
+  childList: true,
+  characterData: true,
+  attributes: true,
+  attributeFilter: ['href', 'title', 'hidden', 'ytenrich-dismissed'],
+};
+
+export const otherRanking = (a: Settings, b: Settings): boolean =>
+  a.statsEnabled !== b.statsEnabled ||
+  a.hideMode !== b.hideMode ||
+  a.hideThreshold !== b.hideThreshold;

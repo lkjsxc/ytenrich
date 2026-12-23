@@ -8,7 +8,7 @@ import historyCss from '../ui/history.css';
 import searchCss from '../ui/search.css';
 import css from '../ui/ui.css';
 import { createSearchView, type SearchCard } from '../views/search-cards.ts';
-import { keepResults } from '../views/search-snapshot.ts';
+import { keepResults, resultsOf } from '../views/search-snapshot.ts';
 import { searchFrom } from '../wm/search-line.ts';
 import { goChannel } from '../youtube/goto.ts';
 import {
@@ -57,6 +57,8 @@ export function createSearchRenderer(rt: Env): Render {
   );
   wrap.append(view.el);
   let frame: SearchFrame | null = null;
+  let query = ''; // the search `frame` answers: while a page changes, the address is already the next one's
+  let held: Element | null = null; // the page that shows its last results until its first frame
   let nav: number | undefined;
   // The order on screen holds while a page is open: a later YouTube page (or a new record) only adds below it.
   let kept: string[] = []; // bound: native hits of one page (SEARCH_NATIVE_LIMIT)
@@ -80,38 +82,49 @@ export function createSearchRenderer(rt: Env): Render {
     });
   };
 
-  function paint(): void {
-    const f = frame;
-    if (!f) return;
+  /** Puts the host in its place on the page; null when the page has none. */
+  function place(root: Element): { on: boolean; open: boolean } | null {
     const on = rt.settings.get().searchForYou;
-    const slot = searchSlot(f.root, !on);
-    if (!slot) {
-      remove();
-      return;
-    }
+    const slot = searchSlot(root, !on);
+    if (!slot) return null;
     if (host.parentElement !== slot.parent || host.nextElementSibling !== slot.before)
       slot.parent.insertBefore(host, slot.before);
     host.toggleAttribute('top', !on);
-    toggleAttr(f.root, FOR_YOU, on);
+    toggleAttr(root, FOR_YOU, on);
     // A filter in use stays in sight, so what narrows the results is never hidden.
     const open = filters || filtered();
-    toggleAttr(f.root, FILTERS, on && open);
+    toggleAttr(root, FILTERS, on && open);
+    return { on, open };
+  }
+
+  function paint(): void {
+    const f = frame;
+    if (!f) return;
+    const at = place(f.root);
+    if (!at) {
+      remove();
+      return;
+    }
+    const { on, open } = at;
     const list = cards(f);
     const channels = searchChannels(f.root).map((c) => ({
       name: c.name,
       href: c.anchor.href,
       anchor: c.anchor,
     }));
-    keepResults(searchQuery(), {
+    keepResults(query, {
       cards: list,
       channels: channels.map(({ name, href }) => ({ name, href })),
     });
-    view.update(on, on ? list : [], on ? channels : [], searchQuery(), open);
+    view.update(on, on ? list : [], on ? channels : [], query, open);
   }
 
   function remove(): void {
-    frame?.root.removeAttribute(FOR_YOU);
-    frame?.root.removeAttribute(FILTERS);
+    for (const root of [frame?.root, held]) {
+      root?.removeAttribute(FOR_YOU);
+      root?.removeAttribute(FILTERS);
+    }
+    held = null;
     host.remove();
   }
 
@@ -127,11 +140,26 @@ export function createSearchRenderer(rt: Env): Render {
     }
     if (next.nav !== nav) {
       nav = next.nav;
-      kept = [];
+      if (held !== next.root) kept = []; // back on a search: its order stays as it was left
     }
-    if (frame && frame.root !== next.root) remove();
+    if ((frame ? frame.root : held) !== next.root) remove();
+    held = null;
     frame = next;
+    query = searchQuery();
     paint();
+  };
+  render.hold = (root, asked) => {
+    const last = resultsOf(asked);
+    if (!last || !rt.settings.get().searchForYou) return false;
+    if (frame && frame.root !== root) remove();
+    const at = place(root);
+    if (!at) return false;
+    frame = null;
+    held = root;
+    query = asked;
+    kept = last.cards.map((c) => c.key);
+    view.update(true, last.cards, last.channels, asked, at.open);
+    return true;
   };
   render.dispose = () => {
     offSettings();
