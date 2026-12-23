@@ -52,8 +52,7 @@ export function startSearch(rt: SearchRuntime, render?: Render): () => void {
     if (!keep) clear();
   };
   const current = () => {
-    if (navigating || !settings.statsEnabled) return null;
-    return rankedQuery(rt.page.get());
+    return navigating || !settings.statsEnabled ? null : rankedQuery(rt.page.get());
   };
   // A refresh reads every result, and YouTube changes them on almost every frame of a scroll (2026-12-16: 1.7 s of a
   // 4.8 s scroll went to that). Four a second at most, in idle time, is soon enough and leaves the frames alone.
