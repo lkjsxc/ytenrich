@@ -1,7 +1,7 @@
 // One MutationObserver + one IntersectionObserver feed every feature with recommendation items.
 import type { Signal } from '../shared/signal.ts';
 import type { Kind, Surface } from '../shared/types.ts';
-import { anchorsIn, extractItem, itemRootOf } from '../youtube/extract.ts';
+import { anchorsIn, extractItem, itemRootOf, sameItem } from '../youtube/extract.ts';
 import type { Page } from './route-signal.ts';
 
 export type RecoItem = {
@@ -35,6 +35,7 @@ export function createScanner(page: Signal<Page>): Scanner {
   const itemListeners = new Set<Listener>();
   const seenListeners = new Set<Listener>();
   const byEl = new WeakMap<Element, RecoItem>();
+  const hrefs = new WeakMap<Element, string>(); // the address each of those was read from
   let items = new Map<string, RecoItem>();
   let seen = new Set<string>(); // bounded by items per navigation
   const batch = new Set<Element>(); // roots visited in the current scan (cleared after each)
@@ -78,9 +79,11 @@ export function createScanner(page: Signal<Page>): Scanner {
     const root = itemRootOf(anchor);
     if (!root || batch.has(root)) return; // a lockup holds several anchors to the same video
     batch.add(root);
+    const prev = byEl.get(root);
+    if (prev && sameItem(root, prev.anchor, hrefs.get(root) ?? '')) return;
     const info = extractItem(root);
     if (!info) return;
-    const prev = byEl.get(root);
+    hrefs.set(root, info.anchor.getAttribute('href') ?? '');
     if (prev && prev.id === info.id && prev.anchor === info.anchor) return;
     const item: RecoItem = { ...info, el: root, surface: page.get().kind };
     if (!prev) io.observe(root);

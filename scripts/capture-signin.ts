@@ -1,7 +1,9 @@
-// The top right, signed out, from a cold profile: node scripts/capture-signin.ts <out-dir> [url-path]. Live youtube.com.
+// The top right from a cold profile: node scripts/capture-signin.ts <out-dir> [url-path]. Live youtube.com, signed out,
+// or with YTE_SIGNED_IN=1 with the controls YouTube draws for an account (`signed-in-page.ts`).
 // For each width and theme: when ytenrich's bar, its Sign in and YouTube's own Sign in first exist (ms from navigation
 // start), every pair of the bar's controls that overlap, and pictures while loading and after.
 import { mkdirSync } from 'node:fs';
+import { asSignedIn } from './signed-in-page.ts';
 import { launch } from './smoke-lib.ts';
 
 const out = process.argv[2] ?? 'tmp/signin';
@@ -17,6 +19,7 @@ const run = async (width: number, dark: boolean) => {
   const name = `${width}${dark ? '-dark' : ''}`;
   const shot = (s: string) => page.screenshot({ path: `${out}/${name}-${s}.png` });
   try {
+    if (process.env.YTE_SIGNED_IN) await asSignedIn(page);
     await ctx.addCookies([
       {
         name: 'PREF',
@@ -36,6 +39,7 @@ const run = async (width: number, dark: boolean) => {
         const own = q('ytenrich-topbar .signin');
         const r = own?.getBoundingClientRect();
         mark('bar', q('ytenrich-topbar'));
+        mark('ownFace', q('ytenrich-topbar .act img'));
         mark('logo', q('ytenrich-topbar .logo svg'));
         mark('ownSignin', own);
         mark(

@@ -59,12 +59,12 @@ export const wm: Feature = {
       SITE === 'youtube' ? createTopBar(() => ctl?.home() || goHome(), loud?.el) : undefined;
     let own = false; // ytenrich's top bar in place of YouTube's masthead
     /** The chips sit in ytenrich's bar, else in YouTube's masthead (`placeInMasthead` acts while they are out). */
-    let placed = 0; // when a tick last placed the chips and read YouTube's controls
+    let placed = 0; // when a tick last placed the chips and looked for moved tiles
     let later = 0;
-    /** From ticks (every frame while a long page scrolls): at most five times a second, the last one never lost. */
+    /** From ticks (every frame while a long page scrolls): at most ten times a second, the last one never lost. */
     const placeSoon = (): void => {
-      const left = placed + 200 - performance.now();
-      if (left <= 0) (placed = performance.now()), place();
+      const left = placed + 100 - performance.now();
+      if (left <= 0) (placed = performance.now()), place(), projector.reconcile();
       else later ||= window.setTimeout(() => ((later = 0), placeSoon()), left);
     };
     const place = (): void => {
@@ -106,12 +106,7 @@ export const wm: Feature = {
     d.add(rt.page.subscribe(update));
     d.add(rt.playback.kept.subscribe(update));
     d.add(rt.playback.held.subscribe(update)); // the Player tab's mark
-    d.add(
-      rt.scanner.onTick(() => {
-        placeSoon(); // the masthead and player container can render after navigation completion
-        projector.reconcile();
-      }),
-    );
+    d.add(rt.scanner.onTick(placeSoon)); // the masthead and player container can render after navigation completion
     d.add(liveSlots(rt.scanner.onTick));
     document.addEventListener('fullscreenchange', update);
     window.addEventListener('keydown', onKey, true);

@@ -86,6 +86,13 @@ export function channelOf(root: Element): string {
   return clean(root.closest(CHANNEL_PAGE)?.querySelector(CHANNEL_PAGE_NAME));
 }
 
+/** Whether `root` still is what `extractItem` read from it (`anchor`, its address then): asked for every link YouTube
+ * inserts, most of them a tile's second or third. A link into a list is read again: only its tile says what it is. */
+export const sameItem = (root: Element, anchor: HTMLAnchorElement, href: string): boolean =>
+  !href.includes('list=') &&
+  anchor.getAttribute('href') === href &&
+  root.querySelector(VIDEO_ANCHOR) === anchor;
+
 export function extractItem(root: Element): ItemInfo | undefined {
   const anchor = root.querySelector<HTMLAnchorElement>(VIDEO_ANCHOR);
   const parsed = anchor && parseHref(anchor.getAttribute('href') ?? '');

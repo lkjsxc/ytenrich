@@ -1,6 +1,14 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.40
+
+- Sign in now appears together with the top bar instead of seconds later, and works at the first click. The account button and the ⋮ menu are there early too, and nothing in the bar moves while YouTube loads.
+- The buttons at the top right are now one set: the same size, line weight and spacing, signed in and signed out.
+- Menus opened from the top bar stay inside the window, and so does the volume panel on a narrow one. Channel pages have side margins again, and their sort buttons no longer touch the videos passing under them. YouTube's Music offer no longer covers the tabs at the lower left.
+- Watch pages respond faster while signed out: with YouTube's Music offer open, every small change on the page used to restyle all of it.
+- A search tab behind another tab no longer keeps loading results in the background.
+
 ## 0.2.39
 
 - Hiding or dimming over-exposed videos now waits until a video has been on your screen over more than a day. Recommendations further down a page that you never scrolled to no longer count toward that day. (This filter is off by default.)

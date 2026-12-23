@@ -7,6 +7,7 @@ const WATCH = 'ytd-watch-flexy';
 const PLAYLIST = 'ytd-playlist-panel-renderer#playlist:not([hidden])';
 const CANCEL = '.ytp-autonav-endscreen-upnext-cancel-button, .ytp-upnext-cancel-button';
 const DURATION = 'yt-thumbnail-badge-view-model, ytd-thumbnail-overlay-time-status-renderer';
+const COVERED = 'ytenrich-covered';
 const RELATED_LIMIT = 150;
 
 export const endedPlayer = (): HTMLElement | null => document.querySelector(PLAYER);
@@ -16,6 +17,16 @@ export function canShowWatchEnd(player: HTMLElement, id: string): boolean {
   const watch = watchPage(id);
   if (!watch || watch.querySelector(PLAYLIST)) return false;
   return watch.contains(player) || Boolean(player.closest('ytd-miniplayer'));
+}
+
+/** Puts `view` over the player, whose own controls rest until `uncoverPlayer` (youtube.css). */
+export function coverPlayer(player: HTMLElement, view: HTMLElement): void {
+  player.setAttribute(COVERED, '');
+  player.append(view);
+}
+export function uncoverPlayer(view: HTMLElement): void {
+  view.parentElement?.removeAttribute(COVERED);
+  view.remove();
 }
 
 /** Cancels this countdown through YouTube's own control, keeping the Autoplay preference. */

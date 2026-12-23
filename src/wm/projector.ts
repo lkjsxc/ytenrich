@@ -1,6 +1,6 @@
 // Native projection: YouTube elements stay in place but are fixed-positioned over WM pane bodies.
 import type { Log } from '../shared/log.ts';
-import { wakeGuide } from '../youtube/guide.ts';
+import { markGuideTile, wakeGuide } from '../youtube/guide.ts';
 import type { NativeSlot } from '../youtube/selectors.ts';
 import { resolveSlot } from '../youtube/slots.ts';
 
@@ -94,6 +94,7 @@ export function createProjector(log: Log): Projector {
       }
     }
     for (const [slot, t] of tagged) if (!live.has(slot)) release(t.el), tagged.delete(slot);
+    markGuideTile(live.has('guide'));
     if (missing.includes('guide')) void wakeGuide().then((ok) => ok && invalidate());
     missing = missing.filter((s) => REQUIRED.includes(s));
     if (missing.length && retries > 0) {
@@ -130,6 +131,7 @@ export function createProjector(log: Log): Projector {
     clearTimeout(resizeTimer);
     cancelAnimationFrame(fitFrame);
     fitFrame = 0;
+    markGuideTile(false);
     if (!tagged.size) return;
     for (const t of tagged.values()) release(t.el);
     tagged.clear();

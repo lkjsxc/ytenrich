@@ -13,7 +13,7 @@ ytenrich replaces YouTube’s top bar with a slim bar of its own. From left to r
 
 ## YouTube’s controls and turning the bar off
 
-At the right end sit YouTube’s own buttons. When you are signed in, you see YouTube’s notifications bell with its unread count and your account menu. When you are signed out, you see YouTube’s ⋮ menu and “Sign in”. Clicking any of these opens YouTube’s real menu directly under the button.
+At the right end sit YouTube’s own buttons. When you are signed in, you see YouTube’s notifications bell with its unread count and your account menu. When you are signed out, you see YouTube’s ⋮ menu and “Sign in”. They are there as soon as the bar is, before YouTube has finished loading; a menu you open that early appears once YouTube is ready. Clicking any of these opens YouTube’s real menu directly under the button.
 
 If you prefer YouTube’s original top bar and search box, turn off “Top bar and Search” in “Settings”.
 

@@ -1,9 +1,10 @@
 // The volume in ytenrich's top bar (`topbar.ts`), left of YouTube's controls: a speaker that reads the volume while it
 // is past 100% ("400%"), and opens a panel with Even out loudness (on by default: quiet videos raised toward the
 // rest), the sound now, and the one volume from 0 to 1200% (`views/volume-control.ts`, which Settings shows too).
-import { h, svg } from '../shared/h.ts';
+import { h } from '../shared/h.ts';
 import { BOOST_MIN, GAIN_LEVEL_ATTR, GAIN_STATE_ATTR, writeAuto } from '../shared/volume.ts';
 import { createVolumeControl } from '../views/volume-control.ts';
+import { speakerIcon } from './bar-icons.ts';
 
 export type VolumeButton = {
   readonly el: HTMLElement;
@@ -11,21 +12,6 @@ export type VolumeButton = {
   set(percent: number, auto: boolean): void;
   dispose(): void;
 };
-
-const speaker = (): SVGElement =>
-  svg(
-    'svg',
-    {
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': 1.8,
-      'stroke-linejoin': 'round',
-      'stroke-linecap': 'round',
-    },
-    svg('path', { d: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4z', fill: 'currentColor' }),
-    svg('path', { d: 'M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11' }),
-  );
 
 const NOTE = {
   on: 'Loud parts are limited instead of clipping.',
@@ -92,7 +78,7 @@ export function createVolumeButton(
       'aria-expanded': 'false',
       onclick: () => toggle(panel.hidden !== false),
     },
-    speaker(),
+    speakerIcon(),
     label,
   );
   el.append(button, panel);

@@ -6,6 +6,7 @@ import { SITE } from './site.ts';
 import { waitFor } from './wait.ts';
 
 const WAKE = 'ytenrich-guide-wake';
+const TILE = 'ytenrich-guide-tile';
 const STAMP_MS = 3000;
 const SETTLE_MS = 400; // drawer close transition
 let waking: Promise<boolean> | undefined;
@@ -37,6 +38,11 @@ export function wakeGuide(): Promise<boolean> {
     }
   })();
   return waking;
+}
+
+/** Whether the guide is drawn as a tile now (youtube.css opens the drawer up for it, else keeps it out of the way). */
+export function markGuideTile(on: boolean): void {
+  if (SITE === 'youtube') document.querySelector(GUIDE_DRAWER)?.toggleAttribute(TILE, on);
 }
 
 /** Intercepts user clicks on the masthead hamburger and on the top bar's (`wm/topbar.ts`); our own synthetic clicks

@@ -1,31 +1,34 @@
 /* youtube.com, after youtube.css: ytenrich's top bar and its New tab and Search buttons (wm/topbar.ts, wm/find-button.ts). */
 /* ytenrich's top bar (wm/topbar.ts) in place of YouTube's masthead, 38px like lava89's. The masthead stays in the page
-   unseen: the bar presses its controls (youtube/masthead-actions.ts) and a search still goes through its box (goto.ts).
+   unseen: the bar presses its controls (youtube/masthead-press.ts) and a search still goes through its box (goto.ts).
    YouTube's --yt-spec-* colours are not defined up here, so the bar is themed by html[dark], as the chips are. */
 html[ytenrich-topbar] #masthead-container { display: none !important; }
-ytenrich-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 2020; display: flex; align-items: center; gap: 2px; height: 38px; box-sizing: border-box; padding: 0 8px 0 4px; border-bottom: 1px solid rgba(0, 0, 0, 0.1); background: #fff; color: #0f0f0f; font: 400 14px Roboto, Arial, sans-serif; }
+ytenrich-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 2020; display: flex; align-items: center; gap: 2px; height: 38px; box-sizing: border-box; padding: 0 6px; border-bottom: 1px solid rgba(0, 0, 0, 0.1); background: #fff; color: #0f0f0f; font: 400 14px Roboto, Arial, sans-serif; }
 html[dark] ytenrich-topbar { border-bottom-color: rgba(255, 255, 255, 0.12); background: #0f0f0f; color: #f1f1f1; }
 ytenrich-topbar .gap { flex: 1 1 0; min-width: 8px; }
 ytenrich-topbar .end { flex: none; display: flex; align-items: center; gap: 4px; }
-ytenrich-topbar :is(.guide, .act) { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 16px; background: transparent; color: inherit; font: 500 14px Roboto, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+/* Every button of the bar: a 28px square on a 4px rhythm (the chips' size, as in lava89) with a 20px outline icon of the
+   bar's one set (wm/bar-icons.ts); a copy of a YouTube icon (a control ytenrich does not know) is drawn at that size. */
+ytenrich-topbar :is(.guide, .act) { flex: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: 500 13px Roboto, Arial, sans-serif; white-space: nowrap; cursor: pointer; }
 ytenrich-topbar :is(.guide, .act):hover { background: rgba(128, 128, 128, 0.15); }
+ytenrich-topbar :is(.guide, .act):active, ytenrich-topbar .act[aria-expanded="true"] { background: rgba(128, 128, 128, 0.26); }
 ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline: 2px solid #065fd4; outline-offset: 1px; }
 html[dark] ytenrich-topbar :is(.guide, .act, .logo, .signin):focus-visible { outline-color: #3ea6ff; }
-ytenrich-topbar .guide svg { width: 20px; height: 20px; }
-ytenrich-topbar .act svg { width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
-/* YouTube's own icons (the bell, ⋮) are drawn edge to edge of their 24px box: at 20px they match the bar's own. */
-ytenrich-topbar .end .act > svg:not(.face) { width: 20px; height: 20px; }
-ytenrich-topbar .act.wide { padding: 0 12px 0 8px; background: rgba(128, 128, 128, 0.12); }
-ytenrich-topbar .act.wide:hover { background: rgba(128, 128, 128, 0.24); }
-ytenrich-topbar .act.avatar img { width: 26px; height: 26px; border-radius: 50%; }
-ytenrich-topbar .act svg.face { width: 26px; height: 26px; fill: none; }
-ytenrich-topbar .count { position: absolute; top: 0; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #cc0000; color: #fff; font: 500 11px/16px Roboto, Arial, sans-serif; }
-ytenrich-topbar .signin { flex: none; display: inline-flex; align-items: center; height: 28px; margin-left: 4px; padding: 0 14px; border-radius: 14px; background: #065fd4; color: #fff; font-weight: 500; text-decoration: none; white-space: nowrap; }
+ytenrich-topbar :is(.guide, .act) svg { flex: none; width: 20px; height: 20px; pointer-events: none; }
+ytenrich-topbar .act svg:not([stroke]) { fill: currentColor; }
+ytenrich-topbar .act img { width: 24px; height: 24px; border-radius: 50%; background: rgba(128, 128, 128, 0.24); }
+/* Pressed before YouTube's own control exists: the press is kept (youtube/masthead-press.ts). */
+ytenrich-topbar .act[aria-busy] { background: rgba(128, 128, 128, 0.26); cursor: progress; }
+ytenrich-topbar .count { position: absolute; top: -3px; left: 15px; min-width: 15px; height: 15px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #cc0000; color: #fff; font: 500 10px/15px Roboto, Arial, sans-serif; text-align: center; pointer-events: none; }
+ytenrich-topbar .signin { flex: none; display: inline-flex; align-items: center; height: 28px; margin-inline-start: 4px; padding: 0 12px; border-radius: 6px; background: #065fd4; color: #fff; font-weight: 500; text-decoration: none; white-space: nowrap; }
+ytenrich-topbar .signin:hover { background: #0556bf; }
 html[dark] ytenrich-topbar .signin { background: #3ea6ff; color: #0f0f0f; }
-/* The logo is YouTube's own drawing; on a narrow window only its mark shows. */
-ytenrich-topbar .logo { flex: none; display: flex; align-items: center; height: 32px; margin-left: 2px; padding: 0 6px; overflow: hidden; border-radius: 8px; color: inherit; }
+html[dark] ytenrich-topbar .signin:hover { background: #65b8ff; }
+/* The logo is YouTube's own drawing (its red mark alone until that is there, in the same place and size, so nothing
+   beside it moves); on a narrow window only the mark shows. */
+ytenrich-topbar .logo { flex: none; display: flex; align-items: center; width: 92px; height: 28px; box-sizing: border-box; margin-inline-start: 2px; padding: 0 6px; overflow: hidden; border-radius: 6px; color: inherit; }
 ytenrich-topbar .logo svg { flex: none; width: 80px; height: 17px; fill: currentColor; }
-@media (max-width: 640px) { ytenrich-topbar .logo { width: 25px; padding-right: 0; } }
+@media (max-width: 640px) { ytenrich-topbar .logo { width: 31px; padding-inline-end: 0; } }
 /* As in lava89, the chips give up room on a narrow window (they scroll sideways); the buttons at the right end keep it. */
 ytenrich-topbar ytenrich-spaces { flex-shrink: 1; height: 28px; margin: 0 6px 0 8px; }
 ytenrich-topbar ytenrich-spaces button { flex-basis: 28px; width: 28px; border-radius: 6px; font-size: 13px; }
@@ -33,26 +36,24 @@ ytenrich-topbar ytenrich-spaces button { flex-basis: 28px; width: 28px; border-r
 ytenrich-topbar ytenrich-spaces button:not(.on) { background: none; color: #606060; opacity: 1; }
 html[dark] ytenrich-topbar ytenrich-spaces button:not(.on) { color: #aaa; }
 ytenrich-topbar ytenrich-spaces button:not(.on):hover { background: rgba(128, 128, 128, 0.15); color: inherit; }
-/* A menu opened from the bar shows under the button pressed, not where YouTube would put it (the window's centre). */
+/* A menu opened from the bar shows under the button pressed, not where YouTube would put it (the window's centre), and
+   ends inside the window: YouTube sizes it for the window's top, so it ran as far past the bottom as it starts below. */
 html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown { top: var(--ytenrich-pop-top) !important; left: auto !important; right: var(--ytenrich-pop-right) !important; }
-/* New tab and Search (wm/find-button.ts) at the right end, icon buttons of the bar's one size, as lava89's. */
-ytenrich-find { flex: none; display: flex; align-items: center; gap: 2px; margin-right: 4px; }
+html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown, html[ytenrich-pop] ytd-popup-container ytd-multi-page-menu-renderer { max-height: calc(100vh - var(--ytenrich-pop-top) - 8px) !important; }
+/* New tab and Search (wm/find-button.ts) and the volume, on the bar's one rhythm. */
+ytenrich-find { flex: none; display: flex; align-items: center; gap: 4px; margin: 0 2px; }
 ytenrich-find[hidden] { display: none; }
-ytenrich-find .act svg { fill: none; }
-/* lava89's New tab and tab search: squares of the chips' size and rhythm (YouTube's own controls keep their round). */
-ytenrich-find { gap: 6px; margin: 0 6px; }
-ytenrich-find .act { width: 28px; min-width: 28px; height: 28px; border-radius: 6px; }
-ytenrich-find .act svg { width: 20px; height: 20px; }
-/* The volume boost (wm/volume-button.ts): the speaker, with the boost beside it while there is one, and its panel. */
-ytenrich-volume { position: relative; flex: none; display: flex; margin-right: 4px; }
-ytenrich-volume .act { padding: 0 5px; }
-ytenrich-volume[boosted] .act { padding-right: 10px; background: rgba(6, 95, 212, 0.12); color: #065fd4; }
+/* The volume (wm/volume-button.ts): the speaker, with the boost beside it while there is one, and its panel. */
+ytenrich-volume { position: relative; flex: none; display: flex; }
+ytenrich-volume[boosted] .act { width: auto; padding: 0 8px 0 4px; background: rgba(6, 95, 212, 0.12); color: #065fd4; }
 html[dark] ytenrich-volume[boosted] .act { background: rgba(62, 166, 255, 0.16); color: #3ea6ff; }
 ytenrich-volume[waiting] .act { outline: 1px dashed currentColor; outline-offset: -1px; }
 ytenrich-volume .act .pct { font: 500 13px Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 ytenrich-volume .act .pct:empty { display: none; }
-ytenrich-volume .panel { position: absolute; top: 36px; right: 0; width: 260px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: #fff; color: #0f0f0f; box-shadow: 0 4px 32px rgba(0, 0, 0, 0.18); }
+ytenrich-volume .panel { position: absolute; top: 34px; inset-inline-end: 0; width: 260px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: #fff; color: #0f0f0f; box-shadow: 0 4px 32px rgba(0, 0, 0, 0.18); }
 html[dark] ytenrich-volume .panel { background: #282828; color: #f1f1f1; }
+/* On a narrow window the button is less than the panel's width from the edge. */
+@media (max-width: 640px) { ytenrich-volume .panel { position: fixed; top: 38px; inset-inline-end: 8px; } }
 ytenrich-volume .panel[hidden] { display: none; }
 ytenrich-volume .auto { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(128, 128, 128, 0.22); font-weight: 500; cursor: pointer; }
 ytenrich-volume .auto input { margin: 0; accent-color: #065fd4; }

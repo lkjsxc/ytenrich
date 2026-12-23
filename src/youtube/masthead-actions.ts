@@ -1,37 +1,33 @@
 // YouTube's own top-right controls (signed out: ⋮ settings and Sign in; signed in: Create, the bell, the avatar) as
-// plain data, for ytenrich's top bar to draw in its own place while the masthead is hidden (`wm/topbar.ts`). A press
-// clicks YouTube's control, so the real menu opens (switch account, sign out, notifications, upload); its popup is
-// pinned under ytenrich's button (`html[ytenrich-pop]`, youtube.css), else YouTube would centre it on the window.
-import { LOGO_SVG, MASTHEAD_ACTIONS } from './selectors.ts';
+// plain data, for ytenrich's top bar to draw in its own place while the masthead is hidden (`wm/topbar.ts`). YouTube
+// draws them seconds into a load, so until then they come from the page's own data (`account-data.ts`). What a press does
+// is in `masthead-press.ts`.
+import {
+  ACCOUNT_ATTR,
+  type ControlKind,
+  guessSignIn,
+  parseAccount,
+  signInHref,
+} from './account-data.ts';
+import { LOGO_SVG, MASTHEAD_ACTIONS, MASTHEAD_END, NOTIFICATION_BELL } from './selectors.ts';
 
 export type MastheadAction = {
-  /** Changes whenever what is drawn would: the bar redraws only then. */
+  /** Which control this is, however it changes (its kind; an unknown one's place too): the bar keeps one element each. */
   readonly key: string;
+  readonly kind: ControlKind;
   readonly label: string;
-  /** Text YouTube shows on the control ("Create", "Sign in"), else "". */
-  readonly text: string;
   /** The unread count on the bell ("3", "9+"), else "". */
   readonly badge: string;
   /** The signed-in account's picture, else "". */
   readonly avatar: string;
-  /** The account's control (it holds YouTube's avatar image, loaded or not). */
-  readonly account: boolean;
   /** A plain link (Sign in): followed as is. */
   readonly href: string;
-  /** YouTube's own icon, a copy. */
+  /** YouTube's own icon, a copy: for a control ytenrich has no icon for. */
   icon(): SVGElement | null;
-  /** Opens YouTube's menu under `anchor` (the caller skips a press that began while it was open: see `isOpen`). */
-  press(anchor: DOMRect): void;
 };
 
-const POP = 'ytenrich-pop';
-let openKey = ''; // the action whose menu is open, until YouTube closes it
-
-const onClosed = (): void => {
-  openKey = '';
-  document.documentElement.removeAttribute(POP);
-};
-window.addEventListener('iron-overlay-closed', onClosed, true);
+const html = document.documentElement;
+const MENU_CONTROL = 'ytd-topbar-menu-button-renderer';
 
 /** The unread count a control carries ("3", "9+"), else "". */
 export const badgeOf = (el: Element): string =>
@@ -40,14 +36,17 @@ export const badgeOf = (el: Element): string =>
     .find((t) => /^\d+\+?$/.test(t)) ?? '';
 
 /** A copy of YouTube's icon, sized by the bar: YouTube's newer icons carry an inline `width: 100%; height: 100%`,
- * which drew the bell across the whole 32px button, larger than every other icon in the bar (owner Post 305760). */
+ * which drew the bell across the whole button, larger than every other icon in the bar (owner Post 305760). */
 const sized = (svg: SVGElement | null | undefined): SVGElement | null => {
   const art = svg?.cloneNode(true) as SVGElement | undefined;
   art?.removeAttribute('style');
   return art ?? null;
 };
 
-const read = (el: Element, i: number): MastheadAction | null => {
+export type Native = MastheadAction & { readonly target: HTMLElement };
+const signedIn = (): boolean => parseAccount(html.getAttribute(ACCOUNT_ATTR))?.signedIn === true;
+
+const read = (el: Element, i: number): Native | null => {
   if ((el as HTMLElement).hidden || getComputedStyle(el).display === 'none') return null;
   const target = el.querySelector<HTMLElement>('button, a[href]');
   if (!target) return null;
@@ -56,52 +55,103 @@ const read = (el: Element, i: number): MastheadAction | null => {
   // Create (upload, go live): the one text button that is not a link (Sign in is). It opens YouTube Studio's world,
   // not something to browse, and the owner found it unneeded (Post 288283), so the bar leaves it out.
   if (text && !href) return null;
-  const badge = badgeOf(el);
   // The avatar is lazy (yt-img-shadow): inside the hidden masthead it never comes into view, so its img may have no
   // src, or an empty one (which reads back as the page's own address). Only a real picture's address counts.
   const img = el.querySelector<HTMLImageElement>('img');
   const avatar = /^https:\/\//.test(img?.getAttribute('src') ?? '') ? (img?.src ?? '') : '';
-  const label = target.getAttribute('aria-label') || text || 'Menu';
-  const svg = el.querySelector('svg');
-  const shape = [...(svg?.querySelectorAll('path') ?? [])].map((p) => p.getAttribute('d')).join('');
-  const key = [i, label, text, badge, avatar, href, shape.length].join('|');
+  const kind: ControlKind = signInHref(href)
+    ? 'signin'
+    : el.matches(NOTIFICATION_BELL)
+      ? 'bell'
+      : img
+        ? 'account'
+        : !href && el.matches(MENU_CONTROL)
+          ? signedIn()
+            ? 'account' // its picture is not stamped yet
+            : 'menu'
+          : 'other';
   return {
-    key,
-    label,
-    text,
-    badge,
+    key: kind === 'other' ? `other${i}` : kind,
+    kind,
+    label: (kind === 'signin' && text) || target.getAttribute('aria-label') || text || 'Menu',
+    badge: badgeOf(el),
     avatar,
-    account: img !== null,
     href,
-    icon: () => sized(svg),
-    press(anchor) {
-      const html = document.documentElement;
-      html.style.setProperty('--ytenrich-pop-top', `${Math.round(anchor.bottom + 4)}px`);
-      html.style.setProperty(
-        '--ytenrich-pop-right',
-        `${Math.max(8, Math.round(innerWidth - anchor.right))}px`,
-      );
-      html.setAttribute(POP, '');
-      target.click();
-      openKey = key;
-    },
+    icon: () => sized(el.querySelector('svg')),
+    target,
   };
 };
 
-/** The controls YouTube shows now, left to right. */
+/** YouTube's own controls as it has drawn them so far, each with the element a press goes to. */
+export const natives = (): Native[] =>
+  [...document.querySelectorAll(MASTHEAD_ACTIONS)].map(read).filter((a): a is Native => a !== null);
+
+/** The controls before YouTube draws them: from the page's data, or, before that too, Sign in alone in the page's
+ * language with YouTube's ⋮ beside it. */
+const early = (): MastheadAction[] => {
+  const account = parseAccount(html.getAttribute(ACCOUNT_ATTR));
+  if (!account) return [];
+  const link = account.signedIn ? null : guessSignIn(html.lang, new URL(location.href));
+  const known =
+    account.controls ??
+    (link ? [{ kind: 'menu' as const, label: 'Settings', avatar: '', href: '' }, link] : []);
+  return known.map((c) => ({
+    ...c,
+    key: c.kind,
+    label: c.label || 'Menu',
+    badge: '',
+    icon: () => null,
+  }));
+};
+
+/** The controls to show now, left to right. YouTube's take the place of the early ones once the last of them (Sign in,
+ * or the account) is there, so none comes and goes as YouTube fills its masthead in. */
 export function mastheadActions(): MastheadAction[] {
-  return [...document.querySelectorAll(MASTHEAD_ACTIONS)]
-    .map(read)
-    .filter((a): a is MastheadAction => a !== null);
+  const drawn = natives();
+  const first = drawn.some((a) => a.kind === 'signin' || a.kind === 'account') ? [] : early();
+  const shown = first.length ? first : drawn;
+  // An account whose picture YouTube has not loaded keeps the one the page's data named.
+  return shown.map((a) =>
+    a.kind === 'account' && !a.avatar
+      ? { ...a, avatar: early().find((e) => e.kind === 'account')?.avatar ?? '' }
+      : a,
+  );
 }
 
-/** Whether `key`'s menu was open when a press began (read on pointerdown: the press itself closes it). */
-export const isOpen = (key: string): boolean => openKey === key;
+/** Calls `changed` when the controls may have: the page's data arrived, or YouTube's masthead did something. `look`
+ * (from DOM ticks) finds the masthead, which comes late and may be rebuilt. */
+export function watchMasthead(changed: () => void): { look(): void; dispose(): void } {
+  let end: Element | null = null;
+  let frame = 0;
+  const soon = (): void => {
+    frame ||= requestAnimationFrame(() => ((frame = 0), changed()));
+  };
+  const account = new MutationObserver(changed);
+  account.observe(html, { attributes: true, attributeFilter: [ACCOUNT_ATTR, 'lang'] });
+  const masthead = new MutationObserver(soon);
+  return {
+    look() {
+      if (end?.isConnected) return;
+      masthead.disconnect();
+      end = document.querySelector(MASTHEAD_END);
+      if (!end) return;
+      masthead.observe(end, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['src', 'href', 'hidden', 'aria-label'],
+      });
+      changed();
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      account.disconnect();
+      masthead.disconnect();
+    },
+  };
+}
 
 /** A copy of YouTube's logo drawing, once the masthead has rendered: sized by the bar (YouTube's inline style would
  * stretch it), its wordmark in the bar's text colour (it has no fill of its own; the mark's red and white stay). */
-export function logoSvg(): SVGElement | null {
-  const art = document.querySelector(LOGO_SVG)?.cloneNode(true) as SVGElement | undefined;
-  art?.removeAttribute('style');
-  return art ?? null;
-}
+export const logoSvg = (): SVGElement | null => sized(document.querySelector<SVGElement>(LOGO_SVG));

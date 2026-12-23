@@ -2,6 +2,7 @@
 import { toggleAttr } from '../../shared/dom.ts';
 import { h } from '../../shared/h.ts';
 import { dismissIcon } from '../../shared/icons.ts';
+import { paced } from '../../shared/idle.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import { extractItem, menuHostOf } from '../../youtube/extract.ts';
 import { clickNotInterested } from '../../youtube/menu.ts';
@@ -13,6 +14,7 @@ const HOST = 'ytenrich-menu-host';
 const GONE = 'ytenrich-dismissed'; // collapses an item right after a successful dismiss
 const MAX_PENDING = 1000; // items whose menu has not rendered yet; oldest dropped beyond this
 const MAX_GONE = 1000; // ids dismissed in this tab (kept collapsed if YouTube shows them again)
+const LATE_GAP_MS = 100;
 const HINT = 'Tell YouTube: Not interested';
 
 export const quickDismiss: Feature = {
@@ -88,12 +90,12 @@ export const quickDismiss: Feature = {
         if (pending.size > MAX_PENDING) pending.delete(pending.values().next().value as Element);
       }),
     );
-    d.add(
-      rt.scanner.onTick(() => {
-        for (const el of pending) if (!el.isConnected || attach(el)) pending.delete(el);
-      }),
-    );
-    d.add(() => pending.clear());
+    // Ten times a second at most: every look asks each waiting tile again, on every frame of a scroll otherwise.
+    const late = paced(() => {
+      for (const el of pending) if (!el.isConnected || attach(el)) pending.delete(el);
+    }, LATE_GAP_MS);
+    d.add(rt.scanner.onTick(() => void (pending.size && late.schedule())));
+    d.add(() => (late.cancel(), pending.clear()));
     const toggle = (on: boolean): void => {
       document.documentElement.toggleAttribute('ytenrich-no-dismiss', !on);
     };

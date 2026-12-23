@@ -2,7 +2,8 @@
 // rhythm, icons only. Search opens the search panel under its button (`tab-search.ts`; owner Post 288283: lava89's
 // search in place of the bar-like box), as does `/`, YouTube's own key for its box. New tab opens one in the current
 // tile, as Alt+Shift+N does.
-import { h, svg } from '../shared/h.ts';
+import { h } from '../shared/h.ts';
+import { plusIcon, searchIcon } from './bar-icons.ts';
 
 export type FindButton = {
   readonly el: HTMLElement;
@@ -20,19 +21,6 @@ const typing = (e: KeyboardEvent): boolean => {
   );
 };
 
-const icon = (...d: string[]): SVGElement =>
-  svg(
-    'svg',
-    {
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': 1.8,
-      'stroke-linecap': 'round',
-    },
-    ...d.map((p) => svg('path', { d: p })),
-  );
-
 export function createFindButton(open: (from: HTMLElement) => void, add: () => void): FindButton {
   const el = document.createElement('ytenrich-find');
   const search: HTMLElement = h(
@@ -46,7 +34,7 @@ export function createFindButton(open: (from: HTMLElement) => void, add: () => v
       onpointerdown: (e: Event) => e.preventDefault(),
       onclick: () => open(search),
     },
-    icon('M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z', 'M15.3 15.3 20 20'),
+    searchIcon(),
   );
   el.append(
     h(
@@ -58,7 +46,7 @@ export function createFindButton(open: (from: HTMLElement) => void, add: () => v
         'aria-label': 'New tab',
         onclick: add,
       },
-      icon('M12 5v14M5 12h14'),
+      plusIcon(),
     ),
     search,
   );

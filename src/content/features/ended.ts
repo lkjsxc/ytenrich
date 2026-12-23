@@ -5,10 +5,12 @@ import { openVideo } from '../../views/open.ts';
 import {
   cancelWatchAutoplay,
   canShowWatchEnd,
+  coverPlayer,
   endedPlayer,
   nextVideoContext,
   relatedGoesOn,
   replayWatch,
+  uncoverPlayer,
 } from '../../youtube/ended.ts';
 import { isOwnEscape } from '../../youtube/escape.ts';
 import type { Feature } from '../features.ts';
@@ -52,7 +54,7 @@ export const ended: Feature = {
     let player: HTMLElement | null = null; // bound: observer follows the one native player
     let active: { id: string; view: ReturnType<typeof createEndedView> } | undefined;
     const hide = (): void => {
-      active?.view.el.remove();
+      if (active) uncoverPlayer(active.view.el);
       active?.view.dispose();
     };
     const reset = (): void => {
@@ -131,7 +133,7 @@ export const ended: Feature = {
       active = { id, view };
       const focus =
         document.activeElement === document.body || host.contains(document.activeElement);
-      host.append(view.el);
+      coverPlayer(host, view.el);
       if (focus) view.focus();
       load();
     };

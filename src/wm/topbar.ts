@@ -1,22 +1,24 @@
 // ytenrich's own top bar on youtube.com, in place of YouTube's masthead (hidden while it shows, youtube.css), 38px like
 // lava89's: ☰ (the guide tile), the logo (Home), the workspace chips, then at the right end the volume, New tab and
 // Search (`find-button.ts`), then YouTube's own controls mirrored (the bell with its count, the account; signed out ⋮
-// and one filled Sign in), each opening YouTube's real menu under it (`youtube/masthead-actions.ts`). Settings → Top
-// bar and Search turns it off.
-import { h, svg } from '../shared/h.ts';
+// and one filled Sign in), there from the first frames of a load (`youtube/masthead-actions.ts`), each opening YouTube's
+// real menu under it (`youtube/masthead-press.ts`). Settings → Top bar and Search turns it off.
+import { h } from '../shared/h.ts';
 import {
-  isOpen,
   logoSvg,
   type MastheadAction,
   mastheadActions,
+  watchMasthead,
 } from '../youtube/masthead-actions.ts';
+import { answerPress, isOpen, press, settle } from '../youtube/masthead-press.ts';
+import { bellIcon, dotsIcon, faceIcon, guideIcon, logoMark } from './bar-icons.ts';
 
 export type TopBar = {
   readonly el: HTMLElement;
   /** On: in the page, with `chips` (after the logo) and `find` (New tab and Search, at the right end) moved into it.
    * Off: out of the page (YouTube's masthead is back). */
   show(on: boolean, chips: HTMLElement, find: HTMLElement): void;
-  /** Catches up with YouTube's controls (they render late, and change with the account and the bell's count). */
+  /** From DOM ticks: finds YouTube's masthead (it renders late); from then on the bar follows it by itself. */
   sync(): void;
   dispose(): void;
 };
@@ -25,53 +27,58 @@ const ATTR = 'ytenrich-topbar';
 /** YouTube's masthead (and its search box) is hidden behind ytenrich's bar now. */
 export const topBarShown = (): boolean => document.documentElement.hasAttribute(ATTR);
 
-const guideIcon = (): SVGElement =>
-  svg(
-    'svg',
-    {
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': 2,
-      'stroke-linecap': 'round',
+type Control = { readonly el: HTMLElement; update(a: MastheadAction): void };
+
+const iconOf = (a: MastheadAction): SVGElement | null =>
+  a.kind === 'bell' ? bellIcon() : a.kind === 'menu' ? dotsIcon() : a.icon();
+
+const link = (): Control => {
+  const el = h('a', { class: 'signin', rel: 'nofollow' });
+  return {
+    el,
+    update(a) {
+      if (el.textContent !== a.label) el.textContent = a.label;
+      if (el.getAttribute('href') !== a.href) el.href = a.href;
     },
-    svg('path', { d: 'M4 6.5h16M4 12h16M4 17.5h16' }),
-  );
+  };
+};
 
-/** The account while YouTube's own picture has not loaded (it is lazy, and its masthead is hidden). */
-const accountIcon = (): SVGElement =>
-  svg(
-    'svg',
-    { class: 'face', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': 1.6 },
-    svg('circle', { cx: 12, cy: 12, r: 9.2 }),
-    svg('circle', { cx: 12, cy: 10, r: 3.2 }),
-    svg('path', {
-      d: 'M6.2 18.4c1.3-2.2 3.4-3.4 5.8-3.4s4.5 1.2 5.8 3.4',
-      'stroke-linecap': 'round',
-    }),
-  );
-
-const actionEl = (a: MastheadAction): HTMLElement => {
-  if (a.href) return h('a', { class: 'signin', href: a.href, rel: 'nofollow' }, a.text || a.label);
+const button = (key: string): Control => {
   let wasOpen = false;
-  const el: HTMLButtonElement = h(
-    'button',
-    {
-      type: 'button',
-      class: a.avatar ? 'act avatar' : a.text ? 'act wide' : 'act',
-      title: a.label,
-      'aria-label': a.badge ? `${a.label} (${a.badge})` : a.label,
-      onpointerdown: () => void (wasOpen = isOpen(a.key)),
-      onclick: () => {
-        if (!wasOpen) a.press(el.getBoundingClientRect());
-        wasOpen = false;
-      },
+  let art = ''; // what is drawn inside, by the values it depends on
+  const el: HTMLButtonElement = h('button', {
+    type: 'button',
+    class: 'act',
+    onpointerdown: () => void (wasOpen = isOpen(key)),
+    onclick: () => {
+      const busy = (on: boolean): void => {
+        if (on) el.setAttribute('aria-busy', 'true');
+        else el.removeAttribute('aria-busy');
+      };
+      if (!wasOpen) press(key, () => el.getBoundingClientRect(), busy);
+      wasOpen = false;
     },
-    a.avatar ? h('img', { src: a.avatar, alt: '' }) : a.account ? accountIcon() : a.icon(),
-    !a.avatar && a.text ? h('span', null, a.text) : null,
-    a.badge ? h('b', { class: 'count' }, a.badge) : null,
-  );
-  return el;
+  });
+  return {
+    el,
+    update(a) {
+      const name = a.badge ? `${a.label} (${a.badge})` : a.label;
+      if (el.getAttribute('aria-label') !== name) {
+        el.setAttribute('aria-label', name);
+        el.title = a.label;
+      }
+      const next = `${a.avatar}|${a.badge}`;
+      if (el.firstChild && next === art) return;
+      art = next;
+      const face = a.kind === 'account';
+      el.replaceChildren(
+        ...[
+          face && a.avatar ? h('img', { src: a.avatar, alt: '' }) : face ? faceIcon() : iconOf(a),
+          a.badge ? h('b', { class: 'count' }, a.badge) : null,
+        ].filter((n) => n !== null),
+      );
+    },
+  };
 };
 
 /** `extra` sits first at the right end, before New tab and Search (the volume, `volume-button.ts`). */
@@ -97,18 +104,31 @@ export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
   const end = h('span', { class: 'end' });
   const el = document.createElement('ytenrich-topbar');
   el.append(guide, logo, gap, extra ?? '', end);
-  let drawn = ''; // the actions' keys last drawn
-  const sync = (): void => {
-    if (!logo.firstChild) {
-      const art = logoSvg();
-      if (art) logo.append(art);
-    }
-    const actions = mastheadActions();
-    const keys = actions.map((a) => a.key).join('\n');
-    if (keys === drawn) return;
-    drawn = keys;
-    end.replaceChildren(...actions.map(actionEl));
+  logo.append(logoMark());
+  let ownLogo = false; // YouTube's drawing has taken the place of the mark
+  // One element per control for as long as it is there, updated in place: replaced between a press and its click, it
+  // would lose the press. Bound: YouTube's controls.
+  let controls = new Map<string, Control>();
+  const brand = (): void => {
+    const art = ownLogo ? null : logoSvg();
+    if (art) logo.replaceChildren(art), (ownLogo = true);
   };
+  const draw = (): void => {
+    if (!el.isConnected) return;
+    brand();
+    const next = new Map<string, Control>();
+    for (const a of mastheadActions()) {
+      const c = controls.get(a.key) ?? (a.href ? link() : button(a.key));
+      c.update(a);
+      next.set(a.key, c);
+    }
+    controls = next;
+    const els = [...next.values()].map((c) => c.el);
+    if (els.length !== end.children.length || els.some((e, i) => end.children[i] !== e))
+      end.replaceChildren(...els);
+    answerPress();
+  };
+  const masthead = watchMasthead(draw);
   return {
     el,
     show(on, chips, find) {
@@ -122,12 +142,17 @@ export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
       if (find.parentElement !== el) end.before(find);
       if (!el.isConnected) (document.body ?? html).append(el);
       html.setAttribute(ATTR, '');
-      sync();
+      masthead.look();
+      draw();
     },
     sync() {
-      if (el.isConnected) sync();
+      if (!el.isConnected) return;
+      masthead.look();
+      brand(); // it comes after the controls, outside the part of the masthead that is watched
     },
     dispose() {
+      masthead.dispose();
+      settle();
       el.remove();
       document.documentElement.removeAttribute(ATTR);
     },

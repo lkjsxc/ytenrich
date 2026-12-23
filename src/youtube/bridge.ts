@@ -1,5 +1,6 @@
-// MAIN world, youtube.com only: native navigation and projected miniplayer sizing.
+// MAIN world, youtube.com only: native navigation, projected miniplayer sizing and the account at page start.
 // Bare navigation events and cached traversal are insufficient; no extension APIs or stored statistics are read.
+import './bridge-account.ts';
 import './bridge-size.ts';
 import './bridge-selection.ts';
 import { pageKind } from './route.ts';
