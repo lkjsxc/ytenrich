@@ -20,7 +20,11 @@ export const popRight = (anchor: DOMRect, width: number, kind: ControlKind): num
   );
 
 const POP = 'ytenrich-pop';
+const ANSWER_MS = 1000;
+const KEEP_MS = 10_000; // a menu that opens later than this is no longer what was asked for
 const html = document.documentElement;
+let unanswered = 0;
+let expires = 0;
 let openKey = ''; // the action whose menu is open, until YouTube closes it
 let waiting: { key: string; anchor: () => DOMRect; done: () => void } | undefined; // a press before its control exists
 
@@ -36,17 +40,25 @@ const open = (a: Native, anchor: DOMRect): void => {
   html.setAttribute(POP, '');
   a.target.click();
   openKey = a.key;
+  // YouTube may not answer (it draws a control a moment before it listens): then nothing is open to be pinned, and the
+  // next menu, a video's, must not be.
+  clearTimeout(unanswered);
+  unanswered = window.setTimeout(() => menuShown() || onClosed(), ANSWER_MS);
 };
+const menuShown = (): boolean =>
+  [...document.querySelectorAll(POPUP_DROPDOWN)].some((menu) => menu.checkVisibility());
+const ELSEWHERE = ['pointerdown', 'keydown', 'yt-navigate-start']; // the user has moved on
 /** Lets a kept press go. */
 export const settle = (): void => {
-  window.removeEventListener('pointerdown', settle, true);
+  clearTimeout(expires);
+  for (const type of ELSEWHERE) window.removeEventListener(type, settle, true);
   waiting?.done();
   waiting = undefined;
 };
 
 /** Opens YouTube's menu for `key` under `anchor` (the caller skips a press that began while it was open: `isOpen`).
  * Before YouTube's control exists the press is kept, and passed on once it does (`answerPress`), unless something
- * else is pressed first; `busy` says while it waits. */
+ * else is pressed or typed first, or it takes too long; `busy` says while it waits. */
 export function press(key: string, anchor: () => DOMRect, busy: (on: boolean) => void): void {
   settle();
   const native = natives().find((a) => a.key === key);
@@ -56,7 +68,8 @@ export function press(key: string, anchor: () => DOMRect, busy: (on: boolean) =>
   }
   busy(true);
   waiting = { key, anchor, done: () => busy(false) };
-  window.addEventListener('pointerdown', settle, true);
+  for (const type of ELSEWHERE) window.addEventListener(type, settle, true);
+  expires = window.setTimeout(settle, KEEP_MS);
 }
 
 /** YouTube's controls changed: passes a kept press on if its control is there now. */
@@ -70,6 +83,4 @@ export function answerPress(): void {
 
 /** Whether `key`'s menu was open when a press began (read on pointerdown: the press itself closes it). Asked of the
  * menu itself: a press YouTube did not answer must not make the next one look like a closing one. */
-export const isOpen = (key: string): boolean =>
-  openKey === key &&
-  [...document.querySelectorAll(POPUP_DROPDOWN)].some((menu) => menu.checkVisibility());
+export const isOpen = (key: string): boolean => openKey === key && menuShown();

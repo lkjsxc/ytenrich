@@ -47,7 +47,7 @@ export type Native = MastheadAction & { readonly target: HTMLElement };
 const signedIn = (): boolean => parseAccount(html.getAttribute(ACCOUNT_ATTR))?.signedIn === true;
 
 const read = (el: Element, i: number): Native | null => {
-  if ((el as HTMLElement).hidden || getComputedStyle(el).display === 'none') return null;
+  if ((el as HTMLElement).hidden) return null;
   const target = el.querySelector<HTMLElement>('button, a[href]');
   if (!target) return null;
   const text = el.querySelector('[class*="ButtonTextContent"]')?.textContent?.trim() ?? '';
@@ -70,6 +70,8 @@ const read = (el: Element, i: number): Native | null => {
             ? 'account' // its picture is not stamped yet
             : 'menu'
           : 'other';
+  // YouTube drops its bell on a narrow window by a media query; this bar has room for it at any width.
+  if (kind === 'other' && getComputedStyle(el).display === 'none') return null;
   return {
     key: kind === 'other' ? `other${i}` : kind,
     kind,
@@ -84,7 +86,13 @@ const read = (el: Element, i: number): Native | null => {
 
 /** YouTube's own controls as it has drawn them so far, each with the element a press goes to. */
 export const natives = (): Native[] =>
-  [...document.querySelectorAll(MASTHEAD_ACTIONS)].map(read).filter((a): a is Native => a !== null);
+  [...document.querySelectorAll(MASTHEAD_ACTIONS)]
+    .map(read)
+    .filter((a): a is Native => a !== null)
+    // One of a kind keeps its name; a second one YouTube might add is a control of its own.
+    .map((a, i, all) =>
+      all.findIndex((b) => b.key === a.key) === i ? a : { ...a, key: `other${i}`, kind: 'other' },
+    );
 
 /** The controls before YouTube draws them: from the page's data, or, before that too, Sign in alone in the page's
  * language with YouTube's ⋮ beside it. */

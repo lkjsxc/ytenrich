@@ -145,7 +145,7 @@ describe('top bar', () => {
     };
     button?.click();
     expect(button?.getAttribute('aria-busy')).toBe('true');
-    window.dispatchEvent(new Event('pointerdown'));
+    window.dispatchEvent(new Event('keydown'));
     expect(button?.hasAttribute('aria-busy')).toBe(false);
     arrive();
     expect(click).not.toHaveBeenCalled();

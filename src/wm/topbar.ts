@@ -122,10 +122,12 @@ export function createTopBar(home: () => boolean, extra?: HTMLElement): TopBar {
       c.update(a);
       next.set(a.key, c);
     }
+    for (const [key, c] of controls) if (!next.has(key)) c.el.remove();
     controls = next;
-    const els = [...next.values()].map((c) => c.el);
-    if (els.length !== end.children.length || els.some((e, i) => end.children[i] !== e))
-      end.replaceChildren(...els);
+    // Only what differs moves: an element taken out and put back would lose its focus, or a press in progress.
+    [...next.values()].forEach(({ el: c }, i) => {
+      if (end.children[i] !== c) end.insertBefore(c, end.children[i] ?? null);
+    });
     answerPress();
   };
   const masthead = watchMasthead(draw);

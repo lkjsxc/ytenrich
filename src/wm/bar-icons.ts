@@ -17,7 +17,7 @@ const icon = (...parts: SVGElement[]): SVGElement =>
   );
 const path = (d: string): SVGElement => svg('path', { d });
 const dot = (cy: number): SVGElement =>
-  svg('circle', { cx: 12, cy, r: 1.1, fill: 'currentColor', 'stroke-width': 1.2 });
+  svg('circle', { cx: 12, cy, r: 1.5, fill: 'currentColor', stroke: 'none' });
 
 export const guideIcon = (): SVGElement => icon(path('M4 6.5h16M4 12h16M4 17.5h16'));
 export const plusIcon = (): SVGElement => icon(path('M12 5v14M5 12h14'));

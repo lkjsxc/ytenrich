@@ -26,7 +26,7 @@ html[dark] ytenrich-topbar .signin { background: #3ea6ff; color: #0f0f0f; }
 html[dark] ytenrich-topbar .signin:hover { background: #65b8ff; }
 /* The logo is YouTube's own drawing (its red mark alone until that is there, in the same place and size, so nothing
    beside it moves); on a narrow window only the mark shows. */
-ytenrich-topbar .logo { flex: none; display: flex; align-items: center; width: 92px; height: 28px; box-sizing: border-box; margin-inline-start: 2px; padding: 0 6px; overflow: hidden; border-radius: 6px; color: inherit; }
+ytenrich-topbar .logo { flex: none; display: flex; align-items: center; width: 92px; height: 28px; box-sizing: border-box; direction: ltr; margin-inline-start: 2px; padding: 0 6px; overflow: hidden; border-radius: 6px; color: inherit; }
 ytenrich-topbar .logo svg { flex: none; width: 80px; height: 17px; fill: currentColor; }
 @media (max-width: 640px) { ytenrich-topbar .logo { width: 31px; padding-inline-end: 0; } }
 /* As in lava89, the chips give up room on a narrow window (they scroll sideways); the buttons at the right end keep it. */
@@ -39,7 +39,7 @@ ytenrich-topbar ytenrich-spaces button:not(.on):hover { background: rgba(128, 12
 /* A menu opened from the bar shows under the button pressed, not where YouTube would put it (the window's centre), and
    ends inside the window: YouTube sizes it for the window's top, so it ran as far past the bottom as it starts below. */
 html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown { top: var(--ytenrich-pop-top) !important; left: auto !important; right: var(--ytenrich-pop-right) !important; }
-html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown, html[ytenrich-pop] ytd-popup-container ytd-multi-page-menu-renderer { max-height: calc(100vh - var(--ytenrich-pop-top) - 8px) !important; }
+html[ytenrich-pop] ytd-popup-container tp-yt-iron-dropdown, html[ytenrich-pop] ytd-popup-container ytd-multi-page-menu-renderer { max-height: calc(100vh - var(--ytenrich-pop-top) - 8px) !important; max-width: calc(100vw - 16px) !important; }
 /* New tab and Search (wm/find-button.ts) and the volume, on the bar's one rhythm. */
 ytenrich-find { flex: none; display: flex; align-items: center; gap: 4px; margin: 0 2px; }
 ytenrich-find[hidden] { display: none; }
