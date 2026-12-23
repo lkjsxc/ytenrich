@@ -11,13 +11,20 @@ html[ytenrich-wm] ytd-search[ytenrich-slot="page"] { padding: 0 16px !important;
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] { padding: 0 24px !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header :is(#page-header, #page-header-banner) { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header #page-header { flex: 1 1 auto; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header #page-header-container { padding-left: 0 !important; padding-right: 0 !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header tp-yt-paper-tabs#tabs { max-width: none !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] chip-bar-view-model { padding-left: 0 !important; padding-right: 0 !important; }
 /* Grids: half an item's gap stands outside the first and last item, so the gutter is the margin less that half; a
    channel's grids drop the first one, and get the last one's room back in width. */
 html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-rich-grid-renderer { --ytd-rich-grid-gutter-margin: calc(24px - var(--ytd-rich-grid-item-margin, 16px) / 2) !important; }
+/* YouTube caps a grid (and a hashtag's header) at its columns' widest and centres it: one column stood off the line. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-rich-grid-renderer > #contents, html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-tabbed-page-header #page-header { max-width: none !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer { --ytd-rich-grid-gutter-margin: 0px !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer:not([is-shorts-grid]) > #contents { width: calc(100% + var(--ytd-rich-grid-item-margin, 16px)) !important; margin-right: calc(-1 * var(--ytd-rich-grid-item-margin, 16px)) !important; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer[is-shorts-grid] > #contents { width: calc(100% + var(--ytd-rich-grid-shorts-item-margin, 4px)) !important; margin-right: calc(-1 * var(--ytd-rich-grid-shorts-item-margin, 4px)) !important; }
+/* A post's picture is 512px, or less by the window's width: in a narrow tile it fits the post. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-backstage-post-renderer :is(#content-attachment, ytd-backstage-image-renderer, ytd-backstage-image-renderer > a, #image-container, yt-img-shadow, yt-img-shadow > img) { min-width: 0 !important; max-width: 100% !important; }
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-backstage-image-renderer :is(#image-container, yt-img-shadow, yt-img-shadow > img) { height: auto !important; }
 /* The glow (or photo) behind a channel's header is a rounded card at most 1728px wide with 24px beside it: a strip of
    plain background down each side of the tile. It fills the tile. */
 html[ytenrich-wm] [ytenrich-slot="page"] cinematic-container-view-model .ytLightContainerShapeHost { max-width: none !important; }
@@ -79,4 +86,6 @@ html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[
   html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] { flex-direction: column !important; }
   html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] > #secondary { position: static !important; width: 100% !important; max-height: none !important; }
   html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] > #primary { flex: none !important; width: 100% !important; }
+  /* The buttons pad their icon by 16px: the icons stand on the line. */
+  html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] ytd-browse-feed-actions-renderer { box-sizing: border-box !important; width: 100% !important; padding: 0 24px 0 8px !important; }
 }
