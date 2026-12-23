@@ -69,7 +69,7 @@ page signal (watch/shorts videoId) ─► bg.opened (resets suppression for that
 - `content/features/details.ts` (`expandDetails`): for 10 s after each watch navigation, clicks the description's `#expand` while the box lacks `is-expanded`, once.
 - One controller per active family (`createWmController(rt, family)`). A family/workspace change disposes the controller and creates the next; navigation within the family brings the route's tab forward and resets the page scroll.
 - Views declare `families` in the registry (`viewsOf(family)`); a family's layout, New tab page and stored-layout filter only use its views.
-- `html[ytenrich-wm]` gates every WM CSS rule in `youtube/youtube.css`.
+- `html[ytenrich-wm]` gates every WM CSS rule in `youtube/youtube.css` and `youtube/page.css`.
 - `<ytenrich-root>` is appended to `<body>` (never `<html>`, see Stacking), uses position fixed below the top bar (or the masthead) and `z-index:2`, and carries an open shadow root.
   - It contains `.wm` (layout) and `.layer` (menus, drag preview).
   - The root has pointer-events none. Strips, handles, own bodies and menus are auto.

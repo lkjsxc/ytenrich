@@ -1,0 +1,82 @@
+/* The Page tile: YouTube's pages (channels, feeds, playlists, hashtags) drawn in a tile instead of the window. Follows
+   youtube.css; every rule is gated by a ytenrich-* attribute.
+   Sides: 24px, the margin YouTube's own grids, hashtag pages and playlists keep. YouTube sizes and centres a page from
+   the window, so each part is told the tile's margin here: the page's background fills the tile, everything else
+   starts and ends on that one line. */
+html[ytenrich-wm] [ytenrich-slot="page"] { padding: 0 !important; }
+/* Search results bring no side margins of their own (home grids do): the gutter of ytenrich's own lists. */
+html[ytenrich-wm] ytd-search[ytenrich-slot="page"] { padding: 0 16px !important; }
+/* A channel: the tile gives the margin, and the header (padded to centre 1284px), the banner, the tabs, the chips and
+   the grids (Shorts add 16px) drop theirs. */
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] { padding: 0 24px !important; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header :is(#page-header, #page-header-banner) { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header #page-header { flex: 1 1 auto; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-tabbed-page-header tp-yt-paper-tabs#tabs { max-width: none !important; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] chip-bar-view-model { padding-left: 0 !important; padding-right: 0 !important; }
+/* Grids: half an item's gap stands outside the first and last item, so the gutter is the margin less that half; a
+   channel's grids drop the first one, and get the last one's room back in width. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-rich-grid-renderer { --ytd-rich-grid-gutter-margin: calc(24px - var(--ytd-rich-grid-item-margin, 16px) / 2) !important; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer { --ytd-rich-grid-gutter-margin: 0px !important; }
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer:not([is-shorts-grid]) > #contents { width: calc(100% + var(--ytd-rich-grid-item-margin, 16px)) !important; margin-right: calc(-1 * var(--ytd-rich-grid-item-margin, 16px)) !important; }
+/* The glow (or photo) behind a channel's header is a rounded card at most 1728px wide with 24px beside it: a strip of
+   plain background down each side of the tile. It fills the tile. */
+html[ytenrich-wm] [ytenrich-slot="page"] cinematic-container-view-model .ytLightContainerShapeHost { max-width: none !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] cinematic-container-view-model .ytLightContainerShapeMarginContainer { margin-left: 0 !important; margin-right: 0 !important; border-radius: 0 !important; clip-path: none !important; }
+/* Lists outside a grid (History, a feed as a list) bring no margin either; the grids beside them do. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"]:not([page-subtype="channels"], [has-page-header-sidebar]) #primary > ytd-section-list-renderer { box-sizing: border-box !important; padding-left: 24px !important; padding-right: 24px !important; }
+/* The Shorts page scrolls inside its own container. */
+html[ytenrich-wm] ytd-shorts[ytenrich-slot="page"] { overflow: hidden !important; }
+/* Page parts that are position:fixed against window scroll (channel/playlist header, home chips) scroll with the tile. */
+html[ytenrich-wm] [ytenrich-slot="page"] tp-yt-app-header[fixed] { position: absolute !important; top: 0 !important; margin-top: 0 !important; left: 0 !important; right: 0 !important; transform: none !important; }
+/* Header-sidebar pages (playlists): YouTube puts the header in a window-fixed sidebar above 1080px of window and
+   stacks it on top of the list below (two copies, kept in sync; the switch is a media query). In the tile the switch
+   follows the tile's width, and a wide tile's sidebar sticks inside the tile. The size container also makes the
+   tile the containing block of the page's fixed parts; the page's height is set by the projector, not its content. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"][has-page-header-sidebar] { container: ytenrich-page / size; }
+@container ytenrich-page (max-width: 1080px) {
+  ytd-browse[has-page-header-sidebar] > #header { display: block !important; }
+  ytd-browse[has-page-header-sidebar] > .page-header-sidebar { display: none !important; }
+  ytd-browse[has-page-header-sidebar] > :is(#alert-banner, #alerts, ytd-two-column-browse-results-renderer) { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-bottom: 0 !important; }
+  /* The stacked header is centered and sized from the window too: it fills the tile instead. */
+  ytd-browse[has-page-header-sidebar] > #header :is(#page-header-container, #page-header) { width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+  ytd-browse[has-page-header-sidebar] > #header #page-header { padding: 16px 24px !important; }
+}
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"][has-page-header-sidebar] .ytSectionListRendererContents { padding-left: 24px !important; padding-right: 24px !important; }
+@container ytenrich-page (max-width: 640px) {
+  ytd-browse[has-page-header-sidebar] > #header .ytPageHeaderViewModelHeadline { flex-direction: column !important; align-items: stretch !important; gap: 16px; }
+  ytd-browse[has-page-header-sidebar] > #header .ytPageHeaderViewModelHeadline > :is(.ytPageHeaderViewModelHeadlineImage, .ytPageHeaderViewModelHeadlineInfo) { width: auto !important; max-width: 100% !important; margin: 0 !important; }
+  ytd-browse[has-page-header-sidebar] > #header .ytPageHeaderViewModelHeadline :is(h1, h1 *) { font-size: 2.4rem !important; line-height: 3.2rem !important; }
+}
+@container ytenrich-page (min-width: 1081px) {
+  ytd-browse[has-page-header-sidebar] > .page-header-sidebar { order: -1; flex: none !important; position: sticky !important; top: 0 !important; left: auto !important; height: 100cqh !important; margin-bottom: -100cqh !important; }
+}
+html[ytenrich-wm] [ytenrich-slot="page"] #chips-wrapper { position: relative !important; top: 0 !important; left: 0 !important; transform: none !important; }
+/* The page tile never scrolls sideways: YouTube sizes chip bars from the window width, which is wider than the tile. */
+html[ytenrich-wm] [ytenrich-slot="page"] { overflow-x: hidden !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] :is(ytd-rich-grid-renderer > #header, ytd-feed-filter-chip-bar-renderer, #chips-wrapper, chip-bar-view-model) { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+/* A channel's tab bar (Home, Videos, …) is sized from the window and centered with negative margins, which cut its
+   start off in a narrower tile: it fits the tile and scrolls sideways instead. */
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-tabbed-page-header tp-yt-paper-tabs#tabs { width: auto !important; margin-left: 0 !important; margin-right: 0 !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-tabbed-page-header #tabsContainer { overflow-x: auto !important; scrollbar-width: none; }
+html[ytenrich-wm] ytd-browse[page-subtype="hashtag-landing-page"][ytenrich-slot="page"] ytd-tabbed-page-header tp-yt-paper-tabs#tabs { max-width: none !important; margin-left: 24px !important; margin-right: 24px !important; }
+/* Feed chip bars (home, channel grids) stick to the top of the page tile, as they stick under the masthead natively.
+   Explicit theme colors: YouTube's own background here depends on scroll state and can turn white in dark mode. */
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-rich-grid-renderer > #header:has(ytd-feed-filter-chip-bar-renderer, chip-bar-view-model) { position: sticky !important; top: 0 !important; left: 0 !important; z-index: 3; background: #fff !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] :is(ytd-feed-filter-chip-bar-renderer, #chips-wrapper) { background: #fff !important; }
+html[dark][ytenrich-wm] [ytenrich-slot="page"] ytd-rich-grid-renderer > #header:has(ytd-feed-filter-chip-bar-renderer, chip-bar-view-model), html[dark][ytenrich-wm] [ytenrich-slot="page"] :is(ytd-feed-filter-chip-bar-renderer, #chips-wrapper) { background: #0f0f0f !important; }
+/* Under a channel grid's chips (Latest, Popular, Oldest), so the tiles that pass beneath do not touch them. */
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-rich-grid-renderer > #header:has(chip-bar-view-model) { padding-bottom: 12px !important; }
+/* On a channel the chips' background runs the tile's whole width, else it is a box standing on the glow. */
+html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer > #header:has(chip-bar-view-model) { width: calc(100% + 48px) !important; max-width: none !important; margin: 0 -24px !important; padding-left: 24px !important; padding-right: 24px !important; }
+/* History: YouTube fixes its search and controls to the window's right edge, past the tile. They stand at the tile's
+   right while the list has room beside them, else above it. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"][page-subtype="history"] { container: ytenrich-history / size; }
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] { flex-direction: row-reverse !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] > #primary { flex: 1 1 0 !important; padding: 0 !important; }
+html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] > #secondary { flex: none !important; position: sticky !important; top: 0 !important; left: auto !important; right: auto !important; width: 385px !important; height: auto !important; max-height: 100cqh !important; align-self: flex-start; }
+@container ytenrich-history (max-width: 960px) {
+  html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] { flex-direction: column !important; }
+  html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] > #secondary { position: static !important; width: 100% !important; max-height: none !important; }
+  html[ytenrich-wm] [ytenrich-slot="page"] ytd-two-column-browse-results-renderer[page-subtype="history"] > #primary { flex: none !important; width: 100% !important; }
+}

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { cardsShown, launch, rect, searchFor, tabCenter, tabs, tiles } from './smoke-lib.ts';
 import { checkSearchStart } from './smoke-search-start.ts';
+import { checkChannelSides } from './smoke-sides.ts';
 
 const { ctx, page, sw, errors, welcome: openWelcome, installed } = await launch();
 const LOFI = 'search~q:lofi%20hip%20hop';
@@ -148,14 +149,13 @@ try {
   const channel = {
     tabs: await tabs(page),
     front: await front(),
-    tag: await page.evaluate(() =>
-      document.querySelector('[ytenrich-slot=page]')?.tagName.toLowerCase(),
-    ),
+    tag: await page.locator('[ytenrich-slot=page]').evaluate((e) => e.localName),
     slot: await rect(page, '[ytenrich-slot=page]'),
     body: await rect(page, 'shadow:.body[data-view=page]'),
   };
   assert(channel.front.includes('page') && channel.tag === 'ytd-browse', 'Page shows the channel');
   assert.equal(channel.slot, channel.body, 'Page fills its tile');
+  await checkChannelSides(page);
   // Home's frosted-glass band (signed in only) must not cover the tab strips: force its mode and hit-test the strip.
   const frostedCovered = await page.evaluate(() => {
     const f = document.querySelector('ytd-app #frosted-glass');

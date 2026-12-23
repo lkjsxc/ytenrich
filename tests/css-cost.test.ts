@@ -36,7 +36,10 @@ describe('style cost', () => {
     expect(dear('#movie_player:has(> [ytenrich-ended]) > :not([ytenrich-ended])')).toBe(true);
     expect(dear('#contents > :not(:has(a), b)')).toBe(false);
   });
-  it.each(['wm.css', 'youtube.css', 'topbar.css', 'music.css'])('%s has none', (file) => {
-    expect(selectors(readFileSync(`src/youtube/${file}`, 'utf8')).filter(dear)).toEqual([]);
-  });
+  it.each(['wm.css', 'youtube.css', 'page.css', 'topbar.css', 'music.css'])(
+    '%s has none',
+    (file) => {
+      expect(selectors(readFileSync(`src/youtube/${file}`, 'utf8')).filter(dear)).toEqual([]);
+    },
+  );
 });

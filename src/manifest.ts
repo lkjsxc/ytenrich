@@ -21,7 +21,7 @@ const common = {
     {
       matches: [youtube],
       js: ['content.js'],
-      css: ['wm.css', 'youtube.css', 'topbar.css'],
+      css: ['wm.css', 'youtube.css', 'page.css', 'topbar.css'],
       run_at: 'document_start',
     },
     {

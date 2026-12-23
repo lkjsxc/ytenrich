@@ -1,6 +1,12 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.41
+
+- Channels, playlists, hashtags, History and feeds in the Page tab now keep the same margin at both sides. A channel's picture and name, tabs, banner, posts and videos all start on one line, and rows of videos reach the same margin on the right.
+- The colored glow behind a channel's header fills the tile instead of leaving a dark strip at each side.
+- YouTube's History page shows its search and controls inside the tile: at the right when there is room, otherwise above the list. They used to be cut off.
+
 ## 0.2.40
 
 - Sign in now appears together with the top bar instead of seconds later, and works at the first click. The account button and the ⋮ menu are there early too, and nothing in the bar moves while YouTube loads.
