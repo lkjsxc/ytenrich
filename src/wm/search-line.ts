@@ -20,7 +20,10 @@ const join = (query: string, line: number): void => {
 export function searchFrom(from: string, text: string, fresh = false): void {
   const to = text.trim();
   if (!to) return;
-  if (fresh) return searchFresh(to);
+  if (fresh) {
+    searchFresh(to);
+    return;
+  }
   if (from && from !== to) {
     const line = lines.get(from) ?? next++;
     join(from, line);
