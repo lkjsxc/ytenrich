@@ -3,6 +3,9 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 ## 0.2.41
 
+- Choosing another video from search results while one plays works every time. After a second search, the new video could stay stopped, the address could go back to the old video, or the player could sit outside its tile for a few seconds.
+- A Short opened from a list no longer reloads the whole page.
+- A new search typed in a search tab stays in that tab, and Back returns to the earlier results. Ctrl+Enter opens it in a new tab, as Search in the top bar does. Your other search tabs stay as they are.
 - Channels, playlists, hashtags, History and feeds in the Page tab now keep the same margin at both sides. A channel's picture and name, tabs, banner, posts and videos all start on one line, and rows of videos reach the same margin on the right.
 - The colored glow behind a channel's header fills the tile instead of leaving a dark strip at each side.
 - YouTube's History page shows its search and controls inside the tile: at the right when there is room, otherwise above the list. They used to be cut off.

@@ -7,7 +7,7 @@
 import { h } from '../shared/h.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { dropViewState } from '../shared/view-state.ts';
-import { goSearch } from '../youtube/goto.ts';
+import { searchFresh } from '../wm/search-line.ts';
 import { recoSpec } from './reco-spec.ts';
 import { mountRecommended } from './recommended.ts';
 import type { ViewEnv } from './registry.ts';
@@ -22,7 +22,7 @@ function firstRun(env: ViewEnv): HTMLElement {
     onkeydown: (e) => {
       const ev = e as KeyboardEvent;
       const text = field.value.trim();
-      if (ev.key === 'Enter' && !ev.isComposing && text) ev.preventDefault(), goSearch(text);
+      if (ev.key === 'Enter' && !ev.isComposing && text) ev.preventDefault(), searchFresh(text);
     },
   });
   return h(

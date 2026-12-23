@@ -116,6 +116,18 @@ describe('playback session lifecycle', () => {
     f.navigate('watch', 'first');
     expect(f.playback.continued(f.page.get().nav)).toBe(true);
   });
+  it('keeps the session when an advertisement swaps the media element inside the miniplayer', () => {
+    const f = fixture();
+    f.browse();
+    const content = document.createElement('video');
+    dom.miniMedia.mockReturnValue(content);
+    f.tick();
+    expect(f.playback.kept.get()).toBe('first');
+    expect(dom.stopSessionPlayer).not.toHaveBeenCalled();
+    dom.miniMedia.mockReturnValue(null); // YouTube closed it
+    f.tick();
+    expect(f.playback.kept.get()).toBeUndefined();
+  });
   it('stops a retained player when a selected workspace has no player', async () => {
     const f = fixture();
     f.browse();

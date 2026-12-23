@@ -150,8 +150,9 @@ export function createProjector(log: Log): Projector {
       invalidate();
     },
     reconcile() {
-      if (entries.some(({ slot }) => resolveSlot(slot) !== (tagged.get(slot)?.el ?? null)))
-        schedule();
+      if (entries.every(({ slot }) => resolveSlot(slot) === (tagged.get(slot)?.el ?? null))) return;
+      cancelAnimationFrame(frame);
+      apply(); // this frame: a frame later the player is drawn once at YouTube's own place
     },
     release: releaseAll,
     dispose() {

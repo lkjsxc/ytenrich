@@ -6,11 +6,12 @@ import { h } from '../shared/h.ts';
 import { filterIcon } from '../shared/icons.ts';
 import { topBarShown } from '../wm/topbar.ts';
 import type { ViewEnv } from './registry.ts';
-import { createSuggestList, type SuggestList } from './search-list.ts';
+import { createSuggestList, ownTab, type SuggestList } from './search-list.ts';
 
 export type SearchBarActions = {
   setMode(on: boolean): void;
-  search(text: string): void;
+  /** `fresh`: in a tab of its own (Ctrl, Cmd or Alt held), else in this one. */
+  search(text: string, fresh: boolean): void;
   /** A channel's page, by its id. */
   channel(id: string): void;
   filters(open: boolean): void;
@@ -45,15 +46,16 @@ export function createSearchBar(
   const show = (): void => {
     drop.hidden = !listed;
   };
-  const go = (text: string, channel?: string): void => {
+  const go = (text: string, channel: string | undefined, fresh: boolean): void => {
     shut();
     if (channel) act.channel(channel);
-    else act.search(text);
+    else act.search(text, fresh);
   };
   const field = h('input', {
     type: 'search',
     class: 'squery',
     placeholder: 'Search YouTube',
+    title: 'Enter searches in this tab, Ctrl+Enter in a new one',
     'aria-label': 'Search YouTube',
     'aria-autocomplete': 'list',
     oninput: () => {
@@ -74,7 +76,8 @@ export function createSearchBar(
       if (ev.key === 'ArrowDown' && !listed) (listed = true), sug().typed();
       if (ev.key === 'Enter' && !listed) {
         const text = field.value.trim();
-        if (text && !ev.isComposing && ev.keyCode !== 229) ev.preventDefault(), go(text);
+        if (text && !ev.isComposing && ev.keyCode !== 229)
+          ev.preventDefault(), go(text, undefined, ownTab(ev));
         return;
       }
       if (sug().key(ev)) ev.preventDefault();

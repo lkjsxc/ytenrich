@@ -9,7 +9,8 @@ import searchCss from '../ui/search.css';
 import css from '../ui/ui.css';
 import { createSearchView, type SearchCard } from '../views/search-cards.ts';
 import { keepResults } from '../views/search-snapshot.ts';
-import { goChannel, goSearch } from '../youtube/goto.ts';
+import { searchFrom } from '../wm/search-line.ts';
+import { goChannel } from '../youtube/goto.ts';
 import {
   FILTERS,
   FOR_YOU,
@@ -46,7 +47,7 @@ export function createSearchRenderer(rt: Env): Render {
     { ...rt, instance: 'search' },
     {
       setMode: (on) => void patchSettings({ searchForYou: on }),
-      search: (text) => void goSearch(text),
+      search: (text, fresh) => searchFrom(searchQuery(), text, fresh),
       channel: (id) => void goChannel(id),
       filters: (open) => {
         filters = open;

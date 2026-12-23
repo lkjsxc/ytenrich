@@ -51,6 +51,7 @@ export const KEY_GROUPS: readonly KeyGroup[] = [
         keys: '/',
         what: 'Search YouTube, tabs and views: the search panel under the top bar’s search button',
       },
+      { keys: 'Ctrl+Enter', what: 'In a search tab’s field: search in a new tab, not in this one' },
       { keys: 'Alt+Shift+1…9', what: 'Workspace 1 to 9' },
     ],
   },

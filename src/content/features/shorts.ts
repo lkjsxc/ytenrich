@@ -1,6 +1,7 @@
 // Shorts in the watch player (setting `shortsAsVideos`): a click on a Short, or any arrival on the Shorts player,
 // goes to the regular watch page of that video instead, so it tiles like every other video.
 import { shortsLinkOf } from '../../youtube/extract.ts';
+import { navigateWatch } from '../../youtube/open.ts';
 import { watchUrl } from '../../youtube/route.ts';
 import type { Feature } from '../features.ts';
 
@@ -19,7 +20,7 @@ const go = (id: string, replace: boolean): void => {
     sessionStorage.setItem(HINT, id);
   } catch {}
   if (replace) location.replace(watchUrl(id));
-  else location.assign(watchUrl(id));
+  else if (!navigateWatch(watchUrl(id))) location.assign(watchUrl(id));
 };
 
 export const shorts: Feature = {

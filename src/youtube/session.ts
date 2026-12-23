@@ -81,7 +81,11 @@ export function createPlayback(
     }
   });
   const confirm = (): void => {
-    if (kept.get() && settled && page.get().kind !== 'watch' && miniMedia() !== media) close();
+    if (!kept.get() || !settled || page.get().kind === 'watch') return;
+    const now = miniMedia();
+    // YouTube swaps the element inside its player (an advertisement that starts or ends): still the kept video.
+    if (now) media = now;
+    else close();
   };
   const finish = (): void => {
     cancelAnimationFrame(frame);

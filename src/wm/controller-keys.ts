@@ -2,13 +2,14 @@
 // current tile's tab (tab-history.ts), numbered tabs (tab-number.ts), tab search (tab-search.ts) over the current tile, and the tile menu.
 import { kindOf, type ViewDef } from '../views/registry.ts';
 import type { SuggestSource } from '../views/search-source.ts';
-import { goChannel, goSearch } from '../youtube/goto.ts';
+import { goChannel } from '../youtube/goto.ts';
 import type { Choice } from './launcher.ts';
 import * as L from './layout.ts';
 import * as T from './layout-tile.ts';
 import { openMenu } from './menus.ts';
 import { paneMenu } from './pane-menu.ts';
 import type { Rendered } from './render.ts';
+import { searchFresh } from './search-line.ts';
 import { mountTabHistory } from './tab-history.ts';
 import { mountTabNumbers } from './tab-number.ts';
 import { openTabSearch } from './tab-search.ts';
@@ -86,7 +87,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
         open: (kind) => d.open(p, kind),
         ...(d.suggest && {
           search: (text: string, channel?: string) =>
-            void (channel ? goChannel(channel) : goSearch(text)),
+            void (channel ? goChannel(channel) : searchFresh(text)),
           suggest: d.suggest,
         }),
       },

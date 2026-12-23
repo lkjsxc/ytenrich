@@ -72,10 +72,10 @@ it('searches the row the arrows chose, or the typed text', async () => {
   key('ArrowDown');
   expect(drop.querySelector('.srow.at')?.textContent).toContain('Lofi Records');
   key('Enter');
-  expect(search).toHaveBeenLastCalledWith('Lofi Records');
+  expect(search).toHaveBeenLastCalledWith('Lofi Records', false);
   expect(drop.hidden).toBe(true);
   key('Enter'); // the list is closed: the field's text
-  expect(search).toHaveBeenLastCalledWith('lo');
+  expect(search).toHaveBeenLastCalledWith('lo', false);
 });
 
 it('a row clicked searches it; a channel row whose id is known opens the channel', async () => {
@@ -84,7 +84,7 @@ it('a row clicked searches it; a channel row whose id is known opens the channel
   const rows = [...drop.querySelectorAll<HTMLElement>('.srow')];
   expect(rows.map((r) => r.textContent)).toEqual(['jazz piano', 'Jazz Hop CafeGo to channel']);
   rows[0]!.querySelector('button')!.click();
-  expect(search).toHaveBeenCalledWith('jazz piano');
+  expect(search).toHaveBeenCalledWith('jazz piano', false);
   rows[1]!.querySelector('button')!.click();
   expect(channel).toHaveBeenCalledWith('UCSJ4gkVC6NrvII8umztf0Ow');
   expect(search).toHaveBeenCalledTimes(1);

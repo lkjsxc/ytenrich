@@ -3,6 +3,7 @@
 // its results, and Page every other page. A missing route tab opens in the main pane; nothing else moves.
 import type { PageKind } from '../shared/types.ts';
 import * as L from './layout.ts';
+import { takesOver } from './search-line.ts';
 
 export const HOME = 'home';
 const SEARCH = 'search';
@@ -73,12 +74,15 @@ function besidePlayer(root: L.LayoutNode): L.PaneNode | undefined {
 
 /** Brings the route's tab forward in its pane, adding it first when the layout lacks it: to the main pane, or beside
  * the player while a video plays (`playing`). Home opens at the front of its strip, in the Player's pane (owner Post
- * 305760), the rest at the end; moved elsewhere, it stays there. Returns `root` itself when nothing changes. */
+ * 305760), the rest at the end; moved elsewhere, it stays there. A search typed
+ * in a search tab takes that tab over (`search-line.ts`). Returns `root` itself when nothing changes. */
 export function routeLayout(root: L.LayoutNode, route: Route, playing = false): L.LayoutNode {
   const tab = routeTab(route, root);
   if (!tab) return root;
   const at = L.paneOfView(root, tab);
   if (at) return at.active === tab ? root : L.activate(root, tab);
+  const old = tabQuery(tab) && takesOver(route.query, L.views(root).map(tabQuery).filter(Boolean));
+  if (old) return L.activate(L.replaceView(root, searchTab(old), tab), tab);
   const main = (playing && isRoute(tab) && besidePlayer(root)) || mainPane(root);
   const added = L.addView(root, main.id, tab, 'center');
   return tab.split('~')[0] === HOME ? L.moveView(added, tab, main.id, 'center', 0) : added;

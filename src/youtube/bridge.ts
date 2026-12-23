@@ -2,7 +2,7 @@
 // Bare navigation events and cached traversal are insufficient; no extension APIs or stored statistics are read.
 import './bridge-account.ts';
 import './bridge-size.ts';
-import './bridge-selection.ts';
+import { pickFromMiniplayer } from './bridge-selection.ts';
 import { pageKind } from './route.ts';
 
 type App = Element & {
@@ -53,6 +53,7 @@ function openWatch(address: string): boolean {
   const minimized =
     document.documentElement.matches('[ytenrich-wm][ytenrich-session]') &&
     Boolean(document.querySelector('ytd-miniplayer #movie_player'));
+  if (pickFromMiniplayer(id, { endpoint })) return true;
   let accepted = false;
   const accept = (): void => {
     accepted = true;

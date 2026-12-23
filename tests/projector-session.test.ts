@@ -67,8 +67,7 @@ describe('projection after the native player changes containers', () => {
     watchSlot.append(video); // The native move happens after that completed navigation.
     resolve.mockReturnValue(watchSlot);
     projector.reconcile();
-    expect(vi.getTimerCount()).toBe(1);
-    vi.advanceTimersToNextFrame();
+    // In the same frame: one later, the player was drawn once at YouTube's own place, over other tiles.
     expect(watchSlot.getAttribute('ytenrich-slot')).toBe('player');
     expect(geometry(watchSlot)).toEqual(original);
     expect(watchSlot.contains(video)).toBe(true);

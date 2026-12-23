@@ -17,11 +17,15 @@ export type SuggestList = {
   dispose(): void;
 };
 
+/** Ctrl, Cmd or Alt held: the search gets a tab of its own. */
+export const ownTab = (e: KeyboardEvent | MouseEvent): boolean =>
+  e.ctrlKey || e.metaKey || e.altKey;
+
 export function createSuggestList(
   field: HTMLInputElement,
   env: SuggestEnv,
   /** Searches `text`, or with `channel` (a channel row whose id the record has) opens that channel's page. */
-  go: (text: string, channel?: string) => void,
+  go: (text: string, channel: string | undefined, fresh: boolean) => void,
 ): SuggestList {
   let rows: Suggestion[] = [];
   let at = -1; // the row the arrows chose
@@ -39,7 +43,11 @@ export function createSuggestList(
       { class: `srow ${s.from}`, role: 'option', 'aria-selected': String(i === at) },
       h(
         'button',
-        { type: 'button', class: 'sgo', onclick: () => go(s.text, s.channel) },
+        {
+          type: 'button',
+          class: 'sgo',
+          onclick: (e: Event) => go(s.text, s.channel, ownTab(e as MouseEvent)),
+        },
         h('span', { class: 'skind', 'aria-hidden': 'true' }),
         h('span', { class: 'stext' }, s.text),
         // A channel row opens the channel's page once a tile has shown its id, else searches its name.
@@ -89,7 +97,7 @@ export function createSuggestList(
     if (ev.key === 'Enter') {
       const row = rows[at];
       const text = (row?.text ?? field.value).trim();
-      if (text) go(text, row?.channel);
+      if (text) go(text, row?.channel, ownTab(ev));
       return true;
     }
     return false;

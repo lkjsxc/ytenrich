@@ -81,7 +81,7 @@ Each search gets a tab named after its query and stays open until you close it. 
 
 When you switch to another tab or reload the browser page, a search tab keeps the last results it held (ytenrich stores up to 24 open search tabs with up to 100 results each). You can drag a search tab next to “Player” and keep working through its list while videos play. Closing a search tab deletes its saved query, and its stored results are cleared on the next page load.
 
-At the top of every search tab sits its own search field holding the current query. Edit the words and press [Enter] to run a new search. While you type in this field, it offers the same list of recent searches, matching channels, suggestions, tabs, and views as the search panel.
+At the top of every search tab sits its own search field holding the current query. Edit the words and press [Enter]: the new results replace the old ones in the same tab, and Back returns to the earlier search there. To keep the current results, press [Ctrl+Enter] (or hold Ctrl while clicking a suggestion), and the new search opens in a tab of its own, as every search from the top bar does. Your other search tabs stay as they are. If a tab for the same words is already open, that tab comes forward. While you type in this field, it offers the same list of recent searches, matching channels, suggestions, tabs, and views as the search panel.
 
 ## For you, YouTube order, and Filters
 
