@@ -1,4 +1,5 @@
 // Backup of the stats DB: paged reads of whole stores, and writes of rows repaired to the current shape.
+import { isChannelId } from '../shared/channel-sighting.ts';
 import { emptyDay, emptyStat, isCountName, normDay } from '../shared/stats-rules.ts';
 import type { ChannelStat, StoreName } from '../shared/types.ts';
 import { complete, done, openDb, VIDEOS, walk } from './db.ts';
@@ -72,7 +73,11 @@ export async function restore(store: StoreName, rows: readonly unknown[]): Promi
       target.put(!music && isCountName(v.channel) ? { ...v, channel: '' } : v);
     } else if (base === 'days') target.put({ ...normDay(repair(emptyDay(key), raw)), origin });
     else if (music || !isCountName(key))
-      target.put({ ...repair({ ...CHANNEL, name: key }, raw), origin });
+      target.put({
+        ...repair({ ...CHANNEL, name: key }, raw),
+        ...(typeof raw.id === 'string' && isChannelId(raw.id) ? { id: raw.id } : {}), // optional, so not in CHANNEL
+        origin,
+      });
   }
   await complete(tx);
   forget();

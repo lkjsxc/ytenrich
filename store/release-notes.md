@@ -6,6 +6,8 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 - Channels, playlists, hashtags, History and feeds in the Page tab now keep the same margin at both sides. A channel's picture and name, tabs, banner, posts and videos all start on one line, and rows of videos reach the same margin on the right.
 - The colored glow behind a channel's header fills the tile instead of leaving a dark strip at each side.
 - YouTube's History page shows its search and controls inside the tile: at the right when there is room, otherwise above the list. They used to be cut off.
+- With statistics turned off, opening or reloading a video page is no longer recorded in History. One entry used to slip in before your setting had loaded.
+- Importing a backup keeps each channel's YouTube address, so its name opens the channel right away instead of running a search.
 
 ## 0.2.40
 

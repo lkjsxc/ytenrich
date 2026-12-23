@@ -1,4 +1,5 @@
 // Impression recording (seen once per navigation) and "opened" tracking.
+import { DEFAULT_SETTINGS } from '../../shared/settings.ts';
 import { createDisposables } from '../../shared/signal.ts';
 import type { Impression, Kind } from '../../shared/types.ts';
 import { ageOf, channelOf, liveKind, viewsOf } from '../../youtube/extract.ts';
@@ -91,6 +92,8 @@ export const stats: Feature = {
         .call('opened', req)
         .catch((e: unknown) => rt.log.write('warn', 'stats', `opened: ${String(e)}`));
     const opened = (): void => {
+      // Until the stored settings arrive the signal holds this very object; their arrival calls again.
+      if (rt.settings.get() === DEFAULT_SETTINGS) return;
       const { videoId, kind, nav, url } = rt.page.get();
       if (!videoId || !rt.settings.get().statsEnabled || nav === lastOpenedNav) return;
       // The Shorts player hands over to the watch player (features/shorts.ts), which records it.
