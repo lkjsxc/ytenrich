@@ -133,6 +133,8 @@ export function createPlayback(
     held,
     front,
     allow(value) {
+      // The Player tab opened again on the watch page: the video closed with it may be kept again.
+      if (value && !room && page.get().kind === 'watch') closed = undefined;
       room = value;
       ready();
       if (!room && kept.get()) queueMicrotask(() => !room && kept.get() && close());

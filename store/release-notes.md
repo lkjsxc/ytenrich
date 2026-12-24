@@ -12,6 +12,8 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 - The colored glow behind a channel's header fills the tile instead of leaving a dark strip at each side.
 - YouTube's History page shows its search and controls inside the tile: at the right when there is room, otherwise above the list. They used to be cut off.
 - Dragging the line between two tiles no longer enlarges a collapsed tile in the same row, and the new width stays when a tile is hidden for now, such as YouTube Music's player while nothing plays.
+- A video keeps playing while you browse also after you closed its Player tab and opened it again.
+- Recommended no longer shows another video's date, views or channel picture on a card when YouTube reuses a tile on its page.
 - With statistics turned off, opening or reloading a video page is no longer recorded in History. One entry used to slip in before your setting had loaded.
 - Importing a backup keeps each channel's YouTube address, so its name opens the channel right away instead of running a search.
 

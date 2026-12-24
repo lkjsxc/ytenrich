@@ -8,6 +8,7 @@ import {
   avatarOf,
   channelIdOf,
   channelOf,
+  extractItem,
   liveKind,
   viewsOf,
 } from '../../youtube/extract.ts';
@@ -43,16 +44,21 @@ export const collect: Feature = {
     const flush = (): void => {
       timer = undefined;
       // Avatars, the age line, the LIVE badge and a channel page's header render late, so they are read now, a
-      // moment after the tile was found.
-      const items = buffer.map(({ item, el }) => ({
-        ...item,
-        kind: liveKind(item.kind, el),
-        channel: item.channel || channelOf(el),
-        age: ageOf(el),
-        views: viewsOf(el),
-        icon: avatarOf(el),
-        channelId: channelIdOf(el),
-      }));
+      // moment after the tile was found. YouTube reuses tile elements: one that shows another video by now says
+      // nothing about this one, which keeps what was read when it was found.
+      const items = buffer.map(({ item, el }) =>
+        extractItem(el)?.id === item.id
+          ? {
+              ...item,
+              kind: liveKind(item.kind, el),
+              channel: item.channel || channelOf(el),
+              age: ageOf(el),
+              views: viewsOf(el),
+              icon: avatarOf(el),
+              channelId: channelIdOf(el),
+            }
+          : item,
+      );
       buffer = [];
       if (!items.length || mode() === 'shown') return;
       rt.call('offer', { items }).then(

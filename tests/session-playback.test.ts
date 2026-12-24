@@ -145,6 +145,15 @@ describe('playback session lifecycle', () => {
     expect(f.playback.kept.get()).toBe('first');
   });
 
+  it('keeps the video again once the closed Player tab is opened again on its watch page', () => {
+    const f = fixture();
+    f.playback.close();
+    f.playback.allow(false);
+    f.playback.allow(true);
+    f.browse();
+    expect(f.playback.kept.get()).toBe('first');
+  });
+
   it('does not stop ordinary watch playback or a session whose room returns synchronously', async () => {
     const f = fixture();
     f.playback.allow(false);
