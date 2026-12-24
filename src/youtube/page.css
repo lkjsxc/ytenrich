@@ -22,6 +22,35 @@ html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-rich-grid-renderer > #con
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer { --ytd-rich-grid-gutter-margin: 0px !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer:not([is-shorts-grid]) > #contents { width: calc(100% + var(--ytd-rich-grid-item-margin, 16px)) !important; margin-right: calc(-1 * var(--ytd-rich-grid-item-margin, 16px)) !important; }
 html[ytenrich-wm] ytd-browse[page-subtype="channels"][ytenrich-slot="page"] ytd-rich-grid-renderer[is-shorts-grid] > #contents { width: calc(100% + var(--ytd-rich-grid-shorts-item-margin, 4px)) !important; margin-right: calc(-1 * var(--ytd-rich-grid-shorts-item-margin, 4px)) !important; }
+/* The header with a round picture (a channel, You, a topic): YouTube picks its large or its small form by script from the
+   window's width, so in a narrow tile beside the player the large one kept a 160px picture, broke the name into
+   syllables and ran its buttons over the tile's edge. The tile decides instead: narrower, the picture is small beside
+   the name, and the rest takes the whole width under both, as YouTube's small form does. The large form has all its
+   lines in one box beside the picture, the small one the name and counts only: `contents` puts both on one grid. */
+html[ytenrich-wm] ytd-browse[ytenrich-slot="page"]:not([has-page-header-sidebar], [page-subtype="history"]) { container: ytenrich-tile / inline-size; }
+[ytenrich-slot="page"] :is(.ytFlexibleActionsViewModelInline, .ytFlexibleActionsViewModelActionRow) { flex-wrap: wrap; row-gap: 8px; }
+[ytenrich-slot="page"] .ytFlexibleActionsViewModelActionRowAction:not(:empty) { flex: 1 1 auto; max-width: 100%; box-sizing: border-box; }
+@container ytenrich-tile (max-width: 540px) {
+  .ytPageHeaderViewModelHeadline { display: grid !important; grid-template-columns: 72px minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineImage { grid-area: 1 / 1 / span 2; margin: 0 !important; }
+  .ytPageHeaderViewModelHeadlineImage :is(.ytSpecAvatarShapeHost, [class*="ytSpecAvatarShapeAvatarSize"]) { width: 72px !important; height: 72px !important; }
+  .ytPageHeaderViewModelHeadlineImage .ytSpecAvatarShapeHost > div { width: auto !important; height: auto !important; }
+  .ytPageHeaderViewModelTitle, .ytPageHeaderViewModelTitle h1 { font-size: 2.4rem !important; line-height: 3.2rem !important; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo { display: contents !important; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo > :not(.ytPageHeaderViewModelTitle, .ytPageHeaderViewModelContentMetadata) { grid-column: 1 / -1; min-width: 0; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo > .ytPageHeaderViewModelTitle { grid-area: 1 / 2; align-self: end; min-width: 0; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo > .ytPageHeaderViewModelContentMetadata { grid-area: 2 / 2; align-self: start; min-width: 0; }
+}
+/* Too narrow for a name beside the picture: under it. */
+@container ytenrich-tile (max-width: 260px) {
+  .ytPageHeaderViewModelHeadline { grid-template-columns: minmax(0, 1fr); }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineImage { grid-area: 1 / 1; margin-bottom: 8px !important; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo > .ytPageHeaderViewModelTitle { grid-area: 2 / 1; }
+  .ytPageHeaderViewModelHeadline > .ytPageHeaderViewModelHeadlineInfo > .ytPageHeaderViewModelContentMetadata { grid-area: 3 / 1; }
+  .ytFlexibleActionsViewModelHost button { padding-inline: 12px !important; }
+  /* A shelf's cards are 210px: one to the tile's width, not one and a slice under the arrow. */
+  yt-horizontal-list-renderer #items > *, yt-horizontal-list-renderer #items > * > .ytLockupViewModelHost, yt-horizontal-list-renderer #items > ytd-grid-channel-renderer > #channel { width: min(210px, 100cqi) !important; }
+}
 /* A post's picture is 512px, or less by the window's width: in a narrow tile it fits the post. */
 html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-backstage-post-renderer :is(#content-attachment, ytd-backstage-image-renderer, ytd-backstage-image-renderer > a, #image-container, yt-img-shadow, yt-img-shadow > img) { min-width: 0 !important; max-width: 100% !important; }
 html[ytenrich-wm] ytd-browse[ytenrich-slot="page"] ytd-backstage-image-renderer :is(#image-container, yt-img-shadow, yt-img-shadow > img) { height: auto !important; }

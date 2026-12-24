@@ -77,7 +77,7 @@ describe('top bar', () => {
     expect(mastheadActions()[1]).toMatchObject({ kind: 'account', avatar: '' });
     const bar = showBar();
     const account = bar.el.querySelector('.end > :last-child');
-    expect(account?.querySelectorAll('svg circle')).toHaveLength(2);
+    expect(account?.querySelectorAll('svg path')).toHaveLength(2);
     expect(account?.querySelector('img')).toBeNull();
     bar.dispose();
   });

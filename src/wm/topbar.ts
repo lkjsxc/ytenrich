@@ -1,8 +1,9 @@
 // ytenrich's own top bar on youtube.com, in place of YouTube's masthead (hidden while it shows, youtube.css), 38px like
 // lava89's: ☰ (the guide tile), the logo (Home), the workspace chips, then at the right end the volume, New tab and
-// Search (`find-button.ts`), then YouTube's own controls mirrored (the bell with its count, the account; signed out ⋮
-// and one filled Sign in), there from the first frames of a load (`youtube/masthead-actions.ts`), each opening YouTube's
-// real menu under it (`youtube/masthead-press.ts`). Settings → Top bar and Search turns it off.
+// Search (`find-button.ts`), then, past a hairline, YouTube's own controls mirrored (the bell with its count, the
+// account; signed out a gear for its settings and one filled Sign in), there from the first frames of a load
+// (`youtube/masthead-actions.ts`), each opening YouTube's real menu under it (`youtube/masthead-press.ts`). Settings →
+// Top bar and Search turns it off.
 import { h } from '../shared/h.ts';
 import {
   logoSvg,
@@ -10,8 +11,8 @@ import {
   mastheadActions,
   watchMasthead,
 } from '../youtube/masthead-actions.ts';
-import { answerPress, isOpen, press, settle } from '../youtube/masthead-press.ts';
-import { bellIcon, dotsIcon, faceIcon, guideIcon, logoMark } from './bar-icons.ts';
+import { answerPress, isOpen, type PressState, press, settle } from '../youtube/masthead-press.ts';
+import { bellIcon, faceIcon, gearIcon, guideIcon, logoMark } from './bar-icons.ts';
 
 export type TopBar = {
   readonly el: HTMLElement;
@@ -30,7 +31,7 @@ export const topBarShown = (): boolean => document.documentElement.hasAttribute(
 type Control = { readonly el: HTMLElement; update(a: MastheadAction): void };
 
 const iconOf = (a: MastheadAction): SVGElement | null =>
-  a.kind === 'bell' ? bellIcon() : a.kind === 'menu' ? dotsIcon() : a.icon();
+  a.kind === 'bell' ? bellIcon() : a.kind === 'menu' ? gearIcon() : a.icon();
 
 const link = (): Control => {
   const el = h('a', { class: 'signin', rel: 'nofollow' });
@@ -49,13 +50,15 @@ const button = (key: string): Control => {
   const el: HTMLButtonElement = h('button', {
     type: 'button',
     class: 'act',
+    'aria-expanded': 'false',
     onpointerdown: () => void (wasOpen = isOpen(key)),
     onclick: () => {
-      const busy = (on: boolean): void => {
-        if (on) el.setAttribute('aria-busy', 'true');
+      const say = (now: PressState): void => {
+        if (now === 'waiting') el.setAttribute('aria-busy', 'true');
         else el.removeAttribute('aria-busy');
+        el.setAttribute('aria-expanded', String(now === 'open'));
       };
-      if (!wasOpen) press(key, () => el.getBoundingClientRect(), busy);
+      if (!wasOpen) press(key, () => el.getBoundingClientRect(), say);
       wasOpen = false;
     },
   });
@@ -65,7 +68,7 @@ const button = (key: string): Control => {
       const name = a.badge ? `${a.label} (${a.badge})` : a.label;
       if (el.getAttribute('aria-label') !== name) {
         el.setAttribute('aria-label', name);
-        el.title = a.label;
+        el.title = a.kind === 'menu' ? `YouTube: ${a.label}` : a.label;
       }
       const next = `${a.avatar}|${a.badge}`;
       if (el.firstChild && next === art) return;

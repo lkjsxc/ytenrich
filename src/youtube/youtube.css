@@ -8,8 +8,13 @@
 [ytenrich-menu-host]::before, [ytenrich-menu-host]::after { display: none !important; }
 /* Shorts tiles reserve only one icon of width beside the title: stack the button under the menu. */
 .shortsLockupViewModelHostOutsideMetadataMenu[ytenrich-menu-host] { flex-direction: column-reverse; }
-/* Grid lockups reserve title space for one icon only: reserve one more. */
-.ytLockupMetadataViewModelVertical:has(> [ytenrich-menu-host]) > .ytLockupMetadataViewModelTextContainer { margin-right: 40px; }
+/* Grid and shelf lockups reserve title space for one icon only: reserve one more, clear of the button's edge. */
+.ytLockupMetadataViewModelVertical:has(> [ytenrich-menu-host]) > .ytLockupMetadataViewModelTextContainer { margin-right: 44px; }
+/* Rows (a playlist, a list of results): beside ⋮ the button lay on the title, and in a narrow tile there is no room to
+   give up for it. It stands under ⋮, and the text ends where ⋮ begins. */
+.ytLockupMetadataViewModelHorizontal:not([class*="MoveLockupOverflowMenu"]) > [ytenrich-menu-host] { flex-direction: column-reverse; }
+.ytLockupMetadataViewModelHorizontal:not([class*="MoveLockupOverflowMenu"]):has(> [ytenrich-menu-host]) > .ytLockupMetadataViewModelTextContainer { margin-right: 30px; }
+.ytLockupMetadataViewModelHorizontal:not([class*="MoveLockupOverflowMenu"]):has(> [ytenrich-menu-host]) .ytLockupMetadataViewModelTitle { padding-right: 0; }
 /* Classic renderers: the 3-dot icon button overflows its 24px row upward; align with it. */
 #menu[ytenrich-menu-host] > [ytenrich-dismiss] { position: relative; top: -5px; }
 [ytenrich-dismiss] { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; color: var(--yt-spec-text-secondary, #606060); cursor: pointer; }

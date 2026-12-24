@@ -4,7 +4,7 @@
 import { h } from '../shared/h.ts';
 import { BOOST_MIN, GAIN_LEVEL_ATTR, GAIN_STATE_ATTR, writeAuto } from '../shared/volume.ts';
 import { createVolumeControl } from '../views/volume-control.ts';
-import { speakerIcon } from './bar-icons.ts';
+import { type Loudness, loudnessOf, speakerIcon } from './bar-icons.ts';
 
 export type VolumeButton = {
   readonly el: HTMLElement;
@@ -28,6 +28,7 @@ export function createVolumeButton(
 ): VolumeButton {
   const html = document.documentElement;
   let boosted = false;
+  let drawn: Loudness = 'high'; // what the speaker shows
   const now = h('span', { class: 'now' });
   const auto = h('input', {
     type: 'checkbox',
@@ -49,10 +50,26 @@ export function createVolumeButton(
     const level = html.getAttribute(GAIN_LEVEL_ATTR);
     now.textContent = level && auto.checked ? `now ${level}%` : '';
   };
+  const button = h(
+    'button',
+    {
+      type: 'button',
+      class: 'act',
+      title: 'Volume',
+      'aria-label': 'Volume',
+      'aria-expanded': 'false',
+      onclick: () => toggle(panel.hidden !== false),
+    },
+    speakerIcon(drawn),
+    label,
+  );
   const control = createVolumeControl(save, ({ percent, muted, boost }) => {
     boosted = boost > BOOST_MIN;
     label.textContent = boosted && !muted ? `${percent}%` : '';
     el.toggleAttribute('boosted', boosted);
+    const level = loudnessOf(percent, muted);
+    if (level !== drawn) button.firstElementChild?.replaceWith(speakerIcon((drawn = level)));
+    button.title = muted ? 'Volume: muted' : `Volume: ${percent}%`;
     state();
   });
   const panel = h(
@@ -67,19 +84,6 @@ export function createVolumeButton(
     ),
     [...control.parts],
     note,
-  );
-  const button = h(
-    'button',
-    {
-      type: 'button',
-      class: 'act',
-      title: 'Volume',
-      'aria-label': 'Volume',
-      'aria-expanded': 'false',
-      onclick: () => toggle(panel.hidden !== false),
-    },
-    speakerIcon(),
-    label,
   );
   el.append(button, panel);
 

@@ -30,6 +30,7 @@ export function createFindButton(open: (from: HTMLElement) => void, add: () => v
       class: 'act',
       title: 'Search (/)',
       'aria-label': 'Search',
+      'aria-expanded': 'false',
       // The press must not take the keyboard: the panel's field gets it.
       onpointerdown: (e: Event) => e.preventDefault(),
       onclick: () => open(search),

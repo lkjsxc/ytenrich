@@ -26,20 +26,29 @@ const html = document.documentElement;
 let unanswered = 0;
 let expires = 0;
 let openKey = ''; // the action whose menu is open, until YouTube closes it
-let waiting: { key: string; anchor: () => DOMRect; done: () => void } | undefined; // a press before its control exists
+/** What a pressed button shows: its press is kept, its menu is open, or neither. */
+export type PressState = 'waiting' | 'open' | '';
+type Say = (now: PressState) => void;
+let openSay: Say | undefined;
+let waiting: { key: string; anchor: () => DOMRect; say: Say } | undefined; // a press before its control exists
 
 const onClosed = (): void => {
   openKey = '';
+  openSay?.('');
+  openSay = undefined;
   html.removeAttribute(POP);
 };
 window.addEventListener('iron-overlay-closed', onClosed, true);
 
-const open = (a: Native, anchor: DOMRect): void => {
+const open = (a: Native, anchor: DOMRect, say: Say): void => {
   html.style.setProperty('--ytenrich-pop-top', `${Math.round(anchor.bottom + 4)}px`);
   html.style.setProperty('--ytenrich-pop-right', `${popRight(anchor, innerWidth, a.kind)}px`);
   html.setAttribute(POP, '');
   a.target.click();
+  openSay?.(''); // the menu that was open gave way to this one
   openKey = a.key;
+  openSay = say;
+  say('open');
   // YouTube may not answer (it draws a control a moment before it listens): then nothing is open to be pinned, and the
   // next menu, a video's, must not be.
   clearTimeout(unanswered);
@@ -52,22 +61,22 @@ const ELSEWHERE = ['pointerdown', 'keydown', 'yt-navigate-start']; // the user h
 export const settle = (): void => {
   clearTimeout(expires);
   for (const type of ELSEWHERE) window.removeEventListener(type, settle, true);
-  waiting?.done();
+  waiting?.say('');
   waiting = undefined;
 };
 
 /** Opens YouTube's menu for `key` under `anchor` (the caller skips a press that began while it was open: `isOpen`).
  * Before YouTube's control exists the press is kept, and passed on once it does (`answerPress`), unless something
- * else is pressed or typed first, or it takes too long; `busy` says while it waits. */
-export function press(key: string, anchor: () => DOMRect, busy: (on: boolean) => void): void {
+ * else is pressed or typed first, or it takes too long; `say` tells the button what to show. */
+export function press(key: string, anchor: () => DOMRect, say: Say): void {
   settle();
   const native = natives().find((a) => a.key === key);
   if (native) {
-    open(native, anchor());
+    open(native, anchor(), say);
     return;
   }
-  busy(true);
-  waiting = { key, anchor, done: () => busy(false) };
+  say('waiting');
+  waiting = { key, anchor, say };
   for (const type of ELSEWHERE) window.addEventListener(type, settle, true);
   expires = window.setTimeout(settle, KEEP_MS);
 }
@@ -76,9 +85,9 @@ export function press(key: string, anchor: () => DOMRect, busy: (on: boolean) =>
 export function answerPress(): void {
   const native = waiting && natives().find((a) => a.key === waiting?.key);
   if (!native || !waiting) return;
-  const { anchor } = waiting;
+  const { anchor, say } = waiting;
   settle();
-  open(native, anchor());
+  open(native, anchor(), say);
 }
 
 /** Whether `key`'s menu was open when a press began (read on pointerdown: the press itself closes it). Asked of the

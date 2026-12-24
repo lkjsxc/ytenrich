@@ -66,7 +66,8 @@ export function openMenu(
 let current: (() => void) | undefined;
 /** Shows the panel `el` under `anchor`, one at a time, as lava89's popovers: it closes on an outside press,
  * Escape, a wheel outside it or a window blur, and gives the keyboard back. Returns what closes it. `right`: its right
- * edge under the anchor's (a button at the top bar's right end), else its left edge; kept 4px inside the window. */
+ * edge under the anchor's (a button at the top bar's right end, which looks pressed meanwhile and closes it when pressed
+ * again), else its left edge; kept 4px inside the window. */
 export function openPopover(
   layer: HTMLElement,
   anchor: HTMLElement,
@@ -75,11 +76,13 @@ export function openPopover(
   right = false,
 ): () => void {
   current?.();
-  const inside = (e: Event): boolean => e.composedPath().includes(el);
+  const inside = (e: Event): boolean =>
+    e.composedPath().includes(el) || (right && e.composedPath().includes(anchor));
   const close = (): void => {
     if (current !== close) return;
     current = undefined;
     el.remove();
+    if (right) anchor.setAttribute('aria-expanded', 'false');
     window.removeEventListener('pointerdown', away, true);
     window.removeEventListener('wheel', away, true);
     window.removeEventListener('keydown', key, true);
@@ -99,6 +102,7 @@ export function openPopover(
   el.style.left = `${(left - origin.left) / zoom}px`;
   el.style.top = `${(a.bottom + 2 - origin.top) / zoom}px`;
   current = close;
+  if (right) anchor.setAttribute('aria-expanded', 'true');
   window.addEventListener('pointerdown', away, true);
   window.addEventListener('wheel', away, { capture: true, passive: true });
   window.addEventListener('keydown', key, true);

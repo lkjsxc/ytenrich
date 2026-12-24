@@ -1,6 +1,16 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.42
+
+- The buttons at the top right are redrawn as one set, with the same size, line and spacing. ytenrich's own (volume, New tab, Search) stand apart from YouTube's (notifications and account, or settings and Sign in). The speaker shows whether the sound is muted, low or up, and every button looks pressed while its panel or menu is open.
+- Signed out, YouTube's settings menu is a gear instead of three dots, which looked like the menu of a tile.
+- Pressing Search again closes its panel. It used to open again.
+- A channel page in a narrow tile, such as beside a playing video, fits the tile: the picture is smaller, the name stays whole, and Subscribe is no longer cut off at the edge.
+- In playlists and other lists of videos, the "Not interested" button stands under the three dots instead of on top of the title.
+- Dropping a tab, and moving between tabs with the keyboard, follow the tabs you see and not hidden ones.
+- Search keeps YouTube's list when the results cannot be ranked, and a result you marked Not interested leaves the results a search tab keeps.
+
 ## 0.2.41
 
 - Even out loudness is now off by default, so videos sound as they do on plain YouTube. If you liked it, turn it on again in the top bar's speaker menu or in Settings → Playback; that choice is kept.
