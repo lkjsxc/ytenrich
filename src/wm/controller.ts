@@ -12,7 +12,7 @@ import * as L from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
 import * as T from './layout-tile.ts';
 import { nativeActions } from './native-actions.ts';
-import { createOptional, INTRODUCED_KEY } from './optional.ts';
+import { createOptional, INTRODUCED_KEY, resizeDrawn } from './optional.ts';
 import { createOwnViews, knownTabs } from './own-views.ts';
 import { presetOf } from './presets.ts';
 import type { Projector } from './projector.ts';
@@ -98,7 +98,7 @@ export function createWmController(
       own.focus(tab);
     },
     onHandleDown(s: L.SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]) {
-      startResize(e, s.dir, index, cells, (sizes) => set(L.resize(root, s.id, sizes)));
+      startResize(e, s.dir, index, cells, (a, b) => set(resizeDrawn(root, s, index, a, b)));
     },
   };
   const keys = createControllerKeys({

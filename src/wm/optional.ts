@@ -18,6 +18,10 @@ const LATE: readonly (readonly [string, string, boolean?])[] = [
   ['notifications', 'history', true], // 0.2.32: the bell's list in a tile (owner, Post 288283)
 ];
 
+/** The child whose room child `i` is drawn in: itself, or the sibling a child that is not `kept` hands its room to. */
+const taker = (kept: readonly boolean[], i: number): number =>
+  Math.max(kept.lastIndexOf(true, i), kept.indexOf(true, i));
+
 /** `node` with the room of every pane that holds only `gone` views handed to the sibling before it (after it, for
  * a first child): the others keep their sizes when it is dropped (the guide stays as wide when the player's column
  * goes, instead of every pane growing in proportion). */
@@ -28,12 +32,48 @@ function yieldRoom(node: L.LayoutNode, gone: readonly string[]): L.LayoutNode {
   const kept = node.children.map((c) => !empty(c));
   const sizes = [...node.sizes];
   kept.forEach((keep, i) => {
-    const to = keep ? -1 : Math.max(kept.lastIndexOf(true, i), kept.indexOf(true, i));
+    const to = keep ? -1 : taker(kept, i);
     if (to < 0) return;
     sizes[to] = (sizes[to] ?? 0) + (sizes[i] ?? 0);
     sizes[i] = 0;
   });
   return { ...node, children: node.children.map((c) => yieldRoom(c, gone)), sizes };
+}
+
+/** `root` after the line at `index` of its drawn split `s` was dragged, leaving `a` and `b` beside it. `s` may lack
+ * children of the stored split, or hold those of a split inside it: a stored child gets the room now drawn for it,
+ * shared in proportion with those that handed it theirs, so they come back beside it at the same part. */
+export function resizeDrawn(
+  root: L.LayoutNode,
+  s: L.SplitNode,
+  index: number,
+  a: number,
+  b: number,
+): L.LayoutNode {
+  const now = s.sizes.map((z, i) => (i === index ? a : i === index + 1 ? b : z));
+  const ids = s.children.map((c) => L.panes(c).map((p) => p.id));
+  const room = (n: L.LayoutNode): number => {
+    const has = new Set(L.panes(n).map((p) => p.id));
+    return ids.reduce((sum, of, i) => sum + (of.every((id) => has.has(id)) ? now[i]! : 0), 0);
+  };
+  const visit = (n: L.LayoutNode): L.LayoutNode => {
+    if (n.type === 'pane') return n;
+    const rooms = n.children.map(room);
+    const kept = rooms.map((r) => r > 0);
+    let sizes = n.sizes;
+    if (kept.filter(Boolean).length > 1) {
+      const total = rooms.reduce((x, y) => x + y, 0);
+      const lent = rooms.map((_, to) =>
+        n.sizes.reduce((sum, z, i) => sum + (taker(kept, i) === to ? z : 0), 0),
+      );
+      sizes = n.sizes.map((z, i) => {
+        const to = taker(kept, i);
+        return ((rooms[to]! / total) * z) / lent[to]!;
+      });
+    }
+    return { ...n, children: n.children.map(visit), sizes };
+  };
+  return visit(root);
 }
 
 export type Optional = {

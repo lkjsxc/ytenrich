@@ -1,4 +1,4 @@
-// Pointer-driven split resize. Mutates flex-grow live; commits normalized sizes on release.
+// Pointer-driven split resize. Mutates flex-grow live; commits the two cells' sizes on release.
 const MIN_PX = 120;
 
 export function startResize(
@@ -6,7 +6,7 @@ export function startResize(
   dir: 'row' | 'col',
   index: number,
   cells: HTMLElement[],
-  commit: (sizes: number[]) => void,
+  commit: (a: number, b: number) => void,
 ): void {
   const handle = e.currentTarget as HTMLElement;
   const a = cells[index];
@@ -33,7 +33,7 @@ export function startResize(
   const up = (): void => {
     handle.removeEventListener('pointermove', move);
     handle.classList.remove('active');
-    commit(cells.map(grow));
+    commit(grow(a), grow(b)); // a collapsed cell beside them has no share of its own to read (`render.ts`)
   };
   handle.addEventListener('pointermove', move);
   handle.addEventListener('lostpointercapture', up, { once: true });
