@@ -3,6 +3,7 @@ and the Firefox version notes. Write it for users, in a few lines. -->
 
 ## 0.2.41
 
+- Even out loudness is now off by default, so videos sound as they do on plain YouTube. If you liked it, turn it on again in the top bar's speaker menu or in Settings → Playback; that choice is kept.
 - Choosing another video from search results while one plays opens its page directly. After a second search, the new video could stay stopped, the address could go back to the old video, or the player could sit outside its tile for a few seconds.
 - Going back to a search shows its results at once, as you left them. YouTube's own list used to show first, and could stay until you scrolled or clicked.
 - A Short opened from a list no longer reloads the whole page.

@@ -1,5 +1,5 @@
-// Even out loudness, live: node scripts/capture-level.ts <out-dir>. Signed out, fresh profile, default settings (the
-// leveller on, no boost): a loud music video, then a quiet one (YTE_QUIET, else the first result for "asmr whisper"),
+// Even out loudness, live: node scripts/capture-level.ts <out-dir>. Signed out, fresh profile, the leveller
+// turned on, no boost: a loud music video, then a quiet one (YTE_QUIET, else the first result for "asmr whisper"),
 // each after a click so page audio may start. Analysers tap the source and the limiter's output (the page's Web Audio
 // constructors wrapped, MAIN world, before YouTube): `inDb` is the track before the player's volume, `outDb` the
 // limiter's output (heard while raised; straight to the speakers otherwise, `inDb` at the player's volume), `level` the stage's report, sampled over 20 s, with the panel open at the end.
@@ -9,7 +9,7 @@ import { launch, searchFor } from './smoke-lib.ts';
 const out = process.argv[2] ?? 'tmp/level';
 mkdirSync(out, { recursive: true });
 const { ctx, page, errors } = await launch(
-  { introDone: true },
+  { introDone: true, volumeAuto: true },
   { desktopUa: true, width: 1440, height: 900 },
 );
 await page.addInitScript(() => {

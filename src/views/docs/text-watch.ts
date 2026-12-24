@@ -132,7 +132,7 @@ Preset buttons let you jump straight to 0%, 50%, 100%, 400%, or 1200%.
 
 ## Even out loudness
 
-“Playback: Even out loudness” is on by default and also appears in the top bar’s speaker popup. It raises quiet videos slowly toward the loudness of the rest of your videos, by at most 4×, so you do not have to adjust the volume between videos. Loud videos are left as YouTube sends them. Any volume boost you set above 100% adds on top of “Even out loudness”.
+“Playback: Even out loudness” is off by default, so videos sound as YouTube sends them. You can also turn it on in the top bar’s speaker popup. It raises quiet videos slowly toward the loudness of the rest of your videos, by at most 4×, so you do not have to adjust the volume between videos. Loud videos are left as YouTube sends them. Any volume boost you set above 100% adds on top of “Even out loudness”.
 
 ## Why audio processing waits for input
 

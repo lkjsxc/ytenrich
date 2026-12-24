@@ -1,5 +1,5 @@
 // The volume in ytenrich's top bar (`topbar.ts`), left of YouTube's controls: a speaker that reads the volume while it
-// is past 100% ("400%"), and opens a panel with Even out loudness (on by default: quiet videos raised toward the
+// is past 100% ("400%"), and opens a panel with Even out loudness (off by default: quiet videos raised toward the
 // rest), the sound now, and the one volume from 0 to 1200% (`views/volume-control.ts`, which Settings shows too).
 import { h } from '../shared/h.ts';
 import { BOOST_MIN, GAIN_LEVEL_ATTR, GAIN_STATE_ATTR, writeAuto } from '../shared/volume.ts';
