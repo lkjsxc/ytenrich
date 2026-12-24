@@ -1,6 +1,6 @@
 // Shared launcher for live smokes: Chromium (Playwright's, else newest cached, or YTE_CHROME) + unpacked dist/.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Page } from 'playwright';
@@ -23,7 +23,7 @@ export type LaunchOpts = {
   dark?: boolean;
   args?: string[];
   desktopUa?: boolean;
-  /** A profile directory to reuse (kept), else a fresh one under tmp/. */
+  /** A profile directory to reuse (kept), else a fresh one under tmp/, removed when the run ends. */
   profile?: string;
 };
 
@@ -59,6 +59,11 @@ export async function launch(settings: Record<string, unknown> = {}, opts: Launc
       ...(opts.args ?? []),
     ],
   });
+  if (!opts.profile) {
+    const drop = (): void => rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    ctx.on('close', drop);
+    process.once('exit', drop); // what the browser still wrote while it closed, or a run that failed
+  }
   const errors: string[] = [];
   const page = ctx.pages().find((p) => p.url() === 'about:blank') ?? (await ctx.newPage());
   page.on(
