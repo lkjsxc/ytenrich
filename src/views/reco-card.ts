@@ -5,6 +5,7 @@ import type { ChannelStat, VideoStat } from '../shared/types.ts';
 import { goChannel } from '../youtube/goto.ts';
 import { kindBadge, openVideo, thumbUrl, videoUrl } from './open.ts';
 import type { ViewEnv } from './registry.ts';
+import { dropResult } from './search-snapshot.ts';
 import { shownLine, since } from './stats/format.ts';
 
 const IMG = { crossorigin: 'anonymous', referrerpolicy: 'no-referrer', loading: 'lazy', alt: '' };
@@ -42,6 +43,7 @@ export function videoCard(v: VideoStat, env: ViewEnv, bare: boolean): HTMLElemen
     e.preventDefault();
     e.stopPropagation();
     node.remove();
+    dropResult(v.id);
     void env.call('dismissed', { id: v.id });
   };
   const opened = v.opened ? h('span', { class: 'badge' }, 'opened') : null;

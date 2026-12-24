@@ -137,7 +137,7 @@ export function startSearch(rt: SearchRuntime, render?: Render): () => void {
   }
   /** Back on a search: its last results at once, not YouTube's list until the new ranking (owner Post 376615). */
   function hold(over = false): boolean {
-    const query = published && !over ? null : current();
+    const query = (published && !over) || failed >= TRIES ? null : current(); // given up: YouTube's list stays
     const at = query && activeSearchRoot();
     if (!at || !draw.hold?.(at, query.query)) return false;
     held = at;

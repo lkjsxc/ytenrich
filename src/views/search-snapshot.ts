@@ -77,12 +77,27 @@ export function keepResults(query: string, snap: SearchSnapshot): void {
   const same = JSON.stringify(snapshots.get(query)) === JSON.stringify(snap);
   put(query, snap);
   if (same) return;
+  changed(query);
+}
+
+/** The list of `query` is another one now: its tab redraws, and it is written once it stops changing. */
+function changed(query: string): void {
   notify(query);
   clearTimeout(timers.get(query));
   timers.set(
     query,
     setTimeout(() => save(query), SAVE_MS),
   );
+}
+
+/** A result marked Not interested leaves every kept list, as it leaves the ranking. */
+export function dropResult(id: string): void {
+  for (const [query, snap] of snapshots) {
+    const cards = snap.cards.filter((c) => c.rank.hit.id !== id);
+    if (cards.length === snap.cards.length) continue;
+    snapshots.set(query, { ...snap, cards });
+    changed(query);
+  }
 }
 
 export function resultsOf(query: string): SearchSnapshot | undefined {
