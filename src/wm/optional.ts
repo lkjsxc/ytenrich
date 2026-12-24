@@ -76,6 +76,23 @@ export function resizeDrawn(
   return visit(root);
 }
 
+/** `L.moveView` for a drop, whose `index` counts the tabs drawn (`shown`): the tab lands before the one drawn there,
+ * or right after the last one drawn. */
+export function moveDrawn(
+  root: L.LayoutNode,
+  shown: L.LayoutNode,
+  view: L.ViewId,
+  paneId: string,
+  zone: L.Zone,
+  index?: number,
+): L.LayoutNode {
+  const of = (n: L.LayoutNode) => L.panes(n).find((p) => p.id === paneId)?.tabs ?? [];
+  const [stored, drawn] = [of(root), of(shown)];
+  const next = drawn[index ?? 0];
+  const at = next ? stored.indexOf(next) : stored.indexOf(drawn.at(-1) ?? '') + 1;
+  return L.moveView(root, view, paneId, zone, index === undefined ? undefined : at);
+}
+
 export type Optional = {
   /** The layout as it should be drawn now: without the optional tabs that have nothing to show. */
   visible(root: L.LayoutNode): L.LayoutNode;

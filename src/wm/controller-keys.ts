@@ -17,6 +17,7 @@ import { mountWmKeys, type WmKeys } from './wm-keys.ts';
 
 export type KeyDeps = {
   root(): L.LayoutNode;
+  shown(): L.LayoutNode;
   set(next: L.LayoutNode | null): void;
   rendered(): Rendered | undefined;
   layer: HTMLElement;
@@ -95,6 +96,7 @@ export function createControllerKeys(d: KeyDeps): ControllerKeys {
     );
   const keys = mountWmKeys({
     root: d.root,
+    shown: d.shown,
     set: d.set,
     paneAt(target) {
       if (!(target instanceof Element)) return undefined;

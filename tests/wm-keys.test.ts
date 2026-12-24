@@ -18,6 +18,7 @@ function setup() {
   const search = vi.fn();
   keys = mountWmKeys({
     root: () => root,
+    shown: () => root,
     set: (next) => void (root = next ?? root),
     paneAt: () => undefined,
     newTab: vi.fn(),
@@ -139,6 +140,7 @@ it('goes to the tile on a side with Alt+Shift+H/J/K/L, and moves the tab there w
   const moved = vi.fn();
   keys = mountWmKeys({
     root: () => root,
+    shown: () => root,
     set: (next) => void (root = next ?? root),
     paneAt: () => undefined,
     newTab: vi.fn(),

@@ -12,7 +12,7 @@ import * as L from './layout.ts';
 import { parseLayout } from './layout-parse.ts';
 import * as T from './layout-tile.ts';
 import { nativeActions } from './native-actions.ts';
-import { createOptional, INTRODUCED_KEY, resizeDrawn } from './optional.ts';
+import { createOptional, INTRODUCED_KEY, moveDrawn, resizeDrawn } from './optional.ts';
 import { createOwnViews, knownTabs } from './own-views.ts';
 import { presetOf } from './presets.ts';
 import type { Projector } from './projector.ts';
@@ -44,6 +44,7 @@ export function createWmController(
   const nav = family === 'watch' ? createRouteNav(rt) : undefined;
   const routed = (node: L.LayoutNode): L.LayoutNode => nav?.layout(node) ?? node;
   let root: L.LayoutNode = routed(load(at.stored) ?? preset());
+  let shown = root; // `root` without the optional tabs that have nothing to show now
   let rendered: Rendered | undefined;
   let pageAt: string | undefined; // the tab holding the page in the last render
   let disposed = false;
@@ -74,7 +75,7 @@ export function createWmController(
     },
     close: () => set(L.removeView(root, tab)),
   });
-  const retitle = (tab: string, title: string): void => retitleTab(rendered?.el, root, tab, title);
+  const retitle = (tab: string, title: string): void => retitleTab(rendered?.el, shown, tab, title);
   const own = createOwnViews(rt, family, launcher, retitle);
   const title = (view: string): string => tabQuery(view) || own.title(view);
   const ctx = {
@@ -85,7 +86,7 @@ export function createWmController(
         panes: rendered?.panes ?? new Map(),
         layer: host.layer,
         onClick: () => (show(view), own.focus(view)),
-        onDrop: (paneId, zone, index) => set(L.moveView(root, view, paneId, zone, index)),
+        onDrop: (paneId, zone, index) => set(moveDrawn(root, shown, view, paneId, zone, index)),
       });
     },
     onClose: (view: string) => (keys.closing(view), set(L.removeView(root, view))),
@@ -103,6 +104,7 @@ export function createWmController(
   };
   const keys = createControllerKeys({
     root: () => root,
+    shown: () => shown,
     set,
     show,
     rendered: () => rendered,
@@ -129,7 +131,7 @@ export function createWmController(
   function render(): void {
     if (disposed) return;
     host.inset(chromeInsets()); // YouTube Music's player bar comes and goes with its optional views
-    const shown = optional.visible(root);
+    shown = optional.visible(root);
     if (nav) nav.tell(shown);
     else rt.playback.allow(false);
     rendered = renderLayout(T.drawn(shown), ctx); // tiles behind a maximized one wait as tabs behind do

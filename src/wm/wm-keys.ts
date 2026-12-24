@@ -14,6 +14,7 @@ import * as T from './layout-tile.ts';
 
 export type WmKeyOps = {
   root(): L.LayoutNode;
+  shown(): L.LayoutNode; // `root` without the tabs that are hidden now: what the keys walk and act on
   set(next: L.LayoutNode | null): void;
   /** Elements that stand for a pane: its frame in the WM, and the native element projected into it. */
   paneAt(target: EventTarget | null): string | undefined;
@@ -67,7 +68,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
   let cur: string | undefined;
   const closed: Closed[] = []; // bound: CLOSED_MAX
   const current = (): L.PaneNode | undefined => {
-    const all = L.panes(ops.root());
+    const all = L.panes(ops.shown());
     return all.find((p) => p.id === cur) ?? all[0];
   };
   const go = (id: string | undefined): void => {
@@ -85,7 +86,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     tilePrev: (p) => tile(p, -1),
     tileNext: (p) => tile(p, 1),
     send(p) {
-      const all = L.panes(ops.root());
+      const all = L.panes(ops.shown());
       const next = step(all, all.indexOf(p), 1);
       if (!next || next === p || !p.active) return;
       ops.set(L.moveView(ops.root(), p.active, next.id, 'center'));
@@ -124,7 +125,7 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
     if (next && next !== p.active) ops.show(next);
   }
   function tile(p: L.PaneNode, dir: number): void {
-    const all = L.panes(ops.root());
+    const all = L.panes(ops.shown());
     to(step(all, all.indexOf(p), dir));
   }
   function to(next: L.PaneNode | undefined): void {
@@ -135,11 +136,8 @@ export function mountWmKeys(ops: WmKeyOps): WmKeys {
   }
   /** Alt+Shift+H/J/K/L: the tile on that side; with Ctrl the tab in front goes there, else splits off that way. */
   function toward(p: L.PaneNode, way: D.Way, move: boolean): void {
-    const next = D.neighbor(ops.root(), p.id, way);
-    if (!move) {
-      to(next);
-      return;
-    }
+    const next = D.neighbor(ops.shown(), p.id, way);
+    if (!move) return void to(next);
     if (!p.active || (!next && p.tabs.length < 2)) return;
     ops.set(L.moveView(ops.root(), p.active, next?.id ?? p.id, next ? 'center' : D.zoneOf(way)));
     go(L.paneOfView(ops.root(), p.active)?.id);
