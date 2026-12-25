@@ -74,7 +74,17 @@ const searchTabs = () =>
     ].map((t) => decodeURIComponent((t.dataset.view ?? '').slice(9))),
   );
 const results = async (query: string) => {
-  await page.waitForURL((u) => u.searchParams.get('search_query') === query);
+  await page
+    .waitForURL((u) => u.searchParams.get('search_query') === query)
+    .catch(async (e) => {
+      // Once (2026-12-25, not repeated in 40 tries) Enter in the tab's field left the address as it was: say what stood.
+      const field = await page.locator('ytenrich-search .squery').first().inputValue();
+      console.log(
+        JSON.stringify({ stuck: { query, at: page.url(), field, tabs: await searchTabs() } }),
+      );
+      await page.screenshot({ path: 'tmp/smoke-search-play-stuck.png' });
+      throw e;
+    });
   await page.waitForFunction(
     (q) =>
       document
