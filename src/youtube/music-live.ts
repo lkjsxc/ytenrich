@@ -18,6 +18,7 @@ export function createMusicLive(ticks: (fn: () => void) => () => void): () => vo
   let frame = 0;
   let chose = false; // the app's selected side tab is our doing
   let clickedAt = 0; // a click the app ignored (it may, mid-advertisement) is repeated, but not at once
+  let clicked: HTMLElement | undefined; // the tab of that click: another one is clicked right away
   let track = ''; // the playing queue row's text: another one is another track
   let queued = false; // the queue tile was on show at the last look
   let cover = '';
@@ -35,7 +36,9 @@ export function createMusicLive(ticks: (fn: () => void) => () => void): () => vo
     side?.toggleAttribute(NONE, Boolean(part) && off);
     if (off || !tab) return;
     chose = Boolean(part);
-    if (tab.classList.contains(M.SIDE_TAB_ON) || performance.now() - clickedAt < AGAIN_MS) return;
+    if (tab.classList.contains(M.SIDE_TAB_ON)) return;
+    if (tab === clicked && performance.now() - clickedAt < AGAIN_MS) return;
+    clicked = tab;
     clickedAt = performance.now();
     tab.click();
   };

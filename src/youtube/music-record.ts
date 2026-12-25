@@ -2,6 +2,16 @@
 import type { MusicPlay } from '../shared/types.ts';
 import { PLAYER, QUEUE_PLAYING } from './music.ts';
 export const MUSIC_MEDIA = `${PLAYER} video`;
+/** The first artist link of the bar's byline ("Artist • Album • 2020"). An artist without a page is plain text there,
+ * and the first link is then the album's: only a link before the first "•" is an artist. */
+function artistLink(byline: Element | null | undefined): Element | null {
+  const link = byline?.querySelector('a');
+  if (!byline || !link) return null;
+  const before = document.createRange();
+  before.setStart(byline, 0);
+  before.setEndBefore(link);
+  return before.toString().includes('•') ? null : link;
+}
 export function musicTrack(): Omit<MusicPlay, 'time'> | null {
   const player = document.querySelector(PLAYER);
   if (!player || player.querySelector('.ad-showing')) return null;
@@ -21,7 +31,7 @@ export function musicTrack(): Omit<MusicPlay, 'time'> | null {
     id,
     title: text(bar?.querySelector('.title')) || text(link),
     channel:
-      text(bar?.querySelector('.byline a')) ||
+      text(artistLink(bar?.querySelector('.byline'))) ||
       text(bar?.querySelector('.byline')).split('•')[0]?.trim() ||
       text(queue?.querySelector('.byline')).split('•')[0]?.trim() ||
       '',
