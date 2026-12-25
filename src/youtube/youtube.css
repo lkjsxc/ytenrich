@@ -41,12 +41,16 @@ html[ytenrich-wm] [ytenrich-slot="shorts"] .ytGridShelfViewModelGridShelfBottomB
    27 ms at 11k elements, measured 2026-12-24). Hidden while waking. */
 html[ytenrich-wm] tp-yt-app-drawer#guide[ytenrich-guide-tile] { z-index: 1 !important; }
 html[ytenrich-wm] tp-yt-app-drawer#guide[ytenrich-guide-tile] #contentContainer { transform: none !important; will-change: auto !important; contain: none !important; filter: none !important; }
+/* YouTube clips the guide to the drawer's own place, which left a tile anywhere but the far left empty. */
+html[ytenrich-wm] tp-yt-app-drawer#guide[ytenrich-guide-tile] #guide-content { clip-path: none !important; }
 html[ytenrich-wm] [ytenrich-slot="guide"] { padding: 4px 0 !important; pointer-events: auto; }
 html[ytenrich-guide-wake] tp-yt-app-drawer#guide { visibility: hidden !important; }
 /* ☰ toggles the Guide tile while tiling, so the drawer (persistent on browse pages) and mini guide stay hidden. */
-html[ytenrich-wm] tp-yt-app-drawer#guide:not([ytenrich-guide-tile]), html[ytenrich-wm] ytd-mini-guide-renderer { visibility: hidden !important; }
-/* The hidden drawer keeps a 20px swipe strip along the left window edge that would swallow clicks on our tab bar. */
-html[ytenrich-wm] tp-yt-app-drawer#guide:not([ytenrich-guide-tile]), html[ytenrich-wm] tp-yt-app-drawer#guide:not([ytenrich-guide-tile]) * { pointer-events: none !important; }
+html[ytenrich-wm] ytd-mini-guide-renderer { visibility: hidden !important; }
+/* Everything inside it too: YouTube sets `visibility: visible` on the entries of an open section (You, Subscriptions),
+   which stood over Home without the rest of the guide (owner's picture, 2026-12-26), and the drawer keeps a 20px swipe
+   strip along the left window edge that would swallow clicks on our tab bar. */
+html[ytenrich-wm] tp-yt-app-drawer#guide:not([ytenrich-guide-tile]), html[ytenrich-wm] tp-yt-app-drawer#guide:not([ytenrich-guide-tile]) * { visibility: hidden !important; pointer-events: none !important; }
 /* Chapters tile: the chapter panel shows whole even while YouTube calls it hidden, without its header (the tab
    names it; its × would only hide it). A click on a chapter seeks the player. */
 html[ytenrich-wm] [ytenrich-slot="chapters"] { display: block !important; padding: 0 !important; }
