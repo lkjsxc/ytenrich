@@ -3,6 +3,9 @@
 .body.native.empty[data-view="player"]::after { content: "Nothing playing. Pick a video from Home, a search or a list."; }
 .body.native.empty[data-view="page"]::after { content: "YouTube pages you open from the guide or a link show here: channels, feeds, playlists."; }
 .tab.playing > span::before { content: "\25B6\FE0E  "; color: var(--accent); font-size: 10px; }
+/* The column beside the player that holds YouTube's page: a channel or a search needs this much to read, whatever the
+   window's width. Off the page (back on the video) the column has the layout's own share again. */
+.split.row > .cell.reads { min-width: min(400px, 55%); }
 /* Paused by Home (route-nav.ts markPlayer): two bars, drawn so no font can lack them. */
 .tab.held > span::before { content: ""; display: inline-block; width: 7px; height: 9px; background: linear-gradient(90deg, var(--accent) 0 2.5px, transparent 2.5px 4.5px, var(--accent) 4.5px); }
 .tab.held > span::before { margin-right: 6px; }

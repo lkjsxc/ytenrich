@@ -80,6 +80,7 @@ export function createWmController(
   const title = (view: string): string => tabQuery(view) || own.title(view);
   const ctx = {
     title,
+    pageHost: () => nav?.pageHost(),
     isNative: (v: string) => Boolean(viewOf(v)?.slot) || v === nav?.pageHost(), // a live search
     onTabDown(view: string, e: PointerEvent, tab: HTMLElement) {
       startTabDrag(e, tab, ctx.title(view), {
@@ -188,8 +189,7 @@ export function createWmController(
     home: () => Boolean(nav && (set(nav.home(root)), true)),
     dispose() {
       disposed = true;
-      for (const off of [offStore, offNative, offPick, offLook, offPage]) off();
-      optional.dispose();
+      for (const off of [offStore, offNative, offPick, offLook, offPage, optional.dispose]) off();
       nav?.dispose();
       keys.dispose();
       own.dispose();

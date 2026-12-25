@@ -1,13 +1,22 @@
 // Builds pane/split DOM for a layout. Rebuilt only on structural change; resize mutates flex-grow in place.
 import { h } from '../shared/h.ts';
 import { foldIcon, maximizeIcon } from '../shared/icons.ts';
-import type { Dir, LayoutNode, PaneNode, SplitNode, ViewId } from './layout.ts';
+import {
+  type Dir,
+  type LayoutNode,
+  type PaneNode,
+  paneOfView,
+  type SplitNode,
+  type ViewId,
+} from './layout.ts';
 import { closeButton, forgetStrips, strip } from './strip.ts';
 import { tabTip } from './tab-number.ts';
 
 export type RenderCtx = {
   title(view: ViewId): string;
   isNative(view: ViewId): boolean;
+  /** The tab that holds YouTube's page now: beside the player its column gets room to read (`routes.css`). */
+  pageHost(): ViewId | undefined;
   onTabDown(view: ViewId, e: PointerEvent, tab: HTMLElement): void;
   onClose(view: ViewId): void;
   onPaneMenu(pane: PaneNode, button: HTMLElement): void;
@@ -112,6 +121,9 @@ function renderPane(p: PaneNode, ctx: RenderCtx, out: Rendered, dir?: Dir): HTML
 function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
   const el = h('div', { class: `split ${s.dir}` });
   const cells: HTMLElement[] = [];
+  const page = ctx.pageHost();
+  const reads = (n: LayoutNode): boolean =>
+    Boolean(page && paneOfView(n, page) && !paneOfView(n, 'player'));
   s.children.forEach((child, i) => {
     const folded = (n: LayoutNode | undefined): boolean => n?.type === 'pane' && n.fold === true;
     if (i > 0) {
@@ -125,7 +137,7 @@ function renderSplit(s: SplitNode, ctx: RenderCtx, out: Rendered): HTMLElement {
     const cell = h(
       'div',
       {
-        class: folded(child) ? 'cell folded' : 'cell',
+        class: folded(child) ? 'cell folded' : reads(child) ? 'cell reads' : 'cell',
         style: folded(child) ? 'flex:0 0 auto' : `flex:${s.sizes[i] ?? 1} 1 0px`,
       },
       renderNode(child, ctx, out, s.dir),

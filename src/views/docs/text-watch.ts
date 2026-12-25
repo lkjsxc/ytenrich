@@ -56,7 +56,7 @@ Because YouTube shares one tiling layout across every page, opening a video, sea
 
 ## Keeping playback running while you browse
 
-By default, “Layout: Keep playing while browsing” is on. While a video plays in the “Player” tile, you can open a search, visit a channel, or open a feed or playlist without stopping playback. The new page or search opens in its tile beside the player, and the tab for the page you moved to comes forward wherever you placed it. Clicking that tab later, or switching to it by key, returns to that page.
+By default, “Layout: Keep playing while browsing” is on. While a video plays in the “Player” tile, you can open a search, visit a channel, or open a feed or playlist without stopping playback. The new page or search opens in its tile beside the player, and the tab for the page you moved to comes forward wherever you placed it. In a narrow window, the tile showing that page or search is widened so it stays readable, and the player gets its width back when you return to the video. Clicking that tab later, or switching to it by key, returns to that page.
 
 If you open another tab inside the player’s own tile while a video is playing, playback continues in the background and the “Player” tab shows ▶.
 

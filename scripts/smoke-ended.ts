@@ -11,7 +11,19 @@ const PLAYER = '#movie_player';
 const CARD = '[data-ended-card]';
 const OVERLAY = '[ytenrich-ended]';
 
+/** The video itself plays. A pre-roll can be a skippable ad of 584 s (measured 2026-12-25), longer than any wait, so
+ * YouTube's Skip button is pressed whenever it shows, as a viewer does. */
 async function playing(page: Page): Promise<void> {
+  let over = false;
+  const wait = content(page).finally(() => (over = true));
+  const skip = page.locator(':is(.ytp-skip-ad-button, .ytp-ad-skip-button-modern):visible').first();
+  const skips = async (): Promise<void> => {
+    while (!over) await skip.click({ timeout: 2000 }).catch(() => undefined);
+  };
+  await Promise.all([wait, skips()]);
+}
+
+async function content(page: Page): Promise<void> {
   await page.waitForFunction(
     () => {
       const p = document.querySelector('#movie_player') as

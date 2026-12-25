@@ -71,7 +71,11 @@ export async function createSessionProof(page: Page) {
     );
     assert.equal(now.paused, false, label);
     assert.equal(now.playing, 1, 'Exactly one video is playing');
-    const adTransition = now.adPhases > previous.adPhases || now.adChanges > previous.adChanges;
+    // YouTube may also play an ad that ended once more in place: pause, ended, seeking, play on the same source
+    // (measured 2026-12-25 on 0.2.41 too). Only media that ran to its end fires `ended`, so no navigation does this.
+    const replayed = previous.ad && now.ad && now.counts.ended > previous.counts.ended;
+    const adTransition =
+      replayed || now.adPhases > previous.adPhases || now.adChanges > previous.adChanges;
     const changed = now.source !== previous.source || now.ad !== previous.ad || adTransition;
     if (changed) {
       assert(
