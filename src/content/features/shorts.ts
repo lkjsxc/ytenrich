@@ -1,5 +1,6 @@
 // Shorts in the watch player (setting `shortsAsVideos`): a click on a Short, or any arrival on the Shorts player,
 // goes to the regular watch page of that video instead, so it tiles like every other video.
+import { DEFAULT_SETTINGS } from '../../shared/settings.ts';
 import { shortsLinkOf } from '../../youtube/extract.ts';
 import { navigateWatch } from '../../youtube/open.ts';
 import { watchUrl } from '../../youtube/route.ts';
@@ -26,7 +27,9 @@ const go = (id: string, replace: boolean): void => {
 export const shorts: Feature = {
   id: 'shorts',
   start(rt) {
-    const on = (): boolean => rt.settings.get().shortsAsVideos;
+    // Until the stored settings arrive the signal holds this very object; their arrival calls `onPage` again.
+    const on = (): boolean =>
+      rt.settings.get() !== DEFAULT_SETTINGS && rt.settings.get().shortsAsVideos;
     const onClick = (e: MouseEvent): void => {
       if (!on() || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       const id = shortsLinkOf(e.target);

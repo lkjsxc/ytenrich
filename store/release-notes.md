@@ -1,6 +1,15 @@
 <!-- Newest version first. The top section must match package.json (pnpm check): it becomes the GitHub release text
 and the Firefox version notes. Write it for users, in a few lines. -->
 
+## 0.2.43
+
+- With the Guide tab closed, YouTube's sidebar no longer lies over the Home cards. Its open sections (History, Playlists, your subscribed channels) used to stay on screen.
+- The Guide tab shows YouTube's sidebar in whichever tile you put it. Away from the left edge it used to be empty.
+- With "Shorts in the watch player" turned off, opening or reloading a Short's page stays in YouTube's Shorts player.
+- Videos hidden or dimmed for being shown too often follow your setting, and what you have opened, also on a page you go back to. They used to stay hidden or dimmed until a reload.
+- YouTube Music: a song whose artist has no page is recorded under the artist, not the album. Plays already recorded stay as they are.
+- YouTube Music: Related, or Up next, opened right after Lyrics shows its own content instead of staying on Lyrics.
+
 ## 0.2.42
 
 - The buttons at the top right are redrawn as one set, with the same size, line and spacing. ytenrich's own (volume, New tab, Search) stand apart from YouTube's (notifications and account, or settings and Sign in). The speaker shows whether the sound is muted, low or up, and every button looks pressed while its panel or menu is open.

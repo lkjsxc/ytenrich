@@ -1,6 +1,7 @@
 // Hide (or dim) recommendations seen >= threshold times that were never opened.
 import { toggleAttr } from '../../shared/dom.ts';
 import { createDisposables } from '../../shared/signal.ts';
+import { extractItem } from '../../youtube/extract.ts';
 import { activeSearchRoot, inActiveSearch } from '../../youtube/search.ts';
 import type { Feature } from '../features.ts';
 import type { RecoItem } from '../scanner.ts';
@@ -21,28 +22,44 @@ export const hideOverexposed: Feature = {
         el.removeAttribute('ytenrich-dim');
       }
     };
+    const hits = (id: string, el: Element): boolean =>
+      rt.settings.get().hideMode !== 'off' &&
+      rt.suppressed.has(id) &&
+      !inActiveSearch(el, rt.page.get().url);
+    const mark = (el: Element, hit: boolean): void => {
+      const mode = rt.settings.get().hideMode;
+      toggleAttr(el, 'ytenrich-hidden', hit && mode === 'hide');
+      toggleAttr(el, 'ytenrich-dim', hit && mode === 'dim');
+    };
+    // YouTube keeps a page's tiles for Back, and the scanner lists only what this navigation brought: marked tiles
+    // are judged again in the document itself.
+    const rejudge = (): void => {
+      for (const el of document.querySelectorAll('[ytenrich-hidden], [ytenrich-dim]')) {
+        const id = extractItem(el)?.id;
+        mark(el, Boolean(id && hits(id, el)));
+      }
+    };
     d.add(
       rt.page.subscribe(() => {
         counted = new Set();
         searchRoot = null;
         syncSearchRoot();
+        rejudge();
       }),
     );
     d.add(rt.scanner.onTick(syncSearchRoot));
     syncSearchRoot();
     const apply = (item: RecoItem): void => {
-      const mode = rt.settings.get().hideMode;
-      const hit =
-        mode !== 'off' && rt.suppressed.has(item.id) && !inActiveSearch(item.el, rt.page.get().url);
-      if (hit && mode === 'hide' && !counted.has(item.id)) {
+      const hit = hits(item.id, item.el);
+      if (hit && rt.settings.get().hideMode === 'hide' && !counted.has(item.id)) {
         counted.add(item.id);
         rt.hidden.update((n) => n + 1);
       }
-      toggleAttr(item.el, 'ytenrich-hidden', hit && mode === 'hide');
-      toggleAttr(item.el, 'ytenrich-dim', hit && mode === 'dim');
+      mark(item.el, hit);
     };
     const applyAll = (): void => {
       for (const item of rt.scanner.pageItems().values()) apply(item);
+      rejudge();
     };
     const refresh = (): void => {
       rt.call('suppressed', null).then(
