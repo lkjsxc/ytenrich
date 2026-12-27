@@ -11,6 +11,7 @@ import { done, OPENS, openDb, VIDEOS, walk } from './db.ts';
 import { storeOf } from './origin.ts';
 
 export const MAX_OPENS = 200_000;
+const HISTORY_CACHE = 64;
 const videoRange = (id: string): IDBKeyRange => IDBKeyRange.bound([id], [id, []]);
 
 export async function capOpens(
@@ -41,6 +42,8 @@ export async function history(q: HistoryQuery): Promise<HistoryPage> {
   const limit = Math.max(1, Math.min(1000, q.limit));
   const needle = q.search.trim().toLowerCase();
   const rows: OpenRow[] = []; // bound: page limit + one lookahead
+  // Bound to the last 64 insertions in this transaction, including missing videos.
+  const recent = new Map<string, VideoStat | undefined>();
   const range = q.before ? IDBKeyRange.upperBound(q.before, true) : null;
   // Keep each join inside the cursor callback so its transaction stays active across browsers.
   await new Promise<void>((resolve, reject) => {
@@ -50,17 +53,24 @@ export async function history(q: HistoryQuery): Promise<HistoryPage> {
       const c = req.result;
       if (!c) return resolve();
       const event = c.value as OpenEvent;
-      const get = videos.get(event.video);
-      get.onerror = () => reject(get.error);
-      get.onsuccess = () => {
-        const row = get.result as VideoStat | undefined;
+      const hit = recent.has(event.video);
+      const visit = (row: VideoStat | undefined) => {
         if (
           row &&
           (!needle || `${row.title} ${row.channel} ${row.id}`.toLowerCase().includes(needle))
         )
-          rows.push({ ...event, row });
+          rows.push({ ...event, row: hit ? structuredClone(row) : row });
         if (rows.length > limit) resolve();
         else c.continue();
+      };
+      if (hit) return visit(recent.get(event.video));
+      const get = videos.get(event.video);
+      get.onerror = () => reject(get.error);
+      get.onsuccess = () => {
+        const row = get.result as VideoStat | undefined;
+        if (recent.size === HISTORY_CACHE) recent.delete(recent.keys().next().value as string);
+        recent.set(event.video, row);
+        visit(row);
       };
     };
   });
