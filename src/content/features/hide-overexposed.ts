@@ -1,7 +1,8 @@
 // Hide (or dim) recommendations seen >= threshold times that were never opened.
 import { toggleAttr } from '../../shared/dom.ts';
+import { onSearchChanged } from '../../shared/protocol.ts';
 import { createDisposables } from '../../shared/signal.ts';
-import { extractItem } from '../../youtube/extract.ts';
+import { anchorsIn, extractItem, itemRootOf } from '../../youtube/extract.ts';
 import { activeSearchRoot, inActiveSearch } from '../../youtube/search.ts';
 import type { Feature } from '../features.ts';
 import type { RecoItem } from '../scanner.ts';
@@ -32,9 +33,15 @@ export const hideOverexposed: Feature = {
       toggleAttr(el, 'ytenrich-dim', hit && mode === 'dim');
     };
     // YouTube keeps a page's tiles for Back, and the scanner lists only what this navigation brought: marked tiles
-    // are judged again in the document itself.
-    const rejudge = (): void => {
-      for (const el of document.querySelectorAll('[ytenrich-hidden], [ytenrich-dim]')) {
+    // are judged again in the document itself. `all` takes the unmarked ones too: kept tiles, and every tile of an id.
+    const rejudge = (all = false): void => {
+      const tiles = new Set(document.querySelectorAll('[ytenrich-hidden], [ytenrich-dim]'));
+      if (all && rt.settings.get().hideMode !== 'off')
+        for (const a of anchorsIn(document.documentElement)) {
+          const el = itemRootOf(a);
+          if (el) tiles.add(el);
+        }
+      for (const el of tiles) {
         const id = extractItem(el)?.id;
         mark(el, Boolean(id && hits(id, el)));
       }
@@ -59,26 +66,33 @@ export const hideOverexposed: Feature = {
     };
     const applyAll = (): void => {
       for (const item of rt.scanner.pageItems().values()) apply(item);
-      rejudge();
+      rejudge(true);
     };
-    const refresh = (): void => {
+    const refresh = (then: () => void): void => {
       rt.call('suppressed', null).then(
         (ids) => {
           rt.suppressed.clear();
           for (const id of ids) rt.suppressed.add(id);
-          applyAll();
+          then();
         },
         (e: unknown) => rt.log.write('warn', 'hide', `load suppressed: ${String(e)}`),
       );
     };
-    refresh();
+    refresh(applyAll);
     let { hideThreshold, hideMode } = rt.settings.get();
     d.add(
       rt.settings.subscribe((s) => {
         // The background judges with the new settings a moment later; `off` there means nothing is suppressed.
-        if (s.hideThreshold !== hideThreshold || s.hideMode !== hideMode) setTimeout(refresh, 300);
+        if (s.hideThreshold !== hideThreshold || s.hideMode !== hideMode)
+          setTimeout(refresh, 300, applyAll);
         if (s.hideMode !== hideMode) applyAll();
         ({ hideThreshold, hideMode } = s);
+      }),
+    );
+    // An open, a dismissal, a clear or a restore in any tab settles videos; nothing on screen is hidden by it.
+    d.add(
+      onSearchChanged(() => {
+        if (rt.settings.get().hideMode !== 'off') refresh(rejudge);
       }),
     );
     d.add(rt.scanner.onItem(apply));
