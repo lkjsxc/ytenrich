@@ -78,10 +78,13 @@ async function rankAll(
   if (q.channel)
     pool = (await done<VideoStat[]>(videos.index('channel').getAll(q.channel))).filter(fits);
   const taste = sample ? await sample.finish(videos) : undefined;
-  const channels = await readRecoChannels(
-    tx,
-    pool.map((v) => v.channel),
-  );
+  const channels =
+    q.order === 'newest' && !q.group
+      ? new Map<string, ChannelStat>()
+      : await readRecoChannels(
+          tx,
+          pool.map((v) => v.channel),
+        );
   const ordered =
     q.order === 'newest'
       ? rankNewest(pool)

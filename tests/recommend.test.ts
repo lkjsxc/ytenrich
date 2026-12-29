@@ -142,7 +142,7 @@ describe('recommend', () => {
   });
 });
 
-it('reads the candidate pool but skips taste sampling for newest queries', async ({
+it('reads taste only for ranking and channel stats only for ranking or grouping', async ({
   onTestFinished,
 }) => {
   vi.stubGlobal('indexedDB', new IDBFactory());
@@ -162,6 +162,7 @@ it('reads the candidate pool but skips taste sampling for newest queries', async
   await complete(tx);
 
   const sample = vi.spyOn(signals, 'createTasteSample');
+  const metadata = vi.spyOn(signals, 'readRecoChannels');
   const index = vi.spyOn(IDBObjectStore.prototype, 'index');
   const query = {
     kinds: ['video'] as const,
@@ -175,17 +176,22 @@ it('reads the candidate pool but skips taste sampling for newest queries', async
   const page = await recommend(query, 1, sup);
   expect(ids(page.rows)).toBe('new');
   expect(page.channels).toEqual([channel]);
+  expect(metadata).toHaveBeenCalledOnce();
   expect(page.more).toBe(true);
   expect(index.mock.calls).toEqual([['channel']]);
 
   index.mockClear();
+  metadata.mockClear();
   const all = await recommend({ ...query, channel: '', group: false }, 10, sup);
   expect(ids(all.rows)).toBe('new other old');
+  expect(all.channels).toEqual([]);
+  expect(metadata).not.toHaveBeenCalled();
   expect(index.mock.calls).toEqual([['lastSeen']]);
   expect(sample).not.toHaveBeenCalled();
 
   index.mockClear();
-  await recommend({ ...query, order: 'ranked' }, 10, sup);
+  await recommend({ ...query, order: 'ranked', group: false }, 10, sup);
+  expect(metadata).toHaveBeenCalledOnce();
   expect(sample).toHaveBeenCalledOnce();
   expect(index.mock.calls).toEqual([['lastSeen'], ['channel'], ['openedAt']]);
 });
