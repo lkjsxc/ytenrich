@@ -1,7 +1,7 @@
 // Over-exposure state of the background: which channels the user likes and which videos are suppressed now.
 import { isSuppressed, LIKED_OPENS } from '../shared/stats-rules.ts';
-import type { ChannelStat, VideoStat } from '../shared/types.ts';
-import { CHANNELS, openDb, VIDEOS, walk } from './db.ts';
+import type { VideoStat } from '../shared/types.ts';
+import { CHANNELS, done, openDb, VIDEOS, walk } from './db.ts';
 
 /** Whether a video is over-exposed now, given the user's liked channels. */
 export type Judge = (s: VideoStat) => boolean;
@@ -12,10 +12,9 @@ async function likedChannels(): Promise<ReadonlySet<string>> {
   if (liked) return liked;
   const names = new Set<string>();
   const index = (await openDb()).transaction(CHANNELS).objectStore(CHANNELS).index('opened');
-  await walk(index, IDBKeyRange.lowerBound(LIKED_OPENS), 'next', (c) => {
-    names.add((c.value as ChannelStat).name);
-    return true;
-  });
+  // The opened index returns channel names as primary keys.
+  const keys = await done(index.getAllKeys(IDBKeyRange.lowerBound(LIKED_OPENS)));
+  for (const key of keys) if (typeof key === 'string') names.add(key);
   liked ??= names;
   return liked;
 }
