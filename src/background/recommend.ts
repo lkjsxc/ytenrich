@@ -13,7 +13,7 @@ import { createTasteSample, readRecoChannels } from './reco-signals.ts';
 import type { Judge } from './suppress.ts';
 
 const POOL = 2000; // newest candidates considered per query
-const SCAN = 4000; // rows read for the taste model when a channel's own rows are the pool
+const SCAN = 4000; // maximum rows read for the taste model when a channel's own rows are the pool
 const STOCK = 1500; // fresh candidates worth holding; below it, pages are asked to collect more
 const FRESH_MS = 72 * 3600_000;
 // A row is live as of the tile that last showed it. Streams end, and an ended one stays `live` until a tile shows it
@@ -71,8 +71,9 @@ async function rankAll(
     await walk(videos.index('lastSeen'), null, 'prev', (c) => {
       const s = c.value as VideoStat;
       sample?.observe(s);
-      if (!q.channel && !related.has(s.id) && fits(s)) pool.push(s);
-      return q.channel ? ++scanned < SCAN : pool.length < POOL;
+      if (q.channel) return ++scanned < SCAN && !sample?.full;
+      if (!related.has(s.id) && fits(s)) pool.push(s);
+      return pool.length < POOL;
     });
   }
   if (q.channel)

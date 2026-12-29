@@ -8,6 +8,9 @@ export function createTasteSample() {
   const dismissed: string[] = []; // bound: TASTE_TITLES
   const ignored: string[] = []; // bound: TASTE_TITLES
   return {
+    get full(): boolean {
+      return dismissed.length === TASTE_TITLES && ignored.length === TASTE_TITLES;
+    },
     observe(s: VideoStat): void {
       if (s.dismissedAt && dismissed.length < TASTE_TITLES) dismissed.push(s.title);
       if (!s.opened && s.seen > 1 && ignored.length < TASTE_TITLES) ignored.push(s.title);
