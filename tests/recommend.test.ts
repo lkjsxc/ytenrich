@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
+import { describe, expect, it, vi } from 'vitest';
+import { complete, openDb } from '../src/background/db.ts';
+import * as signals from '../src/background/reco-signals.ts';
+import { recommend } from '../src/background/recommend.ts';
 import { EXPLORE_EVERY } from '../src/shared/diversify.ts';
 import { channelScore, groupByChannel, rankVideos } from '../src/shared/recommend.ts';
 import { emptyStat } from '../src/shared/stats-rules.ts';
@@ -136,4 +140,52 @@ describe('recommend', () => {
     const often = { ...video('often', 'x'), offers: 4 };
     expect(ids(rankVideos([video('once', 'y'), often], channels, NOW))).toBe('often once');
   });
+});
+
+it('reads the candidate pool but skips taste sampling for newest queries', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const tx = (await openDb()).transaction(['videos', 'channels'], 'readwrite');
+  const channel = chan('one', 3, 1);
+  tx.objectStore('channels').put(channel);
+  const store = tx.objectStore('videos');
+  store.put({ ...video('old', 'one'), published: NOW - 1000 });
+  store.put({ ...video('new', 'one'), published: NOW });
+  store.put({ ...video('other', 'two'), published: NOW - 500 });
+  store.put({ ...video('opened', 'one'), opened: 1, openedAt: NOW });
+  await complete(tx);
+
+  const sample = vi.spyOn(signals, 'createTasteSample');
+  const index = vi.spyOn(IDBObjectStore.prototype, 'index');
+  const query = {
+    kinds: ['video'] as const,
+    channel: 'one',
+    group: true,
+    opened: false,
+    order: 'newest' as const,
+    text: '',
+  };
+  const sup = () => false;
+  const page = await recommend(query, 1, sup);
+  expect(ids(page.rows)).toBe('new');
+  expect(page.channels).toEqual([channel]);
+  expect(page.more).toBe(true);
+  expect(index.mock.calls).toEqual([['channel']]);
+
+  index.mockClear();
+  const all = await recommend({ ...query, channel: '', group: false }, 10, sup);
+  expect(ids(all.rows)).toBe('new other old');
+  expect(index.mock.calls).toEqual([['lastSeen']]);
+  expect(sample).not.toHaveBeenCalled();
+
+  index.mockClear();
+  await recommend({ ...query, order: 'ranked' }, 10, sup);
+  expect(sample).toHaveBeenCalledOnce();
+  expect(index.mock.calls).toEqual([['lastSeen'], ['channel'], ['openedAt']]);
 });

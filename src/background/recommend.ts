@@ -48,7 +48,7 @@ async function rankAll(
     (s.opened ? q.opened : !sup(s)) &&
     (!words.length || matches(s));
   let pool: VideoStat[] = []; // bound: POOL, or one channel's rows
-  const sample = createTasteSample();
+  const sample = q.order === 'newest' ? undefined : createTasteSample();
   let scanned = 0;
   const related = new Map(
     (next?.related ?? []).slice(0, RELATED).map((item) => [item.id, item] as const),
@@ -66,15 +66,18 @@ async function rankAll(
       if (fits(candidate)) pool.push(candidate);
     }),
   );
-  await walk(videos.index('lastSeen'), null, 'prev', (c) => {
-    const s = c.value as VideoStat;
-    sample.observe(s);
-    if (!q.channel && !related.has(s.id) && fits(s)) pool.push(s);
-    return q.channel ? ++scanned < SCAN : pool.length < POOL;
-  });
+  // For one channel the channel index supplies the pool, so only ranked queries need this scan.
+  if (!q.channel || sample) {
+    await walk(videos.index('lastSeen'), null, 'prev', (c) => {
+      const s = c.value as VideoStat;
+      sample?.observe(s);
+      if (!q.channel && !related.has(s.id) && fits(s)) pool.push(s);
+      return q.channel ? ++scanned < SCAN : pool.length < POOL;
+    });
+  }
   if (q.channel)
     pool = (await done<VideoStat[]>(videos.index('channel').getAll(q.channel))).filter(fits);
-  const taste = await sample.finish(videos);
+  const taste = sample ? await sample.finish(videos) : undefined;
   const channels = await readRecoChannels(
     tx,
     pool.map((v) => v.channel),
