@@ -104,7 +104,7 @@ async function rankAll(
 // The last rankings are kept until the record changes (or a minute passes, since freshness moves the order): a
 // tab's refreshes then cost one slice. A list's next page goes on with the ranking it shows even when the record
 // changed meanwhile (for up to KEEP_MS): its order holds, and scrolling never waits for a full re-rank.
-// Bound: MEMO_MAX queries × POOL rows.
+// Bound: MEMO_MAX queries, each holding up to POOL rows or one channel's rows.
 const MEMO_MS = 60_000;
 const KEEP_MS = 15 * 60_000;
 const MEMO_MAX = 8;
@@ -114,8 +114,17 @@ let rev = 0;
 export const touch = (): void => void rev++;
 /** A dismissed video leaves the rankings kept for next pages. */
 export function forget(id: string): void {
-  for (const { ranking } of memo.values())
-    ranking.ranked = ranking.ranked.filter((v) => v.id !== id);
+  for (const { ranking } of memo.values()) {
+    const { ranked } = ranking;
+    const first = ranked.findIndex((v) => v.id === id);
+    if (first < 0) continue;
+    const kept = ranked.slice(0, first);
+    for (let i = first + 1; i < ranked.length; i++) {
+      const row = ranked[i]!;
+      if (row.id !== id) kept.push(row);
+    }
+    ranking.ranked = kept;
+  }
 }
 
 export async function recommend(
