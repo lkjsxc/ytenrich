@@ -86,7 +86,9 @@ export function createScanner(page: Signal<Page>): Scanner {
     hrefs.set(root, info.anchor.getAttribute('href') ?? '');
     if (prev && prev.id === info.id && prev.anchor === info.anchor) return;
     const item: RecoItem = { ...info, el: root, surface: page.get().kind };
-    if (!prev) io.observe(root);
+    // A reused tile that stays in view crosses no threshold: observed anew, it reports the video it shows now.
+    if (prev) io.unobserve(root);
+    io.observe(root);
     byEl.set(root, item);
     if (items.size < MAX_PAGE_ITEMS) items.set(item.id, item);
     for (const fn of itemListeners) fn(item);

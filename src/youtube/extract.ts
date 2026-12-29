@@ -68,6 +68,12 @@ function firstText(root: Element, selectors: readonly string[]): string {
   return '';
 }
 
+function channelRow(root: Element): Element | null {
+  const rows = root.querySelectorAll(META_ROW);
+  const first = rows[0];
+  return first && rows.length > 1 && !first.querySelector(META_COUNT_ICON) ? first : null;
+}
+
 /**
  * The tile's channel name. A lockup names it in its first text row, above the counter row. On a channel's own
  * tabs the counter row is the only one, so a lone row or one that opens with the counter icon is never a name:
@@ -78,10 +84,8 @@ export function channelOf(root: Element): string {
   if (root.matches(LIST_TILE)) return ''; // its channel line names several channels
   const classic = clean(root.querySelector(CHANNEL_CLASSIC));
   if (classic) return classic;
-  const rows = root.querySelectorAll(META_ROW);
-  const first = rows[0];
-  if (first && rows.length > 1 && !first.querySelector(META_COUNT_ICON))
-    return clean(first.querySelector(META_TEXT));
+  const row = channelRow(root);
+  if (row) return clean(row.querySelector(META_TEXT));
   if (!root.matches(CHANNEL_TAB_TILE)) return '';
   return clean(root.closest(CHANNEL_PAGE)?.querySelector(CHANNEL_PAGE_NAME));
 }
@@ -153,7 +157,9 @@ const VIEWS = /views?|watching|視聴/i;
 const COUNT = /^\d[\d.,]*\s?[KMB万億千]?$/i; // tiles now word a view count bare: "135K", "31M", "1,234"
 /** The tile's view-count text, e.g. "135K views" ('' when it shows none). Rendered late, like the age. */
 export function viewsOf(root: Element): string {
+  const channel = channelRow(root)?.querySelector(META_TEXT);
   for (const el of root.querySelectorAll(AGE_TEXT)) {
+    if (el === channel) continue; // A channel name can look like a count ("Game Reviews 101").
     const text = (el.textContent ?? '').trim();
     if (text.length > 40 || !/\d/.test(text) || parseAge(text)) continue;
     if (COUNT.test(text)) return `${text} views`;
