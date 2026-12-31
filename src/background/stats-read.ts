@@ -1,4 +1,4 @@
-// Stats reads for the Stats view. Everything is bounded: index walks stop at the page size.
+// Stats reads. A recent channel page must include every tie at its cutoff.
 
 import { normDay } from '../shared/stats-rules.ts';
 import type { Origin } from '../shared/types.ts';
@@ -25,20 +25,73 @@ const FILTERS: Record<StatsQuery['filter'], (s: VideoStat, sup: Judge) => boolea
   dismissed: (s) => s.dismissedAt > 0,
 };
 
+const CHANNEL_BATCH = 256;
+
+function recentPage(q: StatsQuery, needle: string): boolean {
+  return (
+    q.sort === 'lastSeen' &&
+    q.filter === 'all' &&
+    q.kind === 'all' &&
+    !needle &&
+    Number.isSafeInteger(q.limit) &&
+    q.limit > 0 &&
+    q.limit < CHANNEL_BATCH
+  );
+}
+
+async function recentChannel(store: IDBObjectStore, q: StatsQuery): Promise<VideoStat[]> {
+  const index = store.index('channel');
+  const all = () => done<VideoStat[]>(index.getAll(q.channel));
+  // Pruning can leave counters out of date. Use the estimate only to choose the cheaper index.
+  const channels = store.transaction.objectStore(storeOf(CHANNELS, q.origin));
+  const hint = await done<ChannelStat | undefined>(channels.get(q.channel));
+  // Keep a single bulk read for channels smaller than twice the maximum walk.
+  if (!hint || hint.videos < CHANNEL_BATCH * 4) return all();
+
+  const recent: VideoStat[] = []; // bound: two pages
+  let complete = false;
+  let newest = 0;
+  let visited = 0;
+  // Positive timestamps outrank missing values. Finish the cutoff tie and prove one extra hit.
+  await walk(store.index('lastSeen'), IDBKeyRange.lowerBound(0, true), 'prev', (cursor) => {
+    const row = cursor.value as VideoStat;
+    if (!visited) newest = row.lastSeen;
+    if (row.channel === q.channel) recent.push(row);
+    if (recent.length > q.limit && row.lastSeen < recent[q.limit - 1]!.lastSeen) {
+      complete = true;
+      return false;
+    }
+    visited++;
+    // Give up early on channels buried below more recent videos.
+    if (visited === Math.min(q.limit, 24) && !recent.length) return false;
+    return visited < CHANNEL_BATCH * 2 && recent.length < q.limit * 2;
+  });
+  // Restore ascending primary keys within each timestamp before the stable sort.
+  if (complete) return recent.reverse();
+  if (recent[q.limit - 1]?.lastSeen === newest) {
+    // The first channel keys win a tie at the globally greatest timestamp.
+    const first = await done<VideoStat[]>(index.getAll(q.channel, CHANNEL_BATCH));
+    if (first.filter((v) => v.lastSeen === newest).length >= q.limit) return first;
+  }
+  return all();
+}
+
 export async function query(q: StatsQuery, threshold: number): Promise<StatsPage> {
   const sup: Judge = q.origin === 'music' ? () => false : await judge(threshold);
-  const store = (await openDb())
-    .transaction(storeOf(VIDEOS, q.origin))
-    .objectStore(storeOf(VIDEOS, q.origin));
   const needle = q.search.trim().toLowerCase();
+  const recent = q.channel && recentPage(q, needle);
+  const videos = storeOf(VIDEOS, q.origin);
+  const scope = recent ? [videos, storeOf(CHANNELS, q.origin)] : videos;
+  const store = (await openDb()).transaction(scope).objectStore(videos);
   const match = (s: VideoStat): boolean =>
     (q.kind === 'all' || s.kind === q.kind) &&
     FILTERS[q.filter](s, sup) &&
     (!needle || `${s.title} ${s.channel} ${s.id}`.toLowerCase().includes(needle));
   let rows: VideoStat[] = [];
   if (q.channel) {
-    // One channel's rows are few: read them through the channel index and sort in memory.
-    const all = await done<VideoStat[]>(store.index('channel').getAll(q.channel));
+    const all = recent
+      ? await recentChannel(store, q)
+      : await done<VideoStat[]>(store.index('channel').getAll(q.channel));
     rows = all.filter(match).sort((a, b) => (b[q.sort] ?? 0) - (a[q.sort] ?? 0));
   } else {
     // Narrow the walk where the index allows: never-opened rows sort first by `openedAt`, and suppressed
