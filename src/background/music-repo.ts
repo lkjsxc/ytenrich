@@ -25,8 +25,9 @@ export async function played(play: MusicPlay): Promise<void> {
     ...metadata,
     origin: 'music',
     opened: s.opened + 1,
-    openedAt: time,
-    lastSeen: play.time,
+    openedAt: Math.max(s.openedAt, time),
+    firstSeen: Math.min(s.firstSeen, time),
+    lastSeen: Math.max(s.lastSeen, time),
   });
   tx.objectStore('music-opens').add({
     id: crypto.randomUUID(),
@@ -46,7 +47,7 @@ export async function played(play: MusicPlay): Promise<void> {
     channels.put({
       ...addChannel(old, play.channel, play.time, { opened: 1, videos: prev ? 0 : 1 }),
       origin: 'music',
-      lastSeen: play.time,
+      lastSeen: Math.max(old?.lastSeen ?? 0, time),
     });
   }
   await pruneMusic(tx);

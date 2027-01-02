@@ -139,3 +139,22 @@ it('exports and restores both origins, including Music metadata and repeat times
     (await read.history({ origin: 'music', limit: 10, search: '' })).rows[0]?.row,
   ).toMatchObject({ duration: 180, thumbnail: play.thumbnail, opened: 2 });
 });
+
+it('keeps the latest track and artist time when an earlier play qualifies late', async () => {
+  const { played } = await import('../src/background/music-repo.ts');
+  const { channels } = await import('../src/background/stats-read.ts');
+  const { history } = await import('../src/background/history.ts');
+  await played(play);
+  await played({ ...play, time: play.time - 1000 });
+  const { rows } = await history({ origin: 'music', search: '', limit: 10 });
+  expect(rows.map((r) => r.time)).toEqual([play.time, play.time - 1000]);
+  expect(rows[0]?.row).toMatchObject({
+    opened: 2,
+    openedAt: play.time,
+    firstSeen: play.time - 1000,
+    lastSeen: play.time,
+  });
+  expect(await channels('opened', 10, 'music')).toMatchObject([
+    { name: 'Artist', opened: 2, lastSeen: play.time },
+  ]);
+});

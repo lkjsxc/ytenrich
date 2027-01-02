@@ -48,3 +48,11 @@ it('buffering, seeking and paused wall time cannot qualify a skipped track', () 
   expect(rule(sample('a', 9, 105000))).toBeNull();
   expect(rule(sample('b', 0, 105001))).toBeNull();
 });
+
+it('keeps fractional progress when the wall clock rounds each sample to milliseconds', () => {
+  const rule = createPlayRule();
+  const starts = Array.from({ length: 61 }, (_, i) =>
+    rule(sample('a', (i * 10.002) / 60, Math.round((i * 10002) / 60))),
+  );
+  expect(starts.filter((start) => start !== null)).toEqual([0]);
+});

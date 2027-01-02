@@ -13,6 +13,8 @@ export function createPlayRule() {
   let position = 0;
   let at = 0;
   let played = 0;
+  let mediaLeft = 0;
+  let wallLeft = 0;
   let sent = false;
   let ended = false;
   let advancing = false;
@@ -29,11 +31,20 @@ export function createPlayRule() {
       start = null;
     }
     if (s.playing && !s.ended) start ??= s.now;
-    if (!fresh && advancing && !s.seeking) {
-      const delta = s.position - position;
-      // A seek cannot manufacture listening time. Media events can be delayed by background throttling.
-      const elapsed = Math.max(0, (s.now - at) / 1000) * s.rate;
-      if (delta > 0 && delta <= elapsed + 0.5) played += Math.min(delta, elapsed);
+    const delta = s.position - position;
+    // Media events can be delayed by background throttling, but a seek cannot earn time.
+    const elapsed = Math.max(0, (s.now - at) / 1000) * s.rate;
+    if (advancing && !s.seeking && delta > 0 && delta <= elapsed + 0.5) {
+      // The millisecond clock can round either way. Carry at most one tick
+      // of unmatched progress into the next interval, never a buffer or seek.
+      const media = delta + mediaLeft;
+      const wall = elapsed + wallLeft;
+      const credit = Math.min(media, wall);
+      played += credit;
+      mediaLeft = Math.min(media - credit, s.rate / 1000);
+      wallLeft = Math.min(wall - credit, s.rate / 1000);
+    } else {
+      mediaLeft = wallLeft = 0;
     }
     ended ||= s.ended;
     position = s.position;
