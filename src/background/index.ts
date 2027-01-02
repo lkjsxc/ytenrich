@@ -30,11 +30,18 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 const thresholdOf = (s: Settings): number => (s.hideMode === 'off' ? Infinity : s.hideThreshold);
 let threshold = thresholdOf(DEFAULT_SETTINGS);
 let statsEnabled = DEFAULT_SETTINGS.statsEnabled;
-void loadSettings().then((s) => {
+// Register synchronously on worker startup, then share one read among the first messages.
+// A change event during that read already carries newer settings.
+let ready: Promise<void> | undefined;
+let changed = false;
+async function initialize(): Promise<void> {
+  const s = await loadSettings();
+  if (changed) return;
   threshold = thresholdOf(s);
   statsEnabled = s.statsEnabled;
-});
+}
 onSettings((s) => {
+  changed = true;
   if (threshold !== thresholdOf(s) || statsEnabled !== s.statsEnabled) invalidateSearchRanks();
   statsEnabled = s.statsEnabled;
   threshold = thresholdOf(s);
@@ -129,17 +136,23 @@ chrome.runtime.onMessage.addListener(
       | ((req: unknown, sender: chrome.runtime.MessageSender) => Promise<unknown>)
       | undefined;
     if (!handler) return false;
-    handler(msg.req, sender).then(
-      (ok) => {
-        if (MUTATING.has(msg.type)) touch(), bumpRev();
-        if (SEARCH_CHANGES.has(msg.type)) {
-          invalidateSearchRanks();
-          void chrome.storage.local.set({ [SEARCH_REV_KEY]: crypto.randomUUID() });
-        }
-        sendResponse({ ok });
-      },
-      (e: unknown) => sendResponse({ error: String(e) }),
-    );
+    ready ??= initialize().catch((error) => {
+      ready = undefined;
+      throw error;
+    });
+    ready
+      .then(() => handler(msg.req, sender))
+      .then(
+        (ok) => {
+          if (MUTATING.has(msg.type)) touch(), bumpRev();
+          if (SEARCH_CHANGES.has(msg.type)) {
+            invalidateSearchRanks();
+            void chrome.storage.local.set({ [SEARCH_REV_KEY]: crypto.randomUUID() });
+          }
+          sendResponse({ ok });
+        },
+        (e: unknown) => sendResponse({ error: String(e) }),
+      );
     return true;
   },
 );
